@@ -1,0 +1,262 @@
+{
+ "pageTitle": {
+  "fr": "Le piège booléen, et la suite · Lab 06 DRC · partie 5",
+  "zh": "布尔陷阱与下一步 · Lab 06 DRC · 第五部分"
+ },
+ "eyebrow": {
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 5 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 5 部分（共 5 部分）"
+ },
+ "title": {
+  "fr": "Le piège booléen, et la suite",
+  "zh": "布尔陷阱与下一步"
+ },
+ "lede": {
+  "fr": "La partie 4 s'est terminée sur une question à propos de la règle booléenne du deck. Cette partie y répond, montre ce que rapporte un layout d'exemple ne contenant qu'un déclenchement, et se termine sur la question que le lab suivant reprend. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "第 4 部分以一个关于规则 deck 布尔规则的问题结束。本部分回答它，展示只有一个布尔命中的示例布局报告什么，并以下一个 lab 接续的问题收尾。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (chip 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur re-calcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1-4) : la scène ne mesure que width et space, ses marqueurs ne portent aucun champ rule_id, et un seul fichier --data par partie — donc le piège booléen, l'exemple à simple déclenchement et chaque identifiant de règle passent par le texte des overlays ; aucun visuel booléen et aucune mesure d'enclosure n'est dessinée ou suggérée, et aucun marqueur de scène n'apparaît dans cette partie (le widget compteur reste éteint).",
+  "zh": "数据：在标准 tiny_drc 实例上运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每条标记和每次测量。场景限制（LESSON_PLANS Wishes 1-4）：场景只测量 width 和 space，其标记不携带 rule_id 字段，每部分一个 --data 文件——因此布尔陷阱、只有命中的示例和每条规则 id 都放在叠加文本中；不绘制或暗示任何布尔可视化和包含测量，本部分也不出现任何场景标记（计数控件保持关闭）。"
+ },
+ "overlays[0].text": {
+  "fr": "Les déclenchements booléens ne sont **pas des violations de géométrie**",
+  "zh": "布尔命中**不是几何违规**"
+ },
+ "overlays[0].sub": {
+  "fr": "{ils ne rejoignent donc jamais la liste@neverJoin}",
+  "zh": "{所以它们从不加入列表@neverJoin}"
+ },
+ "overlays[1].text": {
+  "fr": "le comptage reste à **trois**",
+  "zh": "计数保持**三**"
+ },
+ "overlays[2].text": {
+  "fr": "Laissés de côté **exprès**",
+  "zh": "**有意**排除在外"
+ },
+ "overlays[2].sub": {
+  "fr": "{l'étape de collecte les laisse de côté@purpose}",
+  "zh": "{收集步骤有意把它们排除在外@purpose}"
+ },
+ "overlays[3].text": {
+  "fr": "ils n'entrent jamais dans la **liste de marqueurs**",
+  "zh": "它们从不进入**标记列表**"
+ },
+ "overlays[4].text": {
+  "fr": "La **règle booléenne** du deck",
+  "zh": "规则 deck 的**布尔规则**"
+ },
+ "overlays[4].sub": {
+  "fr": "{elle touche V@hitsV}, {pourtant n'apparaît nulle part dans la liste@nowhere}",
+  "zh": "{它击中图形 V@hitsV}，{然而在列表中任何地方都不出现@nowhere}"
+ },
+ "overlays[5].text": {
+  "fr": "identifiant de règle : **B.VIA_M1_not_M2**",
+  "zh": "规则 id：**B.VIA_M1_not_M2**"
+ },
+ "overlays[6].text": {
+  "fr": "Un layout d'exemple **n'a qu'un déclenchement**",
+  "zh": "一个**只有命中**的示例布局"
+ },
+ "overlays[6].sub": {
+  "fr": "{un seul fichier : un déclenchement booléen, aucune violation de géométrie@example}",
+  "zh": "{一个文件：一个布尔命中，没有几何违规@example}"
+ },
+ "overlays[8].text": {
+  "fr": "comptage : **zéro**",
+  "zh": "计数：**零**"
+ },
+ "overlays[9].text": {
+  "fr": "La liste reste **vide**",
+  "zh": "列表保持**为空**"
+ },
+ "overlays[9].sub": {
+  "fr": "{une liste vide est un résultat valide@valid}",
+  "zh": "{空列表是一个有效结果@valid}"
+ },
+ "overlays[10].text": {
+  "fr": "le fichier d'exemple **le prouve**",
+  "zh": "示例文件**证明了这一点**"
+ },
+ "overlays[12].rows[0].label": {
+  "fr": "une liste qui inclut le déclenchement",
+  "zh": "一个包含命中的列表"
+ },
+ "overlays[12].rows[0].value": {
+  "fr": "comptage 4",
+  "zh": "计数 4"
+ },
+ "overlays[12].rows[0].note": {
+  "fr": "faux — le vérificateur détecte cette erreur",
+  "zh": "错误——检查程序会捕捉它"
+ },
+ "overlays[12].rows[1].label": {
+  "fr": "l'étape de collecte exclut les déclenchements",
+  "zh": "收集步骤排除命中"
+ },
+ "overlays[12].rows[1].value": {
+  "fr": "comptage 3",
+  "zh": "计数 3"
+ },
+ "overlays[12].rows[1].note": {
+  "fr": "le vrai comptage de notre puce",
+  "zh": "我们芯片上的真实计数"
+ },
+ "overlays[13].text": {
+  "fr": "**À vous** : appuyez sur **collect**",
+  "zh": "**轮到你**：按下 **collect**"
+ },
+ "overlays[13].sub": {
+  "fr": "{dans le lab du navigateur, puis en Python@browser}",
+  "zh": "{在浏览器 lab 中，然后在 Python 中@browser}"
+ },
+ "overlays[14].text": {
+  "fr": "ouvrez les fichiers d'exemple — regardez le **comptage changer**",
+  "zh": "打开示例文件——看**计数变化**"
+ },
+ "overlays[15].text": {
+  "fr": "Ce qu'il faut **retenir**",
+  "zh": "要**记住**的"
+ },
+ "overlays[16].items[0].text": {
+  "fr": "ordre : **width → space → enclosure**",
+  "zh": "顺序：**宽度 → 间距 → 包含**"
+ },
+ "overlays[16].items[1].text": {
+  "fr": "chaque enregistrement : son **identifiant de règle**",
+  "zh": "每条记录：其**规则 id**"
+ },
+ "overlays[16].items[2].text": {
+  "fr": "notre puce : comptage **trois**",
+  "zh": "我们芯片：计数**三**"
+ },
+ "overlays[16].items[3].text": {
+  "fr": "les déclenchements booléens **restent hors de la liste**",
+  "zh": "布尔命中**留在列表外**"
+ },
+ "overlays[18].text": {
+  "fr": "Règles mono-couche et **inter-couches**",
+  "zh": "单层规则和**跨层**规则"
+ },
+ "overlays[18].sub": {
+  "fr": "{quelles règles du deck franchissent les couches ?@reach}",
+  "zh": "{哪些规则 deck 中的规则真正跨层？@reach}"
+ },
+ "overlays[19].text": {
+  "fr": "ensuite : **le lab sept** classe le deck",
+  "zh": "接下来：**lab 七**对规则 deck 分类"
+ },
+ "questions[0].text": {
+  "fr": "Un layout d'exemple n'a qu'un déclenchement booléen. Quel comptage sa liste collectée rapporte-t-elle ?",
+  "zh": "一个示例布局只有一个布尔命中。它收集后的列表报告什么计数？"
+ },
+ "questions[0].hint": {
+  "fr": "Rappelez-vous ce que l'étape de collecte compte.",
+  "zh": "记住收集步骤收集什么。"
+ },
+ "questions[0].options[0].label": {
+  "fr": "Un",
+  "zh": "一"
+ },
+ "questions[0].options[0].reply": {
+  "fr": "Non — un déclenchement n'est pas une violation de géométrie, donc il n'ajoute aucun enregistrement.",
+  "zh": "不——命中不是几何违规，所以不添加任何记录。"
+ },
+ "questions[0].options[1].label": {
+  "fr": "Zéro",
+  "zh": "零"
+ },
+ "questions[0].options[1].reply": {
+  "fr": "Oui — zéro. La liste reste vide.",
+  "zh": "对——零。列表保持为空。"
+ },
+ "questions[0].options[2].label": {
+  "fr": "Trois",
+  "zh": "三"
+ },
+ "questions[0].options[2].reply": {
+  "fr": "Non — trois est le comptage de notre puce ; ce fichier d'exemple est un autre layout.",
+  "zh": "不——三是我们芯片上的计数；这个示例文件是另一个布局。"
+ },
+ "questions[1].text": {
+  "fr": "Sur notre puce, le comptage est de trois. Si une liste collectée incluait à tort le déclenchement booléen comme enregistrement, quel comptage rapporterait-elle ?",
+  "zh": "在我们的芯片上计数是三。如果一个收集后的列表错误地把布尔命中作为一条记录包含进来，它会报告什么计数？"
+ },
+ "questions[1].hint": {
+  "fr": "Comptons les enregistrements que notre puce a déjà.",
+  "zh": "数一数我们芯片上已经有的记录。"
+ },
+ "questions[1].options[0].label": {
+  "fr": "Trois — le déclenchement ne change rien",
+  "zh": "三——命中不改变任何东西"
+ },
+ "questions[1].options[0].reply": {
+  "fr": "Non — inclure le déclenchement ajouterait un enregistrement aux trois.",
+  "zh": "不——包含命中会在三条记录上再加一条。"
+ },
+ "questions[1].options[1].label": {
+  "fr": "Quatre",
+  "zh": "四"
+ },
+ "questions[1].options[1].reply": {
+  "fr": "Exact — trois enregistrements plus le déclenchement. La diapositive suivante montre cette erreur.",
+  "zh": "正确——三条记录加一个命中。下一页展示这个错误。"
+ },
+ "questions[1].options[2].label": {
+  "fr": "Zéro — comme l'exemple",
+  "zh": "零——像示例那样"
+ },
+ "questions[1].options[2].reply": {
+  "fr": "Non — zéro était l'exemple à simple déclenchement ; notre puce a trois enregistrements de géométrie.",
+  "zh": "不——零是只有命中的示例；我们芯片上有三条几何记录。"
+ },
+ "question.text": {
+  "fr": "Les enregistrements de notre liste portent les identifiants de règle W.M1, S.M1 et E.VIA_M2. Toutes ces règles restent-elles sur une seule couche ?",
+  "zh": "我们列表中的记录携带规则 id W.M1、S.M1 和 E.VIA_M2。这些规则都留在单一层上吗？"
+ },
+ "question.hint": {
+  "fr": "Lisez les noms de couche à l'intérieur de chaque identifiant de règle.",
+  "zh": "读每条规则 id 中包含的层名称。"
+ },
+ "question.options[0].label": {
+  "fr": "Oui — toutes sur une seule couche",
+  "zh": "是——都在同一层"
+ },
+ "question.options[0].reply": {
+  "fr": "Non — la diapositive suivante montre que la liste mélange les deux types.",
+  "zh": "不——下一页显示列表混合了这两种。"
+ },
+ "question.options[1].label": {
+  "fr": "Non — certaines franchissent les couches",
+  "zh": "不——有些跨层"
+ },
+ "question.options[1].reply": {
+  "fr": "Exact — des règles mono-couche et inter-couches se mélangent dans une même liste. Quelles règles franchissent les couches ? Le lab sept classe le deck.",
+  "zh": "正确——单层规则和跨层规则混在一个列表中。哪些规则跨层？lab 七对规则 deck 分类。"
+ },
+ "question.options[2].label": {
+  "fr": "Non — toutes franchissent les couches",
+  "zh": "不——它们全都跨层"
+ },
+ "question.options[2].reply": {
+  "fr": "Non — pas toutes ; la diapositive suivante montre un mélange des deux types.",
+  "zh": "不——并非全部；下一页展示两种的混合。"
+ },
+ "chapters[0].title": {
+  "fr": "Le piège booléen",
+  "zh": "布尔陷阱"
+ },
+ "chapters[1].title": {
+  "fr": "L'exemple à un seul déclenchement",
+  "zh": "只有命中的示例"
+ },
+ "chapters[2].title": {
+  "fr": "À vous",
+  "zh": "轮到你"
+ },
+ "chapters[3].title": {
+  "fr": "Ce qui vient ensuite",
+  "zh": "接下来是什么"
+ }
+}

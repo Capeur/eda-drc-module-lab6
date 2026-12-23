@@ -1,0 +1,222 @@
+{
+ "pageTitle": {
+  "fr": "L'identifiant de règle · Lab 06 DRC · partie 3",
+  "zh": "规则 id · Lab 06 DRC · 第三部分"
+ },
+ "eyebrow": {
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 3 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 3 部分（共 5 部分）"
+ },
+ "title": {
+  "fr": "L'identifiant de règle",
+  "zh": "规则 id"
+ },
+ "lede": {
+  "fr": "La partie 2 nommait le champ qui indique quelle règle du deck a produit chaque enregistrement. Cette partie lit ce champ : d'où vient l'identifiant, ce qu'il permet de remonter, et comment le lab du navigateur le montre. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "第 2 部分指出了那个字段：它说明规则 deck 中哪条规则产生了每条记录。本部分读取这个字段：id 从哪里来，它能让你追溯到什么，以及浏览器 lab 如何显示它。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de la scène (LESSON_PLANS Wishes 1–3) : la scène ne mesure que width et space et ses marqueurs ne portent aucun champ rule_id, donc cette partie ne dessine ni mesures ni marqueurs — l'identifiant de règle passe par la narration et le texte des overlays ; le parcours des enregistrements appartient à la Partie 4.",
+  "zh": "数据：在标准 tiny_drc 实例上运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量值。场景限制（LESSON_PLANS Wishes 1–3）：场景只测量 width 和 space，其标记不携带 rule_id 字段，因此本部分不绘制任何测量值和标记——规则 id 通过旁白和覆层文本传达；记录逐条讲解属于第 4 部分。"
+ },
+ "overlays[0].text": {
+  "fr": "Chaque enregistrement porte son **identifiant de règle**",
+  "zh": "每条记录都携带其**规则 id**"
+ },
+ "overlays[0].sub": {
+  "fr": "{un petit champ qui relie toute la liste@ties}",
+  "zh": "{一个小字段把整个列表联系在一起@ties}"
+ },
+ "overlays[1].text": {
+  "fr": "Identifiant de règle",
+  "zh": "规则 id"
+ },
+ "overlays[1].sub": {
+  "fr": "l'identifiant de la règle du deck derrière l'enregistrement",
+  "zh": "记录背后那条 deck 规则的 id"
+ },
+ "overlays[2].text": {
+  "fr": "Copié directement depuis la **règle du deck**",
+  "zh": "直接从**规则 deck**中的规则复制而来"
+ },
+ "overlays[2].sub": {
+  "fr": "{l'enregistrement width sur D porte W.M1@wm1}",
+  "zh": "{图形 D 上的宽度记录携带 W.M1@wm1}"
+ },
+ "overlays[3].text": {
+  "fr": "identifiant de règle sur D : **W.M1**",
+  "zh": "图形 D 上的规则 id：**W.M1**"
+ },
+ "overlays[4].text": {
+  "fr": "Comme une **étiquette de bagage** sur un sac",
+  "zh": "就像包上的一个**行李标签**"
+ },
+ "overlays[4].sub": {
+  "fr": "{l'étiquette nomme le vol@flight}",
+  "zh": "{标签注明航班@flight}"
+ },
+ "overlays[6].text": {
+  "fr": "Exactement **un identifiant** par enregistrement",
+  "zh": "每条记录恰好**一个 id**"
+ },
+ "overlays[6].sub": {
+  "fr": "{un enregistrement sans identifiant serait incomplet@incomplete}",
+  "zh": "{一条没有 id 的记录会是不完整的@incomplete}"
+ },
+ "overlays[7].text": {
+  "fr": "Chaque identifiant correspond à une **vraie règle du deck**",
+  "zh": "每个 id 都匹配**规则 deck 中存在的规则**"
+ },
+ "overlays[7].sub": {
+  "fr": "{aucun identifiant inventé n'apparaît jamais@invented}",
+  "zh": "{列表中从不出现编造的 id@invented}"
+ },
+ "overlays[8].text": {
+  "fr": "La liste est **indexée par identifiant de règle**",
+  "zh": "列表**以规则 id 为键**"
+ },
+ "overlays[8].sub": {
+  "fr": "{remontez de n'importe quel enregistrement à la règle qui s'est déclenchée@trace}",
+  "zh": "{可以把任何记录追溯到触发它的那条规则@trace}"
+ },
+ "overlays[9].text": {
+  "fr": "Dans le lab du navigateur : une **colonne d'identifiant de règle**",
+  "zh": "在浏览器 lab 中：一个**规则 id 列**"
+ },
+ "overlays[9].sub": {
+  "fr": "{une ligne par enregistrement, un badge de comptage pour la longueur de la liste@badge}",
+  "zh": "{每行一条记录，旁边的计数徽章显示列表长度@badge}"
+ },
+ "overlays[11].text": {
+  "fr": "Même type, **identifiants différents**",
+  "zh": "相同 type，**不同 id**"
+ },
+ "overlays[11].sub": {
+  "fr": "{c'est l'identifiant, pas le type, qui nomme la règle exacte@different}",
+  "zh": "{是 id 而不是 type 指出确切的规则@different}"
+ },
+ "overlays[12].text": {
+  "fr": "identifiants de règle width : **W.M1 · W.M2 · W.VIA**",
+  "zh": "宽度规则 id：**W.M1 · W.M2 · W.VIA**"
+ },
+ "overlays[13].text": {
+  "fr": "Les enregistrements width portent une **value et une couche**",
+  "zh": "宽度记录携带一个**value 和一个层**"
+ },
+ "overlays[13].sub": {
+  "fr": "{l'enregistrement enclosure porte-t-il les mêmes champs@guess}",
+  "zh": "{包含记录携带同样的字段吗@guess}"
+ },
+ "questions[0].text": {
+  "fr": "Une forme peut être vérifiée par plusieurs règles du deck. Si deux règles différentes signalaient un jour la même forme, la liste contiendrait-elle un seul enregistrement portant les deux identifiants de règle ?",
+  "zh": "一个图形可以被规则 deck 中的多条规则检查。如果两条不同的规则都标记了同一个图形，列表中会不会只有一条记录携带两个规则 id？"
+ },
+ "questions[0].hint": {
+  "fr": "Réfléchissez à ce que représente un enregistrement.",
+  "zh": "想一想一条记录代表什么。"
+ },
+ "questions[0].options[0].label": {
+  "fr": "Oui — un seul enregistrement liste les deux identifiants",
+  "zh": "是——一条记录列出两个 id"
+ },
+ "questions[0].options[0].reply": {
+  "fr": "Non — la diapositive suivante donne la règle : chaque enregistrement porte exactement un identifiant.",
+  "zh": "不——下一页给出了规则：每条记录恰好携带一个 id。"
+ },
+ "questions[0].options[1].label": {
+  "fr": "Non — chaque violation a son propre enregistrement, avec un identifiant",
+  "zh": "不——每个违规都有自己的记录，携带一个 id"
+ },
+ "questions[0].options[1].reply": {
+  "fr": "Exact — un enregistrement, une règle, un identifiant. La diapositive suivante le dit exactement.",
+  "zh": "正确——一条记录，一条规则，一个 id。下一页说的正是这个。"
+ },
+ "questions[0].options[2].label": {
+  "fr": "Non — seul l'identifiant de la première règle est conservé",
+  "zh": "不——只保留第一条规则的 id"
+ },
+ "questions[0].options[2].reply": {
+  "fr": "Non — rien n'est écrasé ; chaque violation est son propre enregistrement. La diapositive suivante énonce la règle.",
+  "zh": "不——没有东西被覆盖；每个违规都是自己的记录。下一页陈述这条规则。"
+ },
+ "questions[1].text": {
+  "fr": "Deux enregistrements de la liste viennent tous deux de règles width. Doivent-ils porter le même identifiant de règle ?",
+  "zh": "列表中的两条记录都来自宽度规则。它们必须携带相同的规则 id 吗？"
+ },
+ "questions[1].hint": {
+  "fr": "Réfléchissez à ce que nomme l'identifiant, au-delà du type.",
+  "zh": "想一想 id 除了 type 之外指代什么。"
+ },
+ "questions[1].options[0].label": {
+  "fr": "Oui — même type, même identifiant",
+  "zh": "是——相同 type，相同 id"
+ },
+ "questions[1].options[0].reply": {
+  "fr": "Non — la diapositive suivante montre que deux enregistrements peuvent partager un type et porter quand même des identifiants différents.",
+  "zh": "不——下一页表明两条记录可以共享一个 type 却仍然携带不同的 id。"
+ },
+ "questions[1].options[1].label": {
+  "fr": "Non — l'identifiant nomme la règle exacte, pas seulement le type",
+  "zh": "不——id 指出确切的规则，而不只是 type"
+ },
+ "questions[1].options[1].reply": {
+  "fr": "Exact — la diapositive suivante le dit : c'est l'identifiant, pas le type, qui nomme la règle exacte.",
+  "zh": "正确——下一页说的就是这个：是 id 而不是 type 指出确切的规则。"
+ },
+ "questions[1].options[2].label": {
+  "fr": "Cela dépend des noms des formes",
+  "zh": "取决于图形的名称"
+ },
+ "questions[1].options[2].reply": {
+  "fr": "Non — les noms des formes disent ce qui a été vérifié ; l'identifiant nomme la règle. La diapositive suivante explique.",
+  "zh": "不——图形名称说明检查了什么；id 指出规则。下一页会解释。"
+ },
+ "question.text": {
+  "fr": "Les enregistrements width portent une value et une couche. L'enregistrement enclosure porte-t-il les mêmes champs ?",
+  "zh": "宽度记录携带一个 value 和一个层。包含记录携带同样的字段吗？"
+ },
+ "question.hint": {
+  "fr": "Réfléchissez à ce que décrit chaque type d'enregistrement.",
+  "zh": "想一想每种记录描述什么。"
+ },
+ "question.options[0].label": {
+  "fr": "Oui — les mêmes champs",
+  "zh": "是——同样的字段"
+ },
+ "question.options[0].reply": {
+  "fr": "Non — la Partie 4 montre la différence, enregistrement par enregistrement.",
+  "zh": "不——第 4 部分逐条记录展示差异。"
+ },
+ "question.options[1].label": {
+  "fr": "Non — des champs différents",
+  "zh": "不——不同的字段"
+ },
+ "question.options[1].reply": {
+  "fr": "Exact — la liste mélange différents types d'enregistrements, indexés par identifiant de règle. La Partie 4 lit les trois.",
+  "zh": "正确——列表混合不同的记录种类，以规则 id 为键。第 4 部分读全部三条。"
+ },
+ "question.options[2].label": {
+  "fr": "Oui — plus un champ supplémentaire",
+  "zh": "是——外加一个额外字段"
+ },
+ "question.options[2].reply": {
+  "fr": "Non — les ensembles de champs diffèrent en nature, pas seulement en nombre. La Partie 4 lit les trois enregistrements.",
+  "zh": "不——字段集合的种类不同，不只是数量不同。第 4 部分读全部三条记录。"
+ },
+ "chapters[0].title": {
+  "fr": "L'identifiant de règle",
+  "zh": "规则 id"
+ },
+ "chapters[1].title": {
+  "fr": "L'étiquette de bagage",
+  "zh": "行李标签"
+ },
+ "chapters[2].title": {
+  "fr": "Indexé par identifiant de règle",
+  "zh": "以规则 id 为键"
+ },
+ "chapters[3].title": {
+  "fr": "Lecture des identifiants",
+  "zh": "读 id"
+ }
+}

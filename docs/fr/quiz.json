@@ -1,0 +1,101 @@
+{
+  "module": "module02-03-violation-markers",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Sur examples/tiny_drc.json, combien de violations un run collect rapporte-t-il ?",
+      "choices": [
+        "1",
+        "3",
+        "4",
+        "8"
+      ],
+      "answer": 1,
+      "explain": "Exactement 3 enregistrements : W.M1 sur D (thin 1 < 3), S.M1 sur [A,B] (gap 1 < 2), E.VIA_M2 sur V (detail null). Le déclenchement booléen sur V n'est PAS compté (checker : collect/canonical, quiz/q1 le recompute)."
+    },
+    {
+      "id": "q2",
+      "question": "Dans quel ordre les types de règles apparaissent-ils dans la liste collectée ?",
+      "choices": [
+        "l'ordre dans lequel le deck les liste",
+        "width, puis space, puis enclosure",
+        "space, puis width, puis enclosure",
+        "triés par ordre alphabétique de rule_id"
+      ],
+      "answer": 1,
+      "explain": "collect_violations est une concatenation ORDONNÉE : violations width ++ violations space ++ violations enclosure, dans cet ordre fixe — pas une union d'ensembles et pas l'ordre du deck (checker : collect/canonical, collect/p1_collect_order, quiz/q2)."
+    },
+    {
+      "id": "q3",
+      "question": "Quel rule_id porte la violation space sur les formes A et B ?",
+      "choices": [
+        "W.M1",
+        "S.M2",
+        "S.M1",
+        "E.VIA_M2"
+      ],
+      "answer": 2,
+      "explain": "La paire A-B est sur la couche M1 et la règle space M1 du deck est S.M1 (limit 2, gap 1), donc le rule_id de l'enregistrement est S.M1 (checker : collect/canonical, quiz/q3 le recompute depuis la liste collectée)."
+    },
+    {
+      "id": "q4",
+      "question": "La règle booléenne du deck B.VIA_M1_not_M2 touche la forme V. La liste collectée inclut-elle ce déclenchement ?",
+      "choices": [
+        "Oui, comme quatrième enregistrement",
+        "Seulement quand le compte de violations est pair",
+        "Non — les déclenchements booléens ne sont pas des violations de géométrie",
+        "Oui, mais sans rule_id"
+      ],
+      "answer": 2,
+      "explain": "Les déclenchements booléens ne sont pas des violations de géométrie : collect_violations exclut délibérément check_boolean, donc le compte reste 3, pas 4 (checker : func/canonical_boolean montre le 1 déclenchement, collect/canonical le montre absent, quiz/q4)."
+    },
+    {
+      "id": "q5",
+      "question": "Que porte le champ detail de la violation enclosure sur V (règle E.VIA_M2) ?",
+      "choices": [
+        "les marges mesurées par rapport à la forme C",
+        "null — aucune forme M2 ne contient V",
+        "la value 1",
+        "le rule_id de W.VIA"
+      ],
+      "answer": 1,
+      "explain": "detail est le PREMIER outer contenant dont les marges échouent, ou null quand aucun outer ne contient l'inner du tout. Aucune forme M2 ne contient V (C est à y 8-12, V à y 3-5), donc detail est null (checker : collect/canonical, quiz/q5)."
+    },
+    {
+      "id": "q6",
+      "question": "Sur examples/ex_boolean_excluded.json la règle booléenne touche la forme V, mais combien de violations collect rapporte-t-il ?",
+      "choices": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ],
+      "answer": 2,
+      "explain": "Zéro : A passe width (thin 8 >= 3), il n'y a pas de paire M1, et V est inside A avec des marges 2/4/2/4 >= 1. Le déclenchement booléen existe mais est exclu, donc collect rapporte 0 enregistrement (checker : collect/ex_boolean_excluded, quiz/q6)."
+    },
+    {
+      "id": "q7",
+      "question": "Sur examples/ex_collect_order.json le deck liste la règle space S.M1 en premier. Quelle violation vient en premier dans la liste collectée ?",
+      "choices": [
+        "la violation space sur [P,Q]",
+        "la violation enclosure sur R",
+        "le déclenchement booléen sur R",
+        "la violation width sur Q"
+      ],
+      "answer": 3,
+      "explain": "La violation width sur Q : l'ordre de collecte est par TYPE (width ++ space ++ enclosure), pas l'ordre du deck, et le déclenchement booléen est exclu (checker : collect/ex_collect_order, quiz/q7)."
+    },
+    {
+      "id": "q8",
+      "question": "Chaque enregistrement de la liste collectée porte-t-il un rule_id non vide ?",
+      "choices": [
+        "Seulement les enregistrements width",
+        "Oui — chaque enregistrement porte l'id de la règle du deck qui l'a produit",
+        "Non — rule_id est optionnel",
+        "Seulement le premier enregistrement"
+      ],
+      "answer": 1,
+      "explain": "Oui : la liste de marqueurs unifiée est indexée par rule_id — W.M1, S.M1, E.VIA_M2 sur tiny_drc — et les schémas par type restent hétérogènes après la collecte (checker : collect/canonical rule_id check, quiz/q8)."
+    }
+  ]
+}

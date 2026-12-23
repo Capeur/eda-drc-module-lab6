@@ -1,0 +1,614 @@
+{
+ "scene": "pattern",
+ "pageTitle": {
+  "en": "One run, one list · Lab 06 DRC · part 1",
+  "fr": "Une exécution, une liste · Lab 06 DRC · partie 1",
+  "zh": "一次运行，一个列表 · Lab 06 DRC · 第一部分"
+ },
+ "eyebrow": {
+  "en": "Lab 06 · DRC violations · animated lesson, part 1 of 5",
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 1 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 1 部分（共 5 部分）"
+ },
+ "title": {
+  "en": "One run, one list",
+  "fr": "Une exécution, une liste",
+  "zh": "一次运行，一个列表"
+ },
+ "lede": {
+  "en": "Lab 05 ran one rule type at a time. A real signoff run executes the whole deck in one pass and reports every violation in a single list — this lesson builds that list on the tiny chip from Lab 02. Measure shapes yourself in the try-it panel under the stage.",
+  "fr": "Le lab cinq a exécuté un type de règle à la fois. Une vraie exécution signoff exécute tout le deck en une passe et rapporte chaque violation dans une seule liste — cette leçon construit cette liste sur la petite puce du lab deux. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "lab 五一次只运行一种规则类型。一次真正的签核运行在一遍中执行整个 deck，并在一个列表中报告每个违规——本课在 lab 二的小芯片上构建这个列表。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): no enclosure overlay exists and scene markers carry no rule_id, so the collected count and the rule ids ride in overlay text only.",
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1–3) : aucun overlay enclosure n'existe et les marqueurs de scène ne portent pas de rule_id, donc le comptage collecté et les ids de règle ne figurent que dans le texte de l'overlay.",
+  "zh": "数据：对标准 tiny_drc 实例运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量。场景限制（LESSON_PLANS Wishes 1–3）：不存在 enclosure 覆盖层，场景标记不携带 rule_id，因此收集计数和规则 id 仅出现在覆盖层文本中。"
+ },
+ "pattern": {
+  "box": [
+   70,
+   130,
+   820,
+   370
+  ]
+ },
+ "anchors": {
+  "signoff": {
+   "slide": 1,
+   "en": "signoff",
+   "fr": "signoff",
+   "zh": "签核"
+  },
+  "singlelist": {
+   "slide": 1,
+   "en": "single",
+   "fr": "seule",
+   "zh": "一个列表"
+  },
+  "chip": {
+   "slide": 2,
+   "en": "chip",
+   "fr": "puce",
+   "zh": "芯片"
+  },
+  "five": {
+   "slide": 2,
+   "en": "five",
+   "fr": "cinq",
+   "zh": "五个"
+  },
+  "nobody": {
+   "slide": 3,
+   "en": "Nobody",
+   "fr": "Personne",
+   "zh": "谁也"
+  },
+  "clerks": {
+   "slide": 4,
+   "en": "clerks",
+   "fr": "employés",
+   "zh": "文员"
+  },
+  "already": {
+   "slide": 5,
+   "en": "already",
+   "fr": "déjà",
+   "zh": "已经"
+  },
+  "collect": {
+   "slide": 6,
+   "en": "collect",
+   "fr": "collect",
+   "zh": "collect"
+  },
+  "record": {
+   "slide": 7,
+   "en": "record",
+   "fr": "enregistrement",
+   "zh": "记录"
+  },
+  "marker": {
+   "slide": 7,
+   "en": "marker",
+   "fr": "marqueurs",
+   "zh": "标记"
+  },
+  "singlerun": {
+   "slide": 8,
+   "en": "single",
+   "fr": "individuelle",
+   "zh": "单独"
+  },
+  "guess": {
+   "slide": 8,
+   "en": "guess",
+   "fr": "devinez",
+   "zh": "猜一猜"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "focus": "all",
+  "markers": 0
+ },
+ "timeline": [
+  {
+   "at": "@signoff+0.4",
+   "camera": "chip"
+  },
+  {
+   "at": "slide:2:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:3",
+   "dim": 1
+  },
+  {
+   "at": "@clerks",
+   "dim": 0.25
+  },
+  {
+   "at": "@collect",
+   "dim": 1
+  },
+  {
+   "at": "slide:6:end-0.2",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:7",
+   "dim": 1
+  },
+  {
+   "at": "@marker",
+   "camera": "full"
+  },
+  {
+   "at": "slide:8:end-0.3",
+   "dim": 0.25
+  }
+ ],
+ "show": [
+  {
+   "show": "highlight",
+   "from": "@five",
+   "to": "slide:2:end",
+   "ids": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "V"
+   ]
+  }
+ ],
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:2",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 44,
+   "text": {
+    "en": "The whole deck in **one pass**",
+    "fr": "Tout le deck en **une passe**",
+    "zh": "整个 deck，**一遍**完成"
+   },
+   "sub": {
+    "en": "{every violation in a single list@singlelist}",
+    "fr": "{chaque violation dans une seule liste@singlelist}",
+    "zh": "{每个违规都在一个列表中@singlelist}"
+   }
+  },
+  {
+   "from": "slide:2",
+   "to": "slide:2:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 44,
+   "text": {
+    "en": "Our chip: **five shapes**, **eight rules**",
+    "fr": "Notre puce : **cinq formes**, **huit règles**",
+    "zh": "我们的芯片：**五个图形**，**八条规则**"
+   },
+   "sub": {
+    "en": "{the tiny layout from Lab two, taken as given@five}",
+    "fr": "{le petit layout du lab deux, pris tel quel@five}",
+    "zh": "{lab 二的小布局，按原样采纳@five}"
+   }
+  },
+  {
+   "from": "slide:2:end",
+   "to": "slide:3",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "slide:3",
+   "to": "slide:4",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 44,
+   "text": {
+    "en": "Three runs, **one find each**",
+    "fr": "Trois exécutions, **une trouvaille chacune**",
+    "zh": "三次运行，**每次一个发现**"
+   },
+   "sub": {
+    "en": "{nobody had seen them side by side@nobody}",
+    "fr": "{personne ne les avait vus côte à côte@nobody}",
+    "zh": "{谁也没有见过它们并排放在一起@nobody}"
+   }
+  },
+  {
+   "from": "slide:4",
+   "to": "slide:5",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 40,
+   "text": {
+    "en": "One stacked **report**",
+    "fr": "Un **rapport** empilé",
+    "zh": "一份叠在一起的**报告**"
+   },
+   "sub": {
+    "en": "{not three loose forms on three desks@clerks}",
+    "fr": "{pas trois formulaires éparpillés sur trois bureaux@clerks}",
+    "zh": "{不是三张表散放在三张桌子上@clerks}"
+   }
+  },
+  {
+   "from": "@clerks",
+   "to": "@collect",
+   "x": 19,
+   "y": 34,
+   "type": "compare",
+   "rows": [
+    {
+     "tone": "bad",
+     "label": {
+      "en": "Three separate runs",
+      "fr": "Trois exécutions séparées",
+      "zh": "三次独立运行"
+     },
+     "value": {
+      "en": "3 reports",
+      "fr": "3 rapports",
+      "zh": "3 份报告"
+     },
+     "note": {
+      "en": "merged by hand",
+      "fr": "fusionné à la main",
+      "zh": "手动合并"
+     }
+    },
+    {
+     "tone": "good",
+     "label": {
+      "en": "One collected run",
+      "fr": "Une exécution collectée",
+      "zh": "一次收集运行"
+     },
+     "value": {
+      "en": "1 list",
+      "fr": "1 liste",
+      "zh": "1 个列表"
+     },
+     "note": {
+      "en": "fixed order",
+      "fr": "ordre fixe",
+      "zh": "顺序固定"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:5",
+   "to": "slide:6",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 40,
+   "text": {
+    "en": "No **new check**",
+    "fr": "Aucune **nouvelle vérification**",
+    "zh": "没有**新检查**"
+   },
+   "sub": {
+    "en": "{the checks you already know, in one pass@already}",
+    "fr": "{les vérifications que vous connaissez déjà, en une passe@already}",
+    "zh": "{你已经知道的那些检查，一遍完成@already}"
+   }
+  },
+  {
+   "from": "slide:6",
+   "to": "slide:6:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 40,
+   "text": {
+    "en": "The word: **collect**",
+    "fr": "Le mot : **collect**",
+    "zh": "这个词：**collect**"
+   },
+   "sub": {
+    "en": "{one run does the merging for you@collect}",
+    "fr": "{une exécution fait la fusion pour vous@collect}",
+    "zh": "{一次运行替你完成合并@collect}"
+   }
+  },
+  {
+   "from": "slide:6:end",
+   "to": "slide:7",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "slide:7",
+   "to": "slide:8",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 40,
+   "text": {
+    "en": "Each violation, **one record**",
+    "fr": "Chaque violation, **un enregistrement**",
+    "zh": "每个违规，**一条记录**"
+   },
+   "sub": {
+    "en": "{the records together form the marker list@marker}",
+    "fr": "{les enregistrements formeront ensemble la liste de marqueurs@marker}",
+    "zh": "{这些记录合起来形成标记列表@marker}"
+   }
+  },
+  {
+   "from": "@marker",
+   "to": "slide:8",
+   "x": 64,
+   "y": 4,
+   "type": "term",
+   "width": 32,
+   "text": {
+    "en": "Marker list",
+    "fr": "Liste de marqueurs",
+    "zh": "标记列表"
+   },
+   "sub": {
+    "en": "one record per violation",
+    "fr": "un enregistrement par violation",
+    "zh": "每个违规一条记录"
+   }
+  },
+  {
+   "from": "slide:8",
+   "to": "slide:8:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 40,
+   "text": {
+    "en": "How many **records**?",
+    "fr": "Combien d'**enregistrements** ?",
+    "zh": "多少条**记录**？"
+   },
+   "sub": {
+    "en": "{each single run found one violation@singlerun}",
+    "fr": "{chaque exécution individuelle a trouvé une violation@singlerun}",
+    "zh": "{每次单独运行都发现一个违规@singlerun}"
+   }
+  },
+  {
+   "from": "slide:8:end",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "slide:2:end+0.3",
+   "text": {
+    "en": "The earlier labs each ran one rule type on this same chip. How many violations did those runs find between them?",
+    "fr": "Les labs précédents ont chacun exécuté un type de règle sur cette même puce. Combien de violations ces exécutions ont-elles trouvées entre elles ?",
+    "zh": "之前的每个 lab 都在这同一芯片上运行了一种规则类型。这些运行一共发现了多少个违规？"
+   },
+   "hint": {
+    "en": "Recall what each single-type run reported on this chip.",
+    "fr": "Souvenez-vous de ce que chaque exécution d'un seul type a rapporté sur cette puce.",
+    "zh": "回忆每次单类型运行在这个芯片上报告了什么。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "One",
+      "fr": "Une",
+      "zh": "一个"
+     },
+     "reply": {
+      "en": "No — each run found its own violation on this chip.",
+      "fr": "Non — chaque exécution a trouvé sa propre violation sur cette puce.",
+      "zh": "不对——每次运行在这个芯片上都发现了自己的违规。"
+     },
+     "correct": false
+    },
+    {
+     "label": {
+      "en": "Three",
+      "fr": "Trois",
+      "zh": "三个"
+     },
+     "reply": {
+      "en": "Yes — one find per run. The next slide puts them side by side.",
+      "fr": "Oui — une trouvaille par exécution. La diapositive suivante les met côte à côte.",
+      "zh": "对——每次运行一个发现。下一页将它们并排放在一起。"
+     },
+     "correct": true
+    },
+    {
+     "label": {
+      "en": "Eight",
+      "fr": "Huit",
+      "zh": "八个"
+     },
+     "reply": {
+      "en": "No — eight is the deck's rule count, not the violation count.",
+      "fr": "Non — huit est le nombre de règles du deck, pas le nombre de violations.",
+      "zh": "不对——八是 deck 的规则数，而不是违规数。"
+     },
+     "correct": false
+    }
+   ]
+  },
+  {
+   "at": "slide:6:end+0.3",
+   "text": {
+    "en": "The collect run merges the reports into one list. What does each violation become in that list?",
+    "fr": "L'exécution collectée fusionne les rapports en une seule liste. Que devient chaque violation dans cette liste ?",
+    "zh": "收集运行把报告合并成一个列表。在该列表中，每个违规变成什么？"
+   },
+   "hint": {
+    "en": "Think of one violation passing into the merged report.",
+    "fr": "Imaginez une violation passant dans le rapport fusionné.",
+    "zh": "想象一个违规进入合并后的报告。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "A deck rule",
+      "fr": "Une règle du deck",
+      "zh": "一条 deck 规则"
+     },
+     "reply": {
+      "en": "No — rules stay in the deck; the list holds what the runs found.",
+      "fr": "Non — les règles restent dans le deck ; la liste contient ce que les exécutions ont trouvé.",
+      "zh": "不对——规则留在 deck 中；列表保存的是运行发现的内容。"
+     },
+     "correct": false
+    },
+    {
+     "label": {
+      "en": "One record",
+      "fr": "Un enregistrement",
+      "zh": "一条记录"
+     },
+     "reply": {
+      "en": "Yes — one record per violation. The next slide names the list they form.",
+      "fr": "Oui — un enregistrement par violation. La diapositive suivante nomme la liste qu'ils forment.",
+      "zh": "对——每个违规一条记录。下一页会指出它们形成的列表。"
+     },
+     "correct": true
+    },
+    {
+     "label": {
+      "en": "A new check",
+      "fr": "Une nouvelle vérification",
+      "zh": "一个新检查"
+     },
+     "reply": {
+      "en": "No — this lab adds no new check; it collects the runs you already know.",
+      "fr": "Non — ce lab n'ajoute aucune nouvelle vérification ; il collecte les exécutions que vous connaissez déjà.",
+      "zh": "不对——这个 lab 不添加任何新检查；它收集你已经知道的那些运行。"
+     },
+     "correct": false
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:8:end+0.3",
+  "text": {
+   "en": "Each single run found one violation. How many records does one collected run report here?",
+   "fr": "Chaque exécution individuelle a trouvé une violation. Combien d'enregistrements une exécution collectée rapporte-t-elle ici ?",
+   "zh": "每次单独运行都发现一个违规。一次收集运行在这里报告多少条记录？"
+  },
+  "hint": {
+   "en": "Think back to what each run found.",
+   "fr": "Repensez à ce que chaque exécution a trouvé.",
+   "zh": "回忆每次运行发现了什么。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "Two",
+     "fr": "Deux",
+     "zh": "两个"
+    },
+    "reply": {
+     "en": "No — one per rule type. Part 2 counts them.",
+     "fr": "Non — une par type de règle. La Partie 2 les compte.",
+     "zh": "不对——每种规则类型一个。第二部分会统计它们。"
+    },
+    "correct": false
+   },
+   {
+    "label": {
+     "en": "Three",
+     "fr": "Trois",
+     "zh": "三个"
+    },
+    "reply": {
+     "en": "Yes — width, space, enclosure. Part 2 builds the list.",
+     "fr": "Oui — width, space, enclosure. La Partie 2 construit la liste.",
+     "zh": "对——width、space、enclosure。第二部分构建列表。"
+    },
+    "correct": true,
+    "reaction": {
+     "anim": {
+      "kind": "pulse",
+      "target": "D"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "Four",
+     "fr": "Quatre",
+     "zh": "四个"
+    },
+    "reply": {
+     "en": "Not four — Part 5 explains why the boolean hit stays out.",
+     "fr": "Pas quatre — la Partie 5 explique pourquoi le hit booléen reste à l'extérieur.",
+     "zh": "不是四个——第五部分解释了为什么布尔命中留在列表外。"
+    },
+    "correct": false
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "One run, one list",
+    "fr": "Une exécution, une liste",
+    "zh": "一次运行，一个列表"
+   }
+  },
+  {
+   "at": "slide:4",
+   "title": {
+    "en": "The clerks' stacked report",
+    "fr": "Le rapport empilé des employés",
+    "zh": "文员们叠在一起的报告"
+   }
+  },
+  {
+   "at": "slide:7",
+   "title": {
+    "en": "The marker list",
+    "fr": "La liste de marqueurs",
+    "zh": "标记列表"
+   }
+  }
+ ],
+ "claims": [],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.5
+ },
+ "pauses": [
+  {
+   "after": "slide:2:end",
+   "sec": 2.5
+  },
+  {
+   "after": "slide:6:end",
+   "sec": 2.5
+  }
+ ]
+}

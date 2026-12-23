@@ -1,0 +1,190 @@
+# HOW_IT_WAS_MADE — eda-drc-module-lab6 (learn_drc Lab 06, DRC violation markers)
+
+Built 2026-12-24 by the auto-lab pipeline (Full-Auto, no approval pauses) for course `learn_drc`
+("DRC for EDA"), module `module02-03-violation-markers`, tool `violation-markers`, **Lab 06**
+(website crumb `data-lab-crumb` = "Lab 06" verified in
+`platform/courses/learn_drc/labs/violation-markers/index.html`; course title on the page:
+"DRC violations — DRC for EDA"), scene `pattern` (lesson-animator v5.11.0). Teacher clone
+`eda-learning-lab06-drc` (sparse, `main` @ `003bcd4`) was never committed, branched, or pushed
+(read-only source repo rule; `git status --porcelain` empty before and after the Gate 0 audit,
+changes confined to the two allowed folders at every stage gate). Pipeline runner:
+`tools/run_lab.sh` with `MAX_TURNS=120`, default model routing (stages 1–5b `mistral-5-0-flash`,
+stage 6 `mistral-5-0-nano`; Stage 5/5b Flash sessions delegated FR/ZH localization to the
+`lab-localizer` subagent on `mistral-5-0-nano`). Total wall time ≈ 3 h 35 min
+(02:07:53 → 05:42 local), all 12 stage gates green on the first pass, zero retries.
+
+## 1. Skill & Engine Provenance
+
+- `~/.vibe/skills` git commit at publish time: **`474e463f09dc2d521df5e6123a7a6b2f16d1fa5f`**
+  (`474e463` lesson-animator v5.11.0 Hybrid Adaptive Mobile Video; parent `5d84aa5` Model Routing
+  2026-12-22 Flash-primary/Nano-mechanical split). No skill commits were made during this build
+  (Step 7 deferred — see §5). **Post-publish Step 7 commit (2026-12-24, user-approved):
+  `ecb1e087420ac8a76cc49b74197e9dbab31048ea`** — lesson-animator v5.12.0 + the auto-lab upgrades
+  listed in §5.
+- auto-lab gate version: standing gates 2026-12-15 + 2026-12-21/22 pre-flight checks +
+  ZH-native runner + shared `tools/lab<NN>-notes/` convention + Model Routing (all in
+  `~/.vibe/skills/auto-lab/SKILL.md` @ `474e463`).
+- lesson-animator **`VERSION = "5.11.0"`** (`scripts/build_lesson.py`), scene `pattern`
+  (v5.9 scene; v5.11.0 player engine with hybrid adaptive mobile video).
+- Voices: Edge TTS `en-US-AndrewMultilingualNeural` / `fr-FR-RemyMultilingualNeural` /
+  `zh-CN-YunxiNeural`, all at `--rate=-4%`, word-exact WordBoundary timings (`words=exact`
+  verified for all three languages on all five parts), resumable per-sentence cache in the site
+  repo `.cache/voice/`. Part durations (EN / FR / ZH): P1 104.3 / 118.2 / 121.8 s ·
+  P2 123.9 / 141.5 / — s · P3 102.6 / 117.9 / 114.5 s · P4 128.4 / 138.4 / 142.9 s ·
+  P5 115.5 / 128.9 / 130.2 s.
+- Curriculum boundaries: `tools/drc-synthesis/CURRICULUM_MAP.md` (course-level map for
+  learn_drc Labs 01–11, drafted for this run from all 11 module READMEs + crumbs + both core
+  twins; Lab 06 row: owns the collect pipeline width++space++enclosure in fixed order, the
+  unified rule_id-keyed marker list, the count-3 golden, the boolean-exclusion pitfall;
+  N−1 bridge from Lab 05 enclosure checker; handoff hook to Lab 07 multi-layer deck;
+  N+1 ban: no boolean run/hit list (Lab 08), no cross-layer classifier (Lab 07), no engine
+  ok/goldens (Lab 09), no offline compare (Lab 10)).
+
+## 2. Phase-1 Audit Findings (Gate 0 — read-only, 2026-12-24, lab-engineer subagent)
+
+Full report + evidence: `tools/lab06-notes/GATE0_AUDIT.md` (identical copy `drc_GATE0_AUDIT.md`;
+probes `drc_probe_core.{mjs,py}`, `drc_diff_dumps.py`, `drc_verify_expectations.py`,
+`drc_dump_{js,py}.json`, `drc_diff.txt`, `drc_antigame.py`, `drc_antigame.json`, `drc_shots/`).
+Harness: `~/.vibe/skills/auto-lab/scripts/gate0-harness/` (adapted from `examples/compaction/`).
+
+1. **JS-vs-Python parity: 0 unexpected DELTAs.** All 8 core outputs identical on the canonical
+   `tiny_drc.json` (load_deck, check_width 1×D/`W.M1`, check_spacing 1×[A,B]/`S.M1`,
+   check_enclosure 1×V/`E.VIA_M2` detail null, check_boolean 1×V, collect_violations count 3 in
+   order `[W.M1, S.M1, E.VIA_M2]`, multi_layer_rules, drc_engine ok=true) + GOLDENS identical on
+   all 13 keys. 17/17 edge probes passed with verdict parity (x-touch gap 0 violates; y-touch
+   forms no pair; equality-at-limit passes for width/space/margins; `[left,right]` x0 ordering
+   incl. equal-x0 tie; enclosure detail=null + first-failing-outer; any-pass-wins; collect order;
+   strict-overlap boolean). The only DELTAs: **14 float-value lines, all the expected class**
+   (JS raw floats vs Python `int()` truncation — verdicts identical everywhere). Closing policy
+   pinned in the rebuild: integer coordinates + float input rejected (checker rule 8), tested in
+   `--vs-node` (0 DELTA).
+2. **Hardcoded divergence: 0.** JS `CHIP`/`STARTER.shapes`/`layers`/`DECK` byte-identical to
+   `tiny_drc.json`; deck-derived scene rules maps identical to `pattern-matching-core.js` RULES;
+   no stale golden constants (one asymmetry noted: JS GOLDENS lacks `engineOk`).
+3. **Anti-gaming: 8/8 upstream challenges auto-pass** on Start→Check with zero learner edits
+   (click-through also 8/8). Confirmed loopholes: 7/8 `setup()` calls `api.collect()` (setup runs
+   the task); `defaultMode:"markers"` pre-runs collect on page load; the "run" challenge checks
+   `getMode()==="markers"` set by setup itself; the "golden" challenge constant-checks
+   `GOLDENS.violationCount===3` (passes even after full Reset); the "seld" challenge's setup does
+   collect+selectShape("D") itself; unguarded `getLast()` crashes (5 pageerrors on
+   Start→Reset→Check). State-mutating `check()` **refuted** (pure readers). All closed in the
+   Stage 4 rebuild (0/N on load/Start/Reset asserted in EN+FR; 5/5 tampers caught).
+4. **N+1 / N−1 leak inventory (empirically clicked):** the shared
+   `platform/assets/interactive-drc-lab.js` action bar exposes **Boolean (Lab 08), Multi-layer
+   (Lab 07), Engine + ok= readout + GOLDENS tally (Lab 09)** inside Lab 06's tool, plus N−1
+   Deck/Width/Space/Enclosure duplicates (Labs 02–05). Narration was clean (slide 10 boolean
+   pitfall = Lab 06-owned; slide 11 = required Lab 07 handoff). Closing constraint (in the audit
+   file, consumed by stages 1/2/4): `platform/assets/` is read-only for the runner's clone
+   boundary gate, so the rebuild must be self-contained under `platform/tools/violation-markers/`
+   and must not inherit the shared action bar.
+
+## 3. Build Pipeline (exact commands)
+
+Orchestration: Gate 0 harness run (lab-engineer) → `tools/drc-synthesis/CURRICULUM_MAP.md` +
+`tools/lab06-notes/GATE0_AUDIT.md` written → pre-flight
+(`check_runner_prompts.py`, `check_skill_descriptions.py`, both exit 0) →
+
+```
+cd ~/Documents/3A/SJTU/VLSI_Mort/test2/tools
+MAX_TURNS=120 ./run_lab.sh --course learn_drc --module module02-03-violation-markers \
+  --tool violation-markers --lab 06 --scene pattern --clone eda-learning-lab06-drc
+```
+
+- **Stage 1 (Flash, 02:07–02:10):** `lab-upgrade/scripts/audit_lab.py` + `lint_transcript.py`,
+  golden cross-check vs `platform/assets/*.js` with node → module `UPGRADE_NOTES.md` (sections
+  0–11: decisions, gaps, 4 concepts, plan, open questions).
+- **Stage 2 (Flash, 02:10–02:19):** `examples/violation_markers_check.py` (golden checker with
+  `--show`/`--impl`/`--vs-node`/`--json`/`--data`), 5 extra `ex_*.json` instances, 6 `wrong/`
+  negative impls, `EXAMPLES.md`, `quiz.json` (8 items, varied answer positions), `CHECKLIST.md`,
+  `README.md`, `assets/_demo.sh`. `--json` emits exactly the storyboard.md "Pattern scene" shape
+  (deck-derived `rules` maps; scene-schema `markers` — no rule_id, no enclosure marker; see §14
+  of UPGRADE_NOTES for the measured `{"markers": 3}` claim correction).
+- **Stage 3 (Flash, 02:19–02:28):** rewritten `transcript.md` (48 slides, 1,116 spoken words,
+  5 parts, lint 0 problems), `tools/lab06-notes/LESSON_PLANS.md` (pattern-scene features +
+  Wishes list), `tools/lab06-notes/stage3_facts.py` (every spoken number vs checker JSON).
+- **Stage 4 (Flash, 02:28–02:40):** self-contained rebuild under `platform/tools/violation-markers/`
+  (`violation-markers-lab-model.js` pure model, `violation-markers-strings.js` EN/FR/ZH,
+  `violation-markers.js` own minimal chrome — does NOT import the shared
+  `interactive-drc-lab.js`, `violation-markers.css`, rewritten `index.html`), 9 challenges with
+  pure read-only `check()` behind a `userActed` gate, pedagogy widgets (collect stepper, tally,
+  record inspector) as pure views, `tests/test_model_vs_checker.py`, `tests/test_lab_playwright.py`.
+- **Stage 5 (Flash, 02:40–03:00):** site repo `eda-drc-module-lab6` from template
+  `eda-placement-module-lab7` (fresh `git init -b main`), trilingual `build_site.py`,
+  `docs/{,fr/,zh/}` shells with EN|FR|中文 switcher + Light/Dark toggle (`localStorage
+  ["site-theme"]`, storage-event sync into iframes), Part-1 auto-load, ZH lab strings,
+  `tools/check_sentences.py` (EN=FR=ZH), `tools/test_site.py` + `tools/test_lab_site.py`.
+  FR/ZH transcript + UI strings delegated to lab-localizer (Nano), integrated and verified by
+  the Flash session.
+- **Stage 5b (Flash × 5 part sessions, 03:00–05:40):** per part `lessons/part-N/storyboard.json`
+  + README (pattern scene, 2 mid-part Pause & Predict checkpoints + closing question, all
+  non-trivial pre-reveal per standing UI rules 3–4), silent drafts → `voice_build.py` (3 voices,
+  `--rate=-4%`, resumable cache; `NoAudioReceived` bursts ridden out with parallel
+  `prefetch_loop.sh` cache warming, keys re-verified by recomputed sha1) → `subs_build.py` (ZH) →
+  final `docs/{,fr/,zh/}lessons/part-N` → `build_player.py` ×3 → `build_site.py` →
+  `tools/test_site.py`. FR/ZH free text delegated to lab-localizer (Nano) each part, reviewed and
+  corrected by the Flash session before merging (18 corrections in P3, 15 in P5, 1 in P4).
+- **Stage 6 (Nano, 05:39–05:42):** clone boundary re-verify, site rebuild, `test_site.py` +
+  `test_lab_site.py` rerun, `WHAT_CHANGED.md` + `ai-workflow/README.md` written,
+  `UPGRADE_NOTES.md` copied to `tools/lab06-notes/UPGRADE_NOTES.md` (preserved as
+  `drc_UPGRADE_NOTES.md`) and removed from the module dir. No commit/push (runner design).
+- **Gate 6 (orchestrator, this publish):** independent re-verification (§4), this
+  `HOW_IT_WAS_MADE.md`, commit on `main`, `gh repo create Capeur/eda-drc-module-lab6`, push,
+  Pages on `main`/`/docs`.
+
+## 4. Verification Evidence (exact commands and recorded counts)
+
+Independently re-run by the orchestrator immediately before publish (all exit 0):
+
+| Check | Command | Result |
+|---|---|---|
+| Lesson pages | `check_lesson.py docs/{,fr/,zh/}lessons/part-*/index.html` (15 pages) | **0 errors, 0 warnings** (all three languages; CJK anchors resolve; "pattern: 12 markers/measurements recomputed all equal" per page) |
+| Golden checker | `python3 examples/violation_markers_check.py` (module dir) | **50 PASS, 0 FAIL, 0 DELTA** |
+| JS-vs-Python parity | `python3 examples/violation_markers_check.py --vs-node` | **73 PASS, 0 FAIL, 0 DELTA** (16 collect + 4 per-type probes; integer-coordinate scope, float input rejected by rule 8) |
+| Lab model vs checker | `python3 platform/tools/violation-markers/tests/test_model_vs_checker.py` (clone) | **302 PASS, 0 FAIL** (5/5 tampers caught) |
+| Lab Playwright | `python3 platform/tools/violation-markers/tests/test_lab_playwright.py` (clone) | **110 PASS, 0 FAIL** (incl. 390×844 mobile, anti-gaming bans, widget checks, EN+FR) |
+| Sentence parity | `python3 tools/check_sentences.py` (site) | **48 slides; EN 132 = FR 132 = ZH 132 sentences, clean** |
+| Site Playwright | `serve.py docs 8090` + `python3 tools/test_site.py` | **127 checks, 0 failed** (EN 41 · FR 41 · ZH 29 · static 16; Part-1 auto-load, theme sync, ZH checks) |
+| Lab site Playwright | `python3 tools/test_lab_site.py` | **218 ok, 0 FAIL** (EN 109 · FR 109) |
+
+Stage-gate record (runner console log `tools/lab06-notes/logs/20261224_runner_console_drc.log` +
+per-stage logs `logs/20261224-*.log`): 12/12 gates `[OK]`, 0 `GATE FAILED`, 0 `[WARN]`
+(no turn-limit stops; MAX_TURNS=120 never hit). Stage 6 (Nano) re-ran test_site (127/0) and
+test_lab_site (218/0) before hand-off.
+
+## 5. Skill Feedback Loop (Step 7)
+
+**Applied 2026-12-24 after the read-only post-mortem, on user approval.** Skills commit:
+**`ecb1e087420ac8a76cc49b74197e9dbab31048ea`** (`git -C ~/.vibe/skills rev-parse HEAD`; parent
+`474e463…` = the hash this build ran on, recorded in §1). What was folded back:
+
+1. **lesson-animator v5.12.0** — pattern scene: enclosure measurement/marker + marker `rule_id`
+   (opt-in via `"enclosure": true` or enclosure entries in the data; strictly additive — data without
+   the opt-in implies exactly the v5.11.0 width+space markers). Files: `engine/lesson-engine.js`,
+   `scripts/build_lesson.py` (VERSION 5.12.0, `add_pattern_data`, `check_pattern`), `scripts/check_lesson.py`,
+   `reference/storyboard.md`, `CHANGELOG.md` (measured before/after: same fixture 3 errors → 0/0,
+   claims 4/5 → 5/5, 2 implied → 3 implied/3 shown; enclosure timeline key build-rejected on 5.11.0 →
+   builds clean on 5.12.0; visual 2 plain badges/0 arrows → 3 rule_id badges + 4 margin arrows + 8 heads;
+   backward compat measured on pattern-demo + this repo's 15 pages + lab3/lab4, all 0/0, 0 files modified).
+   This closes the 4 engine Wishes from `tools/lab06-notes/drc_LESSON_PLANS.md`.
+2. **auto-lab provenance owner** — new `auto-lab/scripts/write_provenance.py` (assembles the 5-section
+   `HOW_IT_WAS_MADE.md` skeleton, auto-filling hashes/versions/audit pointer/stage logs); SKILL.md Gate 5/6
+   updated; `tools/run_lab.sh` Stage 6 prompt now instructs it and the Stage 6 gate fails if the doc is
+   missing (item 3 of the post-mortem list).
+3. **auto-lab SKILL.md standing section "DRC-course (pattern-scene) lab rules"** — claims cap (measured
+   `{"markers":3} -> {"markers":2}` on v5.11.0), float-parity closing policy, curriculum-map authoring
+   rule, clone-boundary-aware self-contained rebuilds; pre-flight item 4 gained the EN voice-cache
+   pre-warm before Stage 5b Part 1; `storyboard.md` claims note updated; `tools/drc-synthesis/CURRICULUM_MAP.md`
+   scene-fit note + boolean-pitfall ban row corrected (the two map errors stages flagged).
+4. **Trilingual section-parity gate** — new `auto-lab/scripts/check_section_parity.py` + wiring in
+   `lab-upgrade/reference/site-template.md` + the SKILL.md Gate 5 list; validated to FAIL on this repo's
+   current `docs/zh/` shell (missing `implement` + `quiz`, exit 1) per the gate-validation rule.
+   **The ZH Track A/quiz patch itself is deliberately NOT applied yet — awaiting user go-ahead**;
+   `check_section_parity.py docs` therefore still exits 1 on this repo until that patch lands.
+5. **lab-localizer model switch** — `~/.vibe/agents/lab-localizer.toml` now `mistral-5-0-flash-fast`
+   (low thinking; was `mistral-5-0-nano`) after Nano localization needed 38+ Flash repair edits on this
+   lab; documented in SKILL.md Model Routing (the agents dir is unversioned, so the SKILL.md entry is
+   the versioned record). Stage 6 stays on `mistral-5-0-nano`.
+
+Verification before the skills commit: ast.parse (4 py files), `node --check` (engine),
+`check_skill_descriptions.py` exit 0, `bash -n` + `check_runner_prompts.py` exit 0 on `tools/run_lab.sh`,
+end-to-end fixture rebuild 0 errors / 0 warnings.

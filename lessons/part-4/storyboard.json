@@ -1,0 +1,769 @@
+{
+ "scene": "pattern",
+ "pageTitle": {
+  "en": "One list, three records · Lab 06 DRC · part 4",
+  "fr": "Une liste, trois enregistrements · Lab 06 DRC · partie 4",
+  "zh": "一个列表，三条记录 · Lab 06 DRC · 第四部分"
+ },
+ "eyebrow": {
+  "en": "Lab 06 · DRC violations · animated lesson, part 4 of 5",
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 4 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 4 部分（共 5 部分）"
+ },
+ "title": {
+  "en": "One list, three records",
+  "fr": "Une liste, trois enregistrements",
+  "zh": "一个列表，三条记录"
+ },
+ "lede": {
+  "en": "Part 3 showed that every record carries its rule id. This part reads the collected list record by record: the fields each record kind carries, the count we check against, and every record on our chip. Measure shapes yourself in the try-it panel under the stage.",
+  "fr": "La partie 3 a montré que chaque enregistrement porte son identifiant de règle. Cette partie lit la liste collectée enregistrement par enregistrement : les champs que porte chaque type d'enregistrement, le comptage auquel nous nous référons, et chaque enregistrement sur notre puce. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "第 3 部分表明每条记录都携带其规则 id。本部分逐条记录读取收集后的列表：每种记录种类携带的字段、我们核对的计数，以及我们芯片上的每条记录。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): the scene measures width and space only and its markers carry no rule_id field — so the enclosure record's fields and every rule id ride in overlay text, no enclosure measurement is drawn or implied, and the counter widget shows only while scene markers are on screen.",
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de la scène (LESSON_PLANS Wishes 1–3) : la scène ne mesure que width et space et ses marqueurs ne portent aucun champ rule_id — aussi les champs de l'enregistrement enclosure et chaque identifiant de règle passent par le texte des overlays ; aucune mesure d'enclosure n'est dessinée ou sous-entendue, et le widget de comptage n'apparaît que tant que les marqueurs de la scène sont à l'écran.",
+  "zh": "数据：在标准 tiny_drc 实例上运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量值。场景限制（LESSON_PLANS Wishes 1–3）：场景只测量 width 和 space，其标记不携带 rule_id 字段——因此包含记录的字段和每条规则 id 都通过覆层文本传达，不绘制或暗示任何包含测量，计数控件仅在场景标记位于屏幕上时显示。"
+ },
+ "pattern": {
+  "box": [
+   70,
+   130,
+   820,
+   370
+  ]
+ },
+ "strings": {
+  "en": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  },
+  "fr": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  },
+  "zh": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  }
+ },
+ "anchors": {
+  "different": {
+   "slide": 29,
+   "en": "different",
+   "fr": "différent",
+   "zh": "不同"
+  },
+  "value": {
+   "slide": 30,
+   "en": "value",
+   "fr": "value",
+   "zh": "value"
+  },
+  "limit30": {
+   "slide": 30,
+   "en": "limit",
+   "fr": "limit",
+   "zh": "limit"
+  },
+  "layer30": {
+   "slide": 30,
+   "en": "layer",
+   "fr": "couche",
+   "zh": "层"
+  },
+  "inner": {
+   "slide": 31,
+   "en": "inner",
+   "fr": "inner",
+   "zh": "inner"
+  },
+  "noval31": {
+   "slide": 31,
+   "en": "no value",
+   "fr": "aucun champ value",
+   "zh": "没有 value"
+  },
+  "survives": {
+   "slide": 32,
+   "en": "survives",
+   "fr": "survit",
+   "zh": "保留"
+  },
+  "key33": {
+   "slide": 33,
+   "en": "rule id",
+   "fr": "identifiant",
+   "zh": "规则"
+  },
+  "three34": {
+   "slide": 34,
+   "en": "exactly three",
+   "fr": "exactement trois",
+   "zh": "三条"
+  },
+  "count34": {
+   "slide": 34,
+   "en": "count",
+   "fr": "comptage",
+   "zh": "计数"
+  },
+  "recOne": {
+   "slide": 35,
+   "en": "Record one",
+   "fr": "premier enregistrement",
+   "zh": "记录一"
+  },
+  "recTwo": {
+   "slide": 36,
+   "en": "Record two",
+   "fr": "deuxième enregistrement",
+   "zh": "记录二"
+  },
+  "recThree": {
+   "slide": 37,
+   "en": "Record three",
+   "fr": "troisième enregistrement",
+   "zh": "记录三"
+  },
+  "null37": {
+   "slide": 37,
+   "en": "null",
+   "fr": "null",
+   "zh": "null"
+  },
+  "nonempty": {
+   "slide": 38,
+   "en": "non-empty",
+   "fr": "non vide",
+   "zh": "非空"
+  },
+  "exists38": {
+   "slide": 38,
+   "en": "exists",
+   "fr": "existe",
+   "zh": "存在"
+  },
+  "boolean39": {
+   "slide": 39,
+   "en": "boolean",
+   "fr": "booléenne",
+   "zh": "布尔"
+  },
+  "hits39": {
+   "slide": 39,
+   "en": "hits",
+   "fr": "touche",
+   "zh": "击中"
+  }
+ },
+ "initial": {
+  "camera": "chip",
+  "focus": "all",
+  "markers": 0
+ },
+ "timeline": [
+  {
+   "at": "@inner",
+   "camera": "V",
+   "focus": "VIA",
+   "hl": "V"
+  },
+  {
+   "at": "slide:33",
+   "camera": "chip",
+   "focus": "all",
+   "hl": []
+  },
+  {
+   "at": "slide:34:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:35",
+   "dim": 1
+  },
+  {
+   "at": "@recOne",
+   "camera": "D",
+   "width": "D",
+   "markers": 1
+  },
+  {
+   "at": "slide:35:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:36",
+   "dim": 1
+  },
+  {
+   "at": "@recTwo",
+   "camera": "abd",
+   "focus": "M1",
+   "width": "none",
+   "gap": [
+    "A",
+    "B"
+   ],
+   "markers": 2
+  },
+  {
+   "at": "@recThree",
+   "markers": 0,
+   "gap": "none",
+   "camera": "V",
+   "focus": "VIA",
+   "hl": "V"
+  },
+  {
+   "at": "slide:37:end",
+   "camera": "full",
+   "focus": "all",
+   "hl": []
+  },
+  {
+   "at": "slide:39:end-0.3",
+   "dim": 0.25
+  }
+ ],
+ "widgets": {
+  "counter": {
+   "x": 3,
+   "y": 78
+  }
+ },
+ "overlays": [
+  {
+   "from": "@different",
+   "to": "slide:30",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "One list, **mixed record kinds**",
+    "fr": "Une liste, **types d'enregistrements mélangés**",
+    "zh": "一个列表，**混合的记录种类**"
+   },
+   "sub": {
+    "en": "{the enclosure record carries its own fields@different}",
+    "fr": "{l'enregistrement enclosure porte ses propres champs@different}",
+    "zh": "{包含记录携带自己的字段@different}"
+   }
+  },
+  {
+   "from": "slide:30",
+   "to": "slide:31",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Width and space records carry **three fields**",
+    "fr": "Les enregistrements width et space portent **trois champs**",
+    "zh": "宽度和间距记录携带**三个字段**"
+   },
+   "sub": {
+    "en": "{value, limit and layer@value}",
+    "fr": "{value, limit et couche@value}",
+    "zh": "{value、limit 和层@value}"
+   }
+  },
+  {
+   "from": "@value",
+   "to": "slide:31",
+   "x": 56,
+   "y": 4,
+   "type": "tags",
+   "width": 40,
+   "items": [
+    {
+     "at": "@value",
+     "text": {
+      "en": "**value** — what was measured",
+      "fr": "**value** — ce qui a été mesuré",
+      "zh": "**value** — 测量了什么"
+     }
+    },
+    {
+     "at": "@limit30",
+     "text": {
+      "en": "**limit** — the bound the rule sets",
+      "fr": "**limit** — la borne que fixe la règle",
+      "zh": "**limit** — 规则设定的边界"
+     }
+    },
+    {
+     "at": "@layer30",
+     "text": {
+      "en": "**layer** — where it was checked",
+      "fr": "**couche** — où elle a été vérifiée",
+      "zh": "**层** — 在何处检查"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:31",
+   "to": "slide:32",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The enclosure record carries **other fields**",
+    "fr": "L'enregistrement enclosure porte **d'autres champs**",
+    "zh": "包含记录携带**其他字段**"
+   },
+   "sub": {
+    "en": "{inner shape, two layer names, detail field@inner}",
+    "fr": "{forme inner, deux noms de couche, champ detail@inner}",
+    "zh": "{inner 图形、两个层名称和 detail 字段@inner}"
+   }
+  },
+  {
+   "from": "@inner",
+   "to": "slide:32",
+   "x": 56,
+   "y": 4,
+   "type": "tags",
+   "width": 40,
+   "items": [
+    {
+     "at": "@noval31",
+     "text": {
+      "en": "no **value** field at all",
+      "fr": "aucun champ **value** du tout",
+      "zh": "完全没有 **value** 字段"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:32",
+   "to": "slide:33",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The difference **survives collection**",
+    "fr": "La différence **survit à la collecte**",
+    "zh": "差异**在收集后保留**"
+   },
+   "sub": {
+    "en": "{nothing is rewritten into one mold@survives}",
+    "fr": "{rien n'est réécrit dans un même moule@survives}",
+    "zh": "{没有东西被重写成同一个模子@survives}"
+   }
+  },
+  {
+   "from": "slide:33",
+   "to": "slide:34",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Different fields, **one shared key**",
+    "fr": "Des champs différents, **une clé commune**",
+    "zh": "不同的字段，**一个共享的键**"
+   },
+   "sub": {
+    "en": "{the rule id, on every record@key33}",
+    "fr": "{l'identifiant de règle, sur chaque enregistrement@key33}",
+    "zh": "{规则 id，每条记录都携带@key33}"
+   }
+  },
+  {
+   "from": "@three34",
+   "to": "slide:34:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The count: **three records**",
+    "fr": "Le comptage : **trois enregistrements**",
+    "zh": "计数：**三条记录**"
+   },
+   "sub": {
+    "en": "{the number we check against@count34}",
+    "fr": "{le nombre auquel nous nous référons@count34}",
+    "zh": "{我们核对的数字@count34}"
+   }
+  },
+  {
+   "from": "slide:34:end",
+   "to": "slide:35",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "@recOne",
+   "to": "slide:35:end",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "Record one: **W.M1** on D",
+    "fr": "Premier enregistrement : **W.M1** sur D",
+    "zh": "记录一：**W.M1** 在图形 D 上"
+   }
+  },
+  {
+   "from": "slide:35:end",
+   "to": "slide:36",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "@recTwo",
+   "to": "slide:36:end",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "Record two: **S.M1** on A and B",
+    "fr": "Deuxième enregistrement : **S.M1** sur A et B",
+    "zh": "记录二：**S.M1**在图形 A 和 B 上"
+   }
+  },
+  {
+   "from": "@recThree",
+   "to": "slide:37:end",
+   "x": 56,
+   "y": 4,
+   "type": "tags",
+   "width": 40,
+   "items": [
+    {
+     "at": "@recThree",
+     "text": {
+      "en": "Record three: **E.VIA_M2** on V",
+      "fr": "Troisième enregistrement : **E.VIA_M2** sur V",
+      "zh": "记录三：**E.VIA_M2**在图形 V 上"
+     }
+    },
+    {
+     "at": "@null37",
+     "text": {
+      "en": "detail field: **null**",
+      "fr": "champ detail : **null**",
+      "zh": "detail 字段：**null**"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:38",
+   "to": "slide:39",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Every record: a **non-empty rule id**",
+    "fr": "Chaque enregistrement : un **identifiant de règle non vide**",
+    "zh": "每条记录：**非空的规则 id**"
+   },
+   "sub": {
+    "en": "{each id exists in the deck@exists38}",
+    "fr": "{chaque identifiant existe dans le deck@exists38}",
+    "zh": "{每个 id 都存在于规则 deck 中@exists38}"
+   }
+  },
+  {
+   "from": "@nonempty",
+   "to": "slide:39",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "rule ids: **W.M1 · S.M1 · E.VIA_M2**",
+    "fr": "identifiants de règle : **W.M1 · S.M1 · E.VIA_M2**",
+    "zh": "规则 id：**W.M1 · S.M1 · E.VIA_M2**"
+   }
+  },
+  {
+   "from": "@boolean39",
+   "to": "slide:39:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The deck also holds a **boolean rule**",
+    "fr": "Le deck contient aussi une **règle booléenne**",
+    "zh": "规则 deck 也有一条**布尔规则**"
+   },
+   "sub": {
+    "en": "{it hits shape V too@hits39}",
+    "fr": "{elle touche aussi la forme V@hits39}",
+    "zh": "{它也击中图形 V@hits39}"
+   }
+  },
+  {
+   "from": "slide:39:end",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "slide:34:end+0.3",
+   "text": {
+    "en": "The collected list holds exactly three records. Before we read them one by one, which violation do you predict sits first in the list?",
+    "fr": "La liste collectée contient exactement trois enregistrements. Avant de les lire un par un, quelle violation prédisez-vous qu'elle se trouve en premier dans la liste ?",
+    "zh": "收集后的列表恰好有三条记录。在逐条读取之前，你预测哪个违规排在列表第一？"
+   },
+   "hint": {
+    "en": "Recall the fixed order the collect step uses.",
+    "fr": "Rappelez-vous l'ordre fixe que l'étape de collecte utilise.",
+    "zh": "回忆一下 collect 步骤使用的固定顺序。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "The width violation on shape D",
+      "fr": "La violation width sur la forme D",
+      "zh": "图形 D 上的宽度违规"
+     },
+     "reply": {
+      "en": "Right — record one is W.M1 on D. The next slide reads it.",
+      "fr": "Exact — le premier enregistrement est W.M1 sur D. La diapositive suivante le lit.",
+      "zh": "正确——记录一是图形 D 上的 W.M1。下一页读的就是它。"
+     },
+     "correct": true
+    },
+    {
+     "label": {
+      "en": "The space violation on shapes A and B",
+      "fr": "La violation space sur les formes A et B",
+      "zh": "图形 A 和 B 上的间距违规"
+     },
+     "reply": {
+      "en": "No — record one is not the A–B pair. The next slide reads record one.",
+      "fr": "Non — le premier enregistrement n'est pas la paire A–B. La diapositive suivante lit le premier enregistrement.",
+      "zh": "不——记录一不是 A–B 那一对。下一页读记录一。"
+     }
+    },
+    {
+     "label": {
+      "en": "The enclosure record on shape V",
+      "fr": "L'enregistrement enclosure sur la forme V",
+      "zh": "图形 V 上的包含记录"
+     },
+     "reply": {
+      "en": "No — record one is not the enclosure record. The next slide reads record one.",
+      "fr": "Non — le premier enregistrement n'est pas l'enregistrement enclosure. La diapositive suivante lit le premier enregistrement.",
+      "zh": "不——记录一不是包含记录。下一页读记录一。"
+     }
+    }
+   ]
+  },
+  {
+   "at": "slide:35:end+0.3",
+   "text": {
+    "en": "Record one is the width record on D and sits first. Which record do you predict sits second in the list?",
+    "fr": "Le premier enregistrement est l'enregistrement width sur D et il arrive en premier. Quel enregistrement prédisez-vous qu'il se trouve en deuxième dans la liste ?",
+    "zh": "记录一是图形 D 上的宽度记录，排在第一。你预测哪条记录排在列表第二？"
+   },
+   "hint": {
+    "en": "Recall the fixed order of rule types in the list.",
+    "fr": "Rappelez-vous l'ordre fixe des types de règle dans la liste.",
+    "zh": "回忆一下列表中规则类型的固定顺序。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "The space record on shapes A and B",
+      "fr": "L'enregistrement space sur les formes A et B",
+      "zh": "图形 A 和 B 上的间距记录"
+     },
+     "reply": {
+      "en": "Right — record two is S.M1 on A and B. The next slide reads it.",
+      "fr": "Exact — le deuxième enregistrement est S.M1 sur A et B. La diapositive suivante le lit.",
+      "zh": "正确——记录二是图形 A 和 B 上的 S.M1。下一页读的就是它。"
+     },
+     "correct": true
+    },
+    {
+     "label": {
+      "en": "The enclosure record on shape V",
+      "fr": "L'enregistrement enclosure sur la forme V",
+      "zh": "图形 V 上的包含记录"
+     },
+     "reply": {
+      "en": "No — record two is not the enclosure record. The next slide reads record two.",
+      "fr": "Non — le deuxième enregistrement n'est pas l'enregistrement enclosure. La diapositive suivante lit le deuxième enregistrement.",
+      "zh": "不——记录二不是包含记录。下一页读记录二。"
+     }
+    },
+    {
+     "label": {
+      "en": "A second width record",
+      "fr": "Un deuxième enregistrement width",
+      "zh": "第二条宽度记录"
+     },
+     "reply": {
+      "en": "No — this chip has only one width violation. The next slide reads record two.",
+      "fr": "Non — cette puce n'a qu'une seule violation width. La diapositive suivante lit le deuxième enregistrement.",
+      "zh": "不——这个芯片只有一个宽度违规。下一页读记录二。"
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:39:end+0.3",
+  "text": {
+   "en": "The deck also holds a boolean rule, and it hits shape V too. Does the count become four?",
+   "fr": "Le deck contient aussi une règle booléenne, et elle touche aussi la forme V. Le comptage devient-il quatre ?",
+   "zh": "规则 deck 也有一条布尔规则，而且它也击中图形 V。计数会变成四吗？"
+  },
+  "hint": {
+   "en": "Think about what the collect step counts.",
+   "fr": "Réfléchissez à ce que l'étape de collecte compte.",
+   "zh": "想一想 collect 步骤统计什么。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "Yes, four",
+     "fr": "Oui, quatre",
+     "zh": "是，四"
+    },
+    "reply": {
+     "en": "No — Part 5 shows why hits stay out.",
+     "fr": "Non — la Partie 5 montre pourquoi les déclenchements restent hors de la liste.",
+     "zh": "不——第 5 部分说明为什么命中留在列表外。"
+    }
+   },
+   {
+    "label": {
+     "en": "No, three",
+     "fr": "Non, trois",
+     "zh": "不，三"
+    },
+    "reply": {
+     "en": "Right — boolean hits are not geometry violations. Part 5 proves it.",
+     "fr": "Exact — les déclenchements booléens ne sont pas des violations de géométrie. La Partie 5 le prouve.",
+     "zh": "正确——布尔命中不是几何违规。第 5 部分证明了这一点。"
+    },
+    "correct": true
+   },
+   {
+    "label": {
+     "en": "It depends",
+     "fr": "Cela dépend",
+     "zh": "取决于"
+    },
+    "reply": {
+     "en": "On nothing — the collect step excludes hits on purpose. Part 5 shows how.",
+     "fr": "À rien — l'étape de collecte exclut les déclenchements exprès. La Partie 5 montre comment.",
+     "zh": "完全不是——收集步骤有意排除命中。第 5 部分展示如何做到。"
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "Mixed record kinds",
+    "fr": "Types d'enregistrements mélangés",
+    "zh": "混合的记录种类"
+   }
+  },
+  {
+   "at": "slide:31",
+   "title": {
+    "en": "The enclosure record's fields",
+    "fr": "Les champs de l'enregistrement enclosure",
+    "zh": "包含记录的字段"
+   }
+  },
+  {
+   "at": "slide:34",
+   "title": {
+    "en": "The count",
+    "fr": "Le comptage",
+    "zh": "计数"
+   }
+  },
+  {
+   "at": "slide:35",
+   "title": {
+    "en": "Record by record",
+    "fr": "Enregistrement par enregistrement",
+    "zh": "逐条记录"
+   }
+  },
+  {
+   "at": "slide:38",
+   "title": {
+    "en": "Every id non-empty",
+    "fr": "Chaque identifiant non vide",
+    "zh": "每个 id 非空"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "width": "D",
+   "value": 1,
+   "limit": 3
+  },
+  {
+   "space": [
+    "A",
+    "B"
+   ],
+   "value": 1,
+   "limit": 2
+  },
+  {
+   "markers": 2
+  }
+ ],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.5
+ },
+ "pauses": [
+  {
+   "after": "slide:34:end",
+   "sec": 2.5
+  },
+  {
+   "after": "slide:35:end",
+   "sec": 2.5
+  },
+  {
+   "after": "slide:37:end",
+   "sec": 1.6
+  }
+ ],
+ "cameras": {
+  "abd": [
+   445.3,
+   380,
+   553.1
+  ]
+ }
+}

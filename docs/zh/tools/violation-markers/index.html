@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DRC 违规 — EDA Algorithms Platform</title>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools-shared.css">
+  <link rel="stylesheet" href="../../assets/clustering-lab.css">
+  <link rel="stylesheet" href="violation-markers.css">
+<style>
+/* header controls (EN | FR | 中文 pill + Light/Dark toggle) and the dark theme, injected by build_site.py.
+   The canvas stays the light "paper" the checker's colour test samples; the chrome follows site-theme. */
+.site-header-inner .controls { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.langs { display: inline-flex; border: 1px solid var(--line, #d5cdc0); border-radius: 999px; overflow: hidden; background: var(--surface, #fff); }
+.langs a { padding: 0.25rem 0.7rem; text-decoration: none; color: var(--muted, #5c675f); font-size: 0.85rem; font-weight: 600; min-width: 2.6rem; text-align: center; }
+.langs a.on { background: var(--ink, #1c2421); color: var(--bg, #f3efe6); }
+.theme-toggle { font: inherit; font-size: 0.85rem; color: var(--muted, #5c675f); background: var(--surface, #fff); border: 1px solid var(--line, #d5cdc0); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; min-height: 40px; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #12100c; --bg-deep: #1b1915; --surface: #1b1915; --surface2: #26231d;
+  --ink: #ece7dc; --muted: #a8a294; --accent: #4ec3ae; --accent-hover: #6fd4c1; --accent-soft: #1d3a34; --line: #37332b;
+  --ok: #5fce93; --ok-bg: #16301f; --err: #ef8f8f; --err-bg: #3a1f1f; --warn-bg: #3a2f16; --signal: #f0b35e; --shadow: 0 10px 30px rgba(0,0,0,.35); }
+:root[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+:root[data-theme="dark"] .site-header, :root[data-theme="dark"] .panel, :root[data-theme="dark"] .starter-note,
+:root[data-theme="dark"] .challenge, :root[data-theme="dark"] .metrics-pre, :root[data-theme="dark"] .site-footer,
+:root[data-theme="dark"] .action-group, :root[data-theme="dark"] .chip, :root[data-theme="dark"] .tally-badge { background: var(--surface); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .btn { background: var(--surface2); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #10201c; }
+:root[data-theme="dark"] input, :root[data-theme="dark"] select { background: var(--surface2); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .challenge-status.pass { color: var(--ok); }
+:root[data-theme="dark"] .challenge-status.fail { color: var(--err); }
+:root[data-theme="dark"] .marker-table th, :root[data-theme="dark"] .marker-table td,
+:root[data-theme="dark"] .inspector-table td { border-color: var(--line); color: var(--ink); }
+:root[data-theme="dark"] .marker-table thead th, :root[data-theme="dark"] .table-empty,
+:root[data-theme="dark"] .chal-progress, :root[data-theme="dark"] .action-label, :root[data-theme="dark"] .dim { color: var(--muted); }
+:root[data-theme="dark"] .marker-table tbody tr:hover { background: var(--surface2); }
+:root[data-theme="dark"] .marker-table tbody tr.inspected, :root[data-theme="dark"] .chip-inspected { background: var(--warn-bg); outline-color: var(--signal); }
+:root[data-theme="dark"] .study-banner, :root[data-theme="dark"] .wline.note { background: var(--warn-bg); border-color: var(--signal); color: var(--ink); }
+:root[data-theme="dark"] .count-badge { background: var(--surface); }
+:root[data-theme="dark"] .t-width { border-color: #7aa2ff; color: #7aa2ff; }
+:root[data-theme="dark"] .t-space { border-color: var(--signal); color: var(--signal); }
+:root[data-theme="dark"] .t-enclosure { border-color: var(--err); color: var(--err); }
+:root[data-theme="dark"] .langs { background: var(--surface); border-color: var(--line); }
+:root[data-theme="dark"] .langs a { color: var(--muted); }
+:root[data-theme="dark"] .langs a.on { background: var(--ink); color: var(--bg); }
+:root[data-theme="dark"] .theme-toggle { background: var(--surface); color: var(--muted); border-color: var(--line); }
+</style>
+<script>
+// Light/Dark theme: the same localStorage key ("site-theme") as the site page and the lesson player;
+// the storage event syncs this page live when the toggle is flipped in another tab or frame.
+(function () {
+  var KEY = "site-theme", root = document.documentElement;
+  function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+  function apply(t) {
+    root.dataset.theme = t;
+    var btn = document.getElementById("theme-toggle");
+    if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+  }
+  var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+  apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+  var btn = document.getElementById("theme-toggle");
+  if (btn) btn.addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    apply(next);
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY) return;
+    var v = e.newValue;
+    apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+  });
+})();
+</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到内容</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <p class="brand"><a href="../../../index.html">EDA 的 DRC · Lab 06</a></p>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../../../index.html">Lab 06 主页</a>
+        <a href="../../../index.html#lessons">动画课程</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="语言">
+          <a class="lang-switch" href="../../../tools/violation-markers/index.html" hreflang="en" lang="en" data-lang="en">EN</a>
+          <a class="lang-switch" href="../../../fr/tools/violation-markers/index.html" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+          <a class="lang-switch on" href="index.html" hreflang="zh" lang="zh" data-lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="深色" data-light="浅色" aria-label="切换浅色 / 深色主题" title="浅色 / 深色主题（会记住；也适用于课程和 lab）">深色</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="eyebrow">交互工具</div>
+    <section class="hero">
+      <h1 id="lab-title">DRC 违规</h1>
+      <p class="lead" id="lab-lead">把整个规则 deck 收集成一个标记列表。</p>
+    </section>
+    <div id="lab-root"></div>
+  </main>
+  <script type="module" src="violation-markers.js"></script>
+<footer class="site-footer">Lab 06 · DRC 违规 —— 属于 <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> 的 DRC 课程（CC BY 4.0）。</footer>
+</body>
+</html>

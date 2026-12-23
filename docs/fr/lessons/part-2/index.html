@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le pipeline de collecte · Lab 06 DRC · partie 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>
+/* v5.3: follow the site-wide light/dark theme (localStorage "site-theme", written by the page that frames this
+   lesson). Same-origin pages hear the "storage" event, so a toggle on the site flips this page live too. */
+try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
+window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+</script>
+<style>@font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}</style>
+<meta name="lesson:title" content="Le pipeline de collecte">
+<meta name="lesson:duration" content="141.5">
+<meta name="lesson:engine" content="5.11.0">
+<style>
+/* lesson.css — styles for the animated lesson player (lesson-engine.js).
+   Layout: one reading column. A 16:9 stage carries the lesson; captions and transport sit under it,
+   then chapters and the "your turn" bench. Group colours follow the course labs: the group holding
+   the first node name is blue, the next green, then amber and rose; cut edges are red. */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --ink: #17201c;
+  --muted: #56625c;
+  --line: #d6ddd8;
+  --stage: #fbfcfa;
+  --edge: #7a8780;
+  --g0: #1d4ed8;
+  --g1: #0f6b5c;
+  --g2: #b45309;
+  --g3: #9f1239;
+  --cut: #dc2626;
+  --heavy: #b45309;
+  --copper: #a8662a;
+  --unplaced: #94a3b8;
+  --tint0: rgba(29, 78, 216, 0.07);
+  --tint1: rgba(15, 107, 92, 0.08);
+  --said: #17201c;
+  --unsaid: #9aa49f;
+  --mark: #fde68a;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+    --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
+    --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
+    --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
+    --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+  --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
+  --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
+  --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
+  --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }   /* v5.4: the canvas itself follows the theme — an embedded page never falls back to the default white in dark mode */
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px; margin: 0;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.lede a, .note a { color: inherit; }
+
+/* ---------- player ---------- */
+.player { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: var(--stage); container-type: inline-size; overflow: hidden; }
+.stage svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.ov { position: absolute; opacity: 0; will-change: opacity, transform; }
+.ov [data-a] { display: inline-block; opacity: 0; }
+
+.hl { font-family: var(--display); font-weight: 700; font-size: 4.3cqw; line-height: 1.08; letter-spacing: -0.01em; max-width: 60cqw; }
+.hl b, .tag b, .sub b, .qcard b { color: var(--g0); font-weight: 700; }
+.red { color: var(--cut); }
+.sub { font-family: var(--body); font-size: 2.1cqw; color: var(--muted); font-weight: 600; margin-top: .6cqw; }
+.term { display: grid; gap: .4cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.4cqw 1.8cqw; box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.06); }
+.term .t { font-family: var(--display); font-size: 3.4cqw; font-weight: 700; }
+.term .d { font-size: 1.9cqw; color: var(--muted); }
+.chip { display: inline-block; font-family: var(--mono); font-size: 2.2cqw; font-weight: 500; padding: .5cqw 1.3cqw; border-radius: 99px; border: 2px solid var(--ink); background: var(--surface); }
+.tag { font-family: var(--body); font-weight: 700; font-size: 2.2cqw; background: var(--surface); border: 1px solid var(--line); border-radius: .9cqw; padding: .6cqw 1.2cqw; }
+.tags { display: grid; gap: 1cqw; justify-items: start; }
+.tag .n, .num { font-family: var(--mono); color: var(--heavy); }
+.label { font-family: var(--display); font-weight: 700; font-size: 2.8cqw; }
+.label.c0 { color: var(--g0); } .label.c1 { color: var(--g1); } .label.c2 { color: var(--g2); } .label.c3 { color: var(--g3); }
+.vocab { display: grid; gap: .8cqw; font-size: 2cqw; }
+.vocab div { background: var(--surface); border: 1px solid var(--line); border-radius: .8cqw; padding: .5cqw 1.1cqw; }
+.vocab b { font-family: var(--display); font-size: 2.3cqw; margin-right: .6cqw; }
+.eq { font-family: var(--mono); font-size: 3.4cqw; font-weight: 500; background: var(--surface); border: 1px solid var(--line); border-radius: 1cqw; padding: 1cqw 1.6cqw; white-space: nowrap; }
+.eq .red { font-weight: 700; }
+.stamp { font-family: var(--display); font-weight: 700; font-size: 6cqw; color: var(--cut); border: .45cqw solid var(--cut); border-radius: 1cqw; padding: .2cqw 1.6cqw; rotate: -9deg; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--stage) 80%, transparent); }
+.bigq { width: 100cqw; }
+.bigq .q { font-family: var(--display); font-size: 16cqw; font-weight: 700; line-height: 1; color: var(--muted); text-align: center; }
+.bigq .hl { max-width: none; text-align: center; font-size: 3.6cqw; }
+.cmp { display: grid; gap: 1cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.4cqw; padding: 2cqw 2.4cqw; width: 62cqw; box-shadow: 0 .8cqw 3cqw rgba(0,0,0,.08); }
+.cmp .row { display: grid; grid-template-columns: 1.4fr .7fr 1.3fr; align-items: baseline; gap: 1.4cqw; font-size: 2.3cqw; }
+.cmp .row .k { font-family: var(--mono); font-size: 3cqw; font-weight: 500; }
+.cmp .bad .k { color: var(--cut); }
+.cmp .good .k { color: var(--g1); }
+/* v5.4 UX: the "Pause & Guess" card is centered in the stage by its overlay — .ov-question spans the whole stage
+   with 12px padding and flex-centers the card, so the storyboard's x/y can no longer push it off the frame. */
+.ov-question { inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+/* while the auto-pause pins the card, ONLY the asked card (.live, set by the engine) paints above the other
+   checkpoint cards and catches the pointer (scroll a too-tall card, select text); every other card stays
+   click-through, exactly as before — before v5.5 the rule matched every .qcard, so the invisible (opacity-0)
+   later-DOM cards stacked on top of the pinned one and ate its clicks */
+.stage.asking .ov-question.live { z-index: 6; }
+.stage.asking .ov-question.live .qcard { pointer-events: auto; }
+/* v5.4 UX: the card can never be taller than the stage minus the overlay's 24px padding — it scrolls internally
+   (overflow-y) instead of clipping off the bottom edge; vertical spacing tightened a touch for 3-option cards */
+.qcard { background: var(--surface); border: 2px solid var(--ink); border-radius: 1.4cqw; padding: 1.3cqw 2cqw; width: 44cqw; display: grid; gap: .5cqw; max-height: calc(100% - 24px); overflow-y: auto; }
+.qcard .e { font-family: var(--mono); font-size: 1.7cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--heavy); }
+.qcard .q { font-family: var(--display); font-size: 3.1cqw; font-weight: 700; line-height: 1.12; }
+.qcard .h { font-size: 1.8cqw; color: var(--muted); }
+.qbtns { display: none; gap: .8cqw; flex-wrap: wrap; }
+.stage.asking .ov-question.live .qbtns { display: flex; }
+.qbtns .btn { font-size: 1.8cqw; padding: .55cqw 1.2cqw; }
+.qans { color: var(--ink); font-size: 1.9cqw; }
+.qans:empty { display: none; }
+/* v5.4: after an answer the options fold away and Continue ▶ stands out — playback auto-resumes in 2.5 s */
+.qcard.answered .qbtns { display: none; }
+/* v5.4 UX: option buttons render in uniform neutral text before the guess — even if a storyboard label still
+   carried markup, nothing inside a .qbtns button may take the accent colour (the engine also escapes labels) */
+.qcard .qbtns .btn :is(b, strong, .red, .num) { color: inherit; font-weight: inherit; }
+.qrow { display: flex; gap: .9cqw; justify-content: flex-end; }
+.qcard.answered .qrow .qcont { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+/* v5.4 UX: crisp hover/focus on the checkpoint option & action buttons (Skip/Continue too, and the bench copy):
+   an ~11% accent-tinted background + accent border + 1px lift, 120ms — the vars swap, so both themes get it */
+.qbtns .btn, .qrow .btn, .bench-opts .btn { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease; }
+.qbtns .btn:hover, .qbtns .btn:focus-visible,
+.qrow .btn:hover, .qrow .btn:focus-visible,
+.bench-opts .btn:hover, .bench-opts .btn:focus-visible {
+  background: color-mix(in srgb, var(--g0) 11%, var(--surface));
+  border-color: var(--g0); color: var(--ink); cursor: pointer; transform: translateY(-1px);
+}
+/* v5.5 UX: correct/wrong styling appears only AFTER a click (the picked option, plus the right one when the
+   pick is wrong) — before that all options are neutral; the tinted background makes the highlight unmistakable
+   and these rules sit after the hover rules, so they win the equal-specificity tie */
+.qbtns .btn.good { border-color: var(--g1); color: var(--g1); background: color-mix(in srgb, var(--g1) 14%, var(--surface)); }
+.qbtns .btn.bad { border-color: var(--cut); color: var(--cut); background: color-mix(in srgb, var(--cut) 12%, var(--surface)); }
+.thumbs { display: flex; gap: 2cqw; }
+.thumb { background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1cqw; display: grid; gap: .4cqw; justify-items: center; width: 22cqw; position: relative; }
+.thumb svg { width: 100%; height: auto; display: block; }
+.thumb .c { font-family: var(--mono); font-size: 1.75cqw; font-weight: 500; white-space: nowrap; }
+.thumb.best { border: 2px solid var(--g1); }
+.thumb .ok { position: absolute; top: -1.6cqw; right: -1.2cqw; background: var(--g1); color: #fff; font-weight: 700; font-size: 1.7cqw; border-radius: 99px; padding: .3cqw 1cqw; }
+
+.counter { display: grid; justify-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: .9cqw 1.6cqw; min-width: 15cqw; }
+.counter .l, .balance .l { font-family: var(--mono); font-size: 1.6cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.counter .v { font-family: var(--mono); font-size: 6.2cqw; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.counter.bad .v { color: var(--cut); }
+.counter.good .v { color: var(--g1); }
+.balance { display: grid; gap: .8cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.2cqw 1.6cqw; width: 19cqw; }
+.bars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.6cqw; height: 15cqw; align-items: end; }
+.bar { background: var(--g0); border-radius: .5cqw .5cqw 0 0; height: 0; display: flex; justify-content: center; align-items: flex-start; color: #fff; font-family: var(--mono); font-size: 2cqw; padding-top: .3cqw; }
+.bar.c1 { background: var(--g1); } .bar.c2 { background: var(--g2); } .bar.c3 { background: var(--g3); }
+.cap { position: absolute; left: -.6cqw; right: -.6cqw; height: 0; border-top: .3cqw dashed var(--cut); opacity: 0; }
+.cap span { position: absolute; right: 0; top: -2.6cqw; font-family: var(--mono); font-size: 1.5cqw; color: var(--cut); }
+.verdict { font-weight: 700; font-size: 1.9cqw; min-height: 1.2em; }
+.verdict.no { color: var(--cut); }
+.verdict.yes { color: var(--g1); }
+.banner { position: absolute; left: 2cqw; top: 2cqw; display: none; gap: 1cqw; align-items: center; pointer-events: auto; font-size: 1.9cqw; }
+.stage.free .banner { display: flex; }
+.banner b { font-family: var(--display); font-size: 2.6cqw; }
+
+/* svg pieces */
+.node rect { transition: fill .45s, stroke .45s; }
+.g0 rect { fill: var(--g0); stroke: var(--g0); }
+.g1 rect { fill: var(--g1); stroke: var(--g1); }
+.g2 rect { fill: var(--g2); stroke: var(--g2); }
+.g3 rect { fill: var(--g3); stroke: var(--g3); }
+.nu rect { fill: var(--unplaced); stroke: var(--unplaced); }
+.ncell rect { fill: var(--surface); stroke: var(--copper); stroke-width: 3; }
+.node text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 21px; text-anchor: middle; dominant-baseline: central; }
+.ncell text { fill: var(--ink); }
+.node { cursor: pointer; }
+.node:focus-visible rect { stroke: var(--ink); stroke-width: 4; }
+.main { stroke: var(--edge); stroke-linecap: round; transition: stroke .35s; }
+.wire { stroke: var(--copper); stroke-width: 2.2; stroke-linecap: round; }
+.edge.cut .main { stroke: var(--cut); stroke-dasharray: 10 7; }
+.edge.heavy .main { stroke: var(--heavy); }
+.edge.pulse .main { animation: lesson-pulse 1s ease-in-out 2; }
+@keyframes lesson-pulse { 50% { stroke-width: 12; } }
+.wl rect { fill: var(--stage); stroke: var(--line); transition: fill .3s, stroke .3s; }
+.wl text { fill: var(--ink); font-family: var(--mono); font-size: 16px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.edge.cut .wl rect { stroke: var(--cut); }
+.edge.flash .wl rect { fill: var(--mark); stroke: var(--heavy); }
+.chipbody { fill: none; stroke: var(--copper); stroke-width: 3; }
+.pin { fill: var(--copper); }
+.divider { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 8; }
+.tint0 { fill: var(--tint0); }
+.tint1 { fill: var(--tint1); }
+
+/* captions */
+.captions { padding: 14px 18px; border-top: 1px solid var(--line); min-height: 3.6em; font-size: 19px; line-height: 1.45; }
+.captions span { color: var(--unsaid); transition: color .15s; }
+.captions span.said { color: var(--said); }
+.player.nocc .captions { display: none; }
+
+/* transport — v5.10: flat structure (scrub, play, time, seg, fsbtn, opts are all direct children).
+   Desktop: play | scrub+time (stacked) | seg | opts | fsbtn — same visual rhythm as before. */
+.transport { display: grid; grid-template-columns: auto 1fr auto auto auto; grid-template-areas: "play scrub seg opts fs" ". time . . ."; gap: 2px 14px; align-items: center; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.play { grid-area: play; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.scrub { grid-area: scrub; align-self: end; min-width: 0; }
+.scrub input { width: 100%; accent-color: var(--g0); }
+.time { grid-area: time; align-self: start; font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { grid-area: seg; align-self: center; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.opts { grid-area: opts; align-self: center; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.fsbtn { grid-area: fs; align-self: center; width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.fsbtn:hover { border-color: var(--ink); }
+.fsbtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button, .tbtn { font-family: var(--mono); font-size: 13px; padding: 6px 9px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tbtn { border: 1px solid var(--line); border-radius: 8px; }
+.tbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+/* v5.6: questions toggle + volume cluster */
+.qbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.volbox { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; background: var(--surface); }
+.volbox .vbtn { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 4px 2px; line-height: 1; }
+.volbox .vol { width: 90px; accent-color: var(--g0); }
+.volval { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--g0); outline-offset: 2px; }
+/* v5.10 (2026-12-22), mobile player layout — full-bleed stage + compact 2-row control bar.
+   Fixes proven on real phones at 390x844:
+   1. Stage was ~50-76% of viewport width due to stacked padding/borders across
+      shell -> player.html -> lesson iframe -> .player card. Now: body/wrap/player
+      go full-bleed (0 side padding, no border/radius) so the stage uses >=92%.
+   2. Control bar clipped off the right edge (speed buttons, subtitles select,
+      volume cut off) because play sat in a left column squeezing opts. Now:
+      scrub full-width on top; row 1 = play + time + seg + fullscreen;
+      row 2 = opts (subtitles, questions, volume, sounds) with compact sizing
+      (12-13px font, 6px 10px padding, 38-40px min-height, min-width: 0).
+   3. Captions tightened so stage + captions + controls fit above the fold. */
+@media (max-width: 640px) {
+  /* full-bleed: strip every horizontal padding/border between viewport and stage */
+  body { padding: 0 0 24px; }
+  .wrap { max-width: 100%; gap: 10px; }
+  header { padding: 0 10px; }
+  .player { border: 0; border-radius: 0; }
+  .stage { border-radius: 0; }
+  .cols, .note { padding: 0 10px; }
+  /* transport: scrub full-width top, then play+time+seg+fs, then opts wraps */
+  .transport {
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas: "scrub scrub scrub scrub" "play time seg fs" "opts opts opts opts";
+    gap: 6px 8px; padding: 8px 10px 10px;
+  }
+  .scrub { grid-area: scrub; align-self: center; }
+  .play { grid-area: play; width: 40px; height: 40px; font-size: 16px; align-self: center; }
+  .time { grid-area: time; align-self: center; font-size: 12px; white-space: nowrap; }
+  .seg { grid-area: seg; align-self: center; justify-self: start; min-width: 0; }
+  /* speed: hide the two intermediate rates on phones (1.25x/1.75x) so 1x/1.5x/2x + fullscreen
+     fit on one row without clipping — the hidden rates remain settable via localStorage */
+  .seg button:nth-child(2), .seg button:nth-child(4) { display: none; }
+  .fsbtn { grid-area: fs; align-self: center; width: 38px; height: 38px; font-size: 16px; }
+  .opts { grid-area: opts; justify-content: flex-start; gap: 6px; max-width: 100%; }
+  /* larger, easier-to-grab scrub thumb on touch screens */
+  .scrub input { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; cursor: pointer; }
+  .scrub input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--line); }
+  .scrub input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: var(--g0); border: 2px solid var(--surface); }
+  .scrub input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+  .scrub input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--g0); border: 2px solid var(--surface); }
+  /* compact control sizing — nothing clips off the right edge */
+  .seg button, .tbtn, .sbtn, .volbox .vbtn, .subsel select {
+    min-width: 0; min-height: 38px; padding: 6px 10px; font-size: 12.5px;
+  }
+  .seg button { padding: 6px 7px; font-size: 12px; }
+  .subsel { font-size: 12.5px; gap: 4px; min-width: 0; }
+  .subsel span { display: none; }  /* hide the "Subtitles" label text on phones — the select is self-evident */
+  .subsel select { max-width: 110px; }
+  /* compact volume cluster: mute + a 56px slider + value */
+  .volbox { padding: 2px 6px; gap: 4px; }
+  .volbox .vol { width: 56px; height: 30px; }
+  .volval { font-size: 11px; min-width: 2ch; }
+  /* captions: tighter so stage + captions + controls fit above the fold */
+  .captions { font-size: 15px; padding: 8px 10px; min-height: 2.8em; line-height: 1.4; }
+  /* Pause & Predict card on a phone — near full stage width, full-width tappable option
+     buttons (>= 44px tall), readable cqw-scaled text, and an internal scroll fallback so a tall
+     card never clips off the stage (the overlay keeps 8px padding, the card caps at 100% - 16px) */
+  .ov-question { padding: 8px; }
+  .qcard { width: 94cqw; max-height: calc(100% - 16px); padding: 3cqw 4cqw; gap: 1.6cqw; border-radius: 4cqw; }
+  .qcard .e { font-size: 3cqw; }
+  .qcard .q { font-size: 5.4cqw; }
+  .qcard .h, .qcard .qans { font-size: 3.6cqw; }
+  .qbtns { flex-direction: column; gap: 1.6cqw; }
+  .qbtns .btn { width: 100%; min-height: 44px; font-size: 4.2cqw; padding: 2cqw 3cqw; border-radius: 3cqw; }
+  .qrow { gap: 2cqw; }
+  .qrow .btn { flex: 1; min-height: 44px; font-size: 4.2cqw; padding: 2cqw 3cqw; border-radius: 3cqw; }
+}
+
+/* chapters + bench */
+.chapters { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chapters button { width: 100%; display: grid; grid-template-columns: 4.5em 1fr; gap: 10px; text-align: left; background: none; border: 0; border-left: 3px solid var(--line); padding: 6px 12px; font: inherit; color: var(--muted); cursor: pointer; }
+.chapters button .ts { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.chapters button[aria-current="true"] { border-left-color: var(--g0); color: var(--ink); font-weight: 600; }
+.cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; align-items: start; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+h2 { font-family: var(--display); font-size: 24px; margin: 0 0 8px; }
+.bench { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.bench.pulse { animation: lesson-benchin 1.2s ease 2; }
+@keyframes lesson-benchin { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--g0) 35%, transparent); } }
+.bench p { margin: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { font: 600 15px var(--body); padding: 8px 14px; border-radius: 9px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.seedbox { width: 5.5em; font: 500 15px var(--mono); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.feedback { border-left: 3px solid var(--g1); padding: 4px 0 4px 12px; }
+.feedback:empty { display: none; }
+.readout { font-family: var(--mono); font-size: 14.5px; background: var(--bg); border-radius: 8px; padding: 10px 12px; font-variant-numeric: tabular-nums; }
+.note { font-size: 14px; color: var(--muted); max-width: 70ch; }
+.ok { color: var(--g1); font-weight: 700; } .no { color: var(--cut); font-weight: 700; }
+.norec .node rect, .norec .main, .norec .wl rect { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .node rect, .main, .wl rect, .captions span { transition: none !important; }
+  .edge.pulse .main, .bench.pulse { animation: none; }
+}
+
+/* ---------- floorplan scene (B*-tree + floor of blocks) ----------
+   Block colours come from the lab (one fixed colour per block id, the course's paper palette) and are set inline.
+   Tree links: left child = solid ("next door"), right child = dashed ("upstairs"). The skyline is amber. */
+:root { --sky: #d97706; --waste: rgba(220, 38, 38, 0.10); --over: rgba(220, 38, 38, 0.13); --gridline: #e3e8e4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #fbbf24; --waste: rgba(248, 113, 113, 0.14); --over: rgba(248, 113, 113, 0.16); --gridline: #1f2a26; } }
+:root[data-theme="dark"] { --sky: #fbbf24; --waste: rgba(248, 113, 113, 0.14); --over: rgba(248, 113, 113, 0.16); --gridline: #1f2a26; }
+.fp-gridlines line { stroke: var(--gridline); stroke-width: 1; }
+.fp-outline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 9 6; opacity: .55; }
+.fp-outline-lab { font-family: var(--mono); font-size: 14px; fill: var(--muted); text-anchor: end; }
+.fp-floorline { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.fp-axis text { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.fp-axis .fp-axis-y { text-anchor: end; }
+.fp-overzone { fill: url(#fp-over); stroke: none; transition: opacity .3s; }
+.fp-over-line { stroke: var(--cut); stroke-width: 2.4; opacity: .55; }
+.fp-hatch-bg { fill: var(--waste); }
+.fp-hatch-line { stroke: var(--cut); stroke-width: 2; opacity: .35; }
+.fp-waste { fill: url(#fp-hatch); }
+.fpb rect { stroke-width: 2; fill-opacity: .92; }
+.fpb .fp-bid { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 21px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fpb .fp-dim { fill: #fff; font-family: var(--mono); font-size: 12.5px; text-anchor: middle; dominant-baseline: central; opacity: .9; pointer-events: none; }
+.fpb.out rect { stroke: var(--cut); stroke-width: 4; stroke-dasharray: 7 4; }
+.fpb.hl rect, .fpn.hl circle:not(.fp-ring) { stroke: var(--ink); stroke-width: 4; }
+.fp-sky { fill: none; stroke: var(--sky); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.fp-bbox { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 10 6; }
+.fp-bboxlab rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.fp-bboxlab text { font-family: var(--mono); font-size: 15px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.fp-coords circle { fill: var(--ink); }
+.fp-coords text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.fp-edge { stroke: var(--edge); stroke-width: 3; stroke-linecap: round; }
+.fp-edge.right { stroke-dasharray: 8 6; }
+.fpn circle { stroke-width: 3; }
+.fpn .fp-ring { fill: none; stroke: var(--ink); stroke-width: 3; opacity: 0; }
+.fpn.hl .fp-ring { opacity: 1; }
+.fpn text { font-family: var(--body); font-weight: 700; font-size: 20px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fpk { cursor: pointer; }
+.fpk:focus-visible { outline: none; }
+.fpk:focus-visible rect, .fpk:focus-visible circle:not(.fp-ring) { stroke: var(--ink); stroke-width: 4; }
+.fp-badges circle { fill: var(--ink); }
+.fp-badges text { fill: var(--bg); font-family: var(--mono); font-size: 12.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.fp-link rect { fill: var(--surface); stroke: var(--line); }
+.fp-link text { font-family: var(--body); font-size: 13px; font-weight: 600; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.fp-legal { font-family: var(--body); font-weight: 700; font-size: 1.9cqw; background: var(--surface); border: 2px solid var(--line); border-radius: .9cqw; padding: .4cqw 1.1cqw; white-space: nowrap; }
+.fp-legal.yes { color: var(--g1); border-color: var(--g1); }
+.fp-legal.no { color: var(--cut); border-color: var(--cut); }
+.fp-counter { min-width: 17cqw; }
+.fp-thumb svg { max-height: 16cqw; }
+.fp-ops .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.norec .fp-overzone { transition: none !important; }
+
+/* ---------- placement scene (v5) ---------- */
+.pl-chip { fill: var(--tint0); stroke: none; }
+.pl-gridlines line { stroke: var(--line); stroke-width: 1; opacity: .55; }
+/* v5.1 heat grid: the GCell lattice and one tile per GCell, painted from the deposit replay */
+.pl-glines line { stroke: var(--heavy); stroke-width: 1.4; stroke-dasharray: 6 4; opacity: .6; }
+.pl-tile { stroke: none; }
+.pl-tilering { fill: none; stroke: var(--ink); stroke-width: 3; opacity: 0; }
+.pl-tilering.hl { opacity: 1; }
+.pl-wall { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 10 6; opacity: .5; transition: stroke .15s, opacity .15s; }
+.pl-wall.hit { stroke: var(--cut); opacity: 1; }
+.pl-axis text { font-family: var(--mono); font-size: 12px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.pl-axis .pl-axis-y { text-anchor: end; }
+.pl-net rect { fill: var(--edge); fill-opacity: .05; stroke: var(--edge); stroke-width: 1.6; }
+.pl-net line { stroke: var(--copper); stroke-width: 2.4; stroke-linecap: round; opacity: .8; }
+.pl-net text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pl-net.hot rect { stroke: var(--heavy); stroke-width: 2.6; fill: var(--heavy); fill-opacity: .08; }
+.pl-trial { fill: none; stroke: var(--heavy); stroke-width: 2; stroke-dasharray: 6 5; }
+.plk { cursor: grab; outline: none; touch-action: none; }
+.plk rect { stroke: var(--surface); stroke-width: 1.5; }
+.plk text, .pl-ghost text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 16px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.plk .pl-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.plk.hl .pl-ring, .plk:focus-visible .pl-ring { opacity: 1; }
+.plk.pad rect:not(.pl-ring) { stroke: var(--ink); stroke-width: 2.5; }
+.pl-ghost rect { fill: var(--heavy); fill-opacity: .35; stroke: var(--heavy); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-ghost.bad rect { fill: var(--cut); stroke: var(--cut); }
+.pl-ghost text { fill: var(--ink); }
+.pl-bestpos rect { fill: none; stroke-width: 2.2; stroke-dasharray: 4 4; }
+.pl-thermo .tube { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.pl-thermo text { font-family: var(--mono); font-size: 13px; fill: var(--muted); text-anchor: middle; }
+.pl-thermo text.v { font-size: 14px; font-weight: 500; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-card text { font-family: var(--body); font-size: 18px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-card .delta { font-family: var(--mono); font-size: 21px; font-weight: 500; }
+.pl-card .delta.worse, .pl-card .verdict.no { fill: var(--cut); }
+.pl-card .delta.better, .pl-card .verdict.yes { fill: var(--g1); }
+.pl-card .delta.free, .pl-card .verdict.free { fill: var(--muted); }
+.pl-card .verdict { font-weight: 700; font-size: 22px; text-anchor: end; }
+.pl-dice .track { fill: var(--line); fill-opacity: .55; stroke: var(--edge); stroke-width: 1.2; }
+.pl-dice .pfill { fill: var(--g1); opacity: .75; }
+.pl-dice .pfill.sure { opacity: .3; }
+.pl-dice text { font-family: var(--body); font-size: 15.5px; fill: var(--muted); }
+.pl-dice text.u { font-family: var(--mono); font-size: 13.5px; text-anchor: middle; fill: var(--ink); }
+.pl-dice .marker line { stroke: var(--ink); stroke-width: 2.5; }
+.pl-dice .marker circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.pl-dice .marker.yes circle { fill: var(--g1); } .pl-dice .marker.no circle { fill: var(--cut); }
+.pl-tally text { font-family: var(--body); font-size: 17px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; white-space: pre; }
+.pl-tally text.kinds { font-size: 15px; font-weight: 400; fill: var(--muted); }
+.pl-chart .axis, .pl-spread .axis { stroke: var(--edge); stroke-width: 1.5; }
+.pl-chart .cur { fill: none; stroke: var(--g0); stroke-width: 2.4; stroke-linejoin: round; }
+.pl-chart .best { fill: none; stroke: var(--g1); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-chart .dot { fill: var(--g0); stroke: var(--surface); stroke-width: 2; }
+.pl-chart .startline { stroke: var(--edge); stroke-width: 1; stroke-dasharray: 3 5; }
+.pl-chart text, .pl-spread text { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); }
+.pl-chart .tick { text-anchor: end; dominant-baseline: central; }
+.pl-chart .tick.x, .pl-spread .tick.x { text-anchor: start; dominant-baseline: auto; }
+.pl-chart .tick.x.end { text-anchor: end; } .pl-spread .tick.x.mid { text-anchor: middle; }
+.pl-chart .lab.start { text-anchor: end; }
+.pl-chart .lab.bestl { fill: var(--g1); font-weight: 500; }
+.pl-spread .d { fill: var(--edge); }
+.pl-spread .d.hot { fill: var(--heavy); stroke: var(--surface); stroke-width: 1.5; }
+.pl-spread .median { stroke: var(--g0); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-spread .lab.med { fill: var(--g0); }
+.pl-spread .lab.hot { fill: var(--heavy); font-weight: 500; font-size: 13.5px; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pl-spread .lab.endl { text-anchor: end; }
+.pl-spread .lead { stroke: var(--heavy); stroke-width: 1.2; }
+.pl-spread .scap { font-family: var(--body); font-size: 15px; fill: var(--ink); }
+.pl-counter { min-width: 17cqw; }
+.pl-ops label { display: inline-flex; gap: 6px; align-items: center; font-size: 14.5px; }
+.pl-seed { width: 5.5em; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.pl-thumb svg { width: 11cqw; }
+.pl-piles rect { fill: none; stroke: var(--cut); stroke-width: 3; }
+.pl-piles circle { fill: var(--cut); stroke: var(--surface); stroke-width: 2; }
+.pl-piles text { fill: #fff; font-family: var(--mono); font-weight: 500; font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+.pl-land .ground { fill: var(--tint1); stroke: none; }
+.pl-land .line { fill: none; stroke: var(--g1); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pl-land .ball { fill: var(--heavy); stroke: var(--surface); stroke-width: 2.5; }
+.pl-land .lab { font-family: var(--body); font-size: 15.5px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+
+/* ---------- inside the all-parts player ---------- */
+html.embedded body { background: transparent; padding: 0; margin: 0; }
+html.embedded .wrap { padding: 14px 16px 6px; }   /* v5.4: clean padding when framed by the player (was 0) */
+/* v5.4: the part-title header is a surface card in BOTH themes, so dark mode keeps a readable heading on a
+   dark surface instead of pale text on the transparent (white-default) canvas */
+html.embedded .wrap > header { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+html.embedded .wrap > header .eyebrow { display: none; }
+html.embedded .wrap > header h1 { font-size: clamp(20px, 2.6vw, 28px); margin-top: 0; }
+
+/* ---------- subtitles menu ---------- */
+.subsel { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.subsel select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; }
+.captions:lang(zh) { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif; letter-spacing: .02em; }
+
+/* ---------- sounds button ---------- */
+.sbtn { font-family: var(--mono); font-size: 13px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.sbtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.sbtn[aria-pressed="false"] { color: var(--muted); }
+.opts { flex-wrap: wrap; }
+
+/* ---------- v5.7 routing scene (detailed-routing labs: track grid, blockages, pins, access points) ---------- */
+.rt-chip { fill: color-mix(in srgb, var(--stage) 82%, transparent); stroke: var(--copper); stroke-width: 3; }
+.rt-line { stroke: var(--line); stroke-width: 1; opacity: .8; }
+.rt-dot { fill: var(--edge); opacity: .55; }
+.rt-block { fill: color-mix(in srgb, var(--cut) 26%, var(--stage)); stroke: var(--cut); stroke-width: 2.4; stroke-dasharray: 8 5; }
+.rt-block.on { fill: color-mix(in srgb, var(--cut) 45%, var(--stage)); stroke-width: 3.4; }
+.rt-block.bad { fill: color-mix(in srgb, var(--cut) 60%, var(--stage)); }
+.rt-pin { cursor: pointer; }
+.rt-pin .rt-pinbody { fill: var(--g0); stroke: var(--ink); stroke-width: 2; }
+.rt-pin.sel .rt-pinbody { fill: var(--g2); stroke-width: 3.4; }
+.rt-pin .rt-pinlabel { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 17px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.rt-accbox { fill: var(--g1); stroke: var(--ink); stroke-width: 1.6; }
+.rt-accbox.blocked { fill: var(--cut); }
+.rt-acclabel { fill: var(--ink); font-family: var(--mono); font-size: 15px; font-weight: 500; }
+.rt-arrowline { stroke: var(--heavy); stroke-width: 3; }
+.rt-arrowhead { fill: var(--heavy); }
+.rt-arrow.hot .rt-arrowline { stroke: var(--cut); stroke-width: 5; }
+.rt-arrow.hot .rt-arrowhead { fill: var(--cut); }
+.rt-ring { stroke: var(--g2); }
+.rt-react.ok { stroke: var(--g1); }
+.rt-react.bad { stroke: var(--cut); }
+.rt-react.okfill { fill: var(--g1); stroke: none; }
+.rt-react.badfill { fill: var(--cut); stroke: none; }
+
+/* ---------- v5.9 pattern scene (DRC-style layout pattern matching: layers, rules, markers) ----------
+   Layer fills come from the lab (the course core's palette: M1 #2a6f97, M2 #bc4749, VIA #6a994e), set as
+   presentation attributes in the engine, so the CSS classes below only add strokes and effects. */
+.pt-chip { fill: color-mix(in srgb, var(--stage) 82%, transparent); stroke: var(--copper); stroke-width: 3; }
+.pt-grid line { stroke: var(--line); stroke-width: 1; opacity: .5; }
+.pt-shape { cursor: pointer; }
+.pt-shape rect { fill-opacity: .85; stroke-width: 2; }
+.pt-shape text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 17px; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .25); stroke-width: 3px; }
+.pt-shape.hl rect { stroke: var(--ink); stroke-width: 4; fill-opacity: 1; }
+.pt-shape:focus-visible { outline: none; }
+.pt-shape:focus-visible rect { stroke: var(--ink); stroke-width: 4; }
+.pt-shape rect.bad { stroke: var(--cut); stroke-width: 4; }
+.pt-edge { stroke: var(--heavy); stroke-width: 5; stroke-linecap: round; opacity: 0; pointer-events: none; }
+.pt-medge { stroke: var(--heavy); stroke-width: 5; stroke-linecap: round; }
+.pt-marrow { stroke: var(--ink); stroke-width: 2.5; }
+.pt-mhead { fill: var(--ink); }
+.pt-mval { font-family: var(--mono); font-size: 15px; font-weight: 500; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pt-note { font-family: var(--body); font-size: 14px; font-weight: 600; fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pt-badge rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.pt-badge text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.pt-badge.ok rect { stroke: var(--g1); fill: color-mix(in srgb, var(--g1) 14%, var(--surface)); }
+.pt-badge.ok text { fill: var(--g1); font-weight: 700; }
+.pt-badge.no rect { stroke: var(--cut); fill: color-mix(in srgb, var(--cut) 12%, var(--surface)); }
+.pt-badge.no text { fill: var(--cut); font-weight: 700; }
+.pt-marker .pt-badge rect { fill: var(--cut); stroke: var(--cut); }
+.pt-marker .pt-badge text { fill: #fff; font-weight: 700; }
+.pt-marker.ok .pt-badge rect { fill: var(--g1); stroke: var(--g1); }
+.pt-mpole { stroke: var(--cut); stroke-width: 2.5; }
+.pt-marker.ok .pt-mpole { stroke: var(--g1); }
+.pt-react { fill: none; stroke-width: 5; }
+.pt-react.ok { stroke: var(--g1); }
+.pt-react.bad { stroke: var(--cut); }
+.pt-modes .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* v5.10.0 (2026-12-22): full-bleed embedded part page at <=640px.
+   MUST come after the v5.4 `html.embedded .wrap` rule (line ~445) — same
+   specificity, later wins. Strips the 16px side padding so the stage reaches
+   the iframe edges when the part page is framed by the player. */
+@media (max-width: 640px) {
+  html.embedded .wrap { padding-left: 0; padding-right: 0; }
+  html.embedded .wrap > header { margin-left: 6px; margin-right: 6px; }
+}
+
+/* ===== v5.10.1 (2026-12-22): desktop transport regression fix =====
+   v5.10.0's desktop grid (`auto 1fr auto auto auto`, areas "play scrub seg opts fs" /
+   ". time . . .") crushed .scrub to ~30-48px at ~1280px (the auto columns — seg 240px,
+   opts ~518px max-content — took everything, leaving the 1fr scrub column almost nothing),
+   wrapped .time vertically into 3 lines (it sat in the crushed column, no nowrap), and
+   wrapped "Sounds" onto a stray second opts row (opts flex-wrap: wrap under pressure).
+   Measured on eda-pattern_matching-module-lab3 part-1 EN at 946px transport content:
+   scrub 48px, time 48x40px (3 lines).
+   Fix — desktop (>640px) becomes a clean 2-row FLEX layout (all rules below are inside
+   min-width:641px media queries appended at the END of the file, so the <=640px mobile
+   cascade is bit-for-bit unchanged):
+     Row 1: .scrub spans 100% width (flex: 0 0 100%).
+     Row 2: single line — [play] [time nowrap] on the left, .seg's margin-left:auto pushes
+            [seg] [opts nowrap] [fsbtn] to the right. Every row-2 item is flex-shrink:0 so
+            nothing squishes; .transport keeps flex-wrap:wrap as a safety valve so narrow
+            widths wrap controls to extra rows instead of clipping off the right edge.
+   Compaction (row 2 must fit ~880px of transport content — the shell->player->part width
+   at a 1280px desktop viewport): 12.5px fonts, 5px 7-8px button padding, 56px volume
+   slider, 4px opts gap, 8px column gap, 42px play / 36px fullscreen.
+   Intermediate tier (641-939px part-page width): hides the two intermediate speed pills
+   and the subtitles label text (same pattern as mobile) + smaller volume, so row 2 stays
+   one line down to ~700px of content width. */
+@media (min-width: 641px) {
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px 12px; }
+  .scrub { flex: 0 0 100%; min-width: 0; align-self: auto; }
+  .scrub input { display: block; margin: 0; }   /* margin:0 — Chromium UA gives range inputs a 2px margin that overhangs the track */
+  .play { flex-shrink: 0; width: 42px; height: 42px; font-size: 17px; }
+  .time { flex-shrink: 0; white-space: nowrap; font-size: 12.5px; align-self: auto; }
+  .seg { margin-left: auto; flex-shrink: 0; align-self: auto; }
+  .seg button { flex-shrink: 0; font-size: 12.5px; padding: 5px 6px; }
+  .opts { flex-shrink: 0; flex-wrap: nowrap; gap: 3px; align-self: auto; }
+  .opts > * { flex-shrink: 0; }
+  .tbtn, .sbtn { font-size: 12.5px; padding: 5px 7px; }
+  .subsel { gap: 3px; font-size: 12.5px; }
+  .volbox { gap: 4px; padding: 2px 6px; }
+  .volbox .vol { width: 50px; }
+  .volval { font-size: 11px; min-width: 2ch; }
+  .fsbtn { flex-shrink: 0; width: 36px; height: 36px; font-size: 16px; align-self: auto; order: 1; }
+  /* order:1 — the DOM has .fsbtn BEFORE .opts (v5.10.0 grid placed it last via grid-area);
+     flex flows in DOM order, so pull .fsbtn after .opts to keep it at the far right. */
+}
+/* intermediate desktop (641-939px part-page width): same 2-row layout, compacted so
+   row 2 stays a single line — hide the 1.25x/1.75x pills and the subtitles label text
+   (the mobile pattern), shrink the volume slider, drop the numeric volume readout. */
+@media (min-width: 641px) and (max-width: 939px) {
+  .transport { gap: 6px 8px; padding: 8px 12px 10px; }
+  .seg button:nth-child(2), .seg button:nth-child(4) { display: none; }
+  .subsel span { display: none; }
+  .subsel select { max-width: 104px; }
+  .volbox .vol { width: 44px; }
+  .volval { display: none; }
+  .seg button, .tbtn, .sbtn { font-size: 12px; padding: 5px 7px; }
+}
+
+/* ===== v5.11.0 (2026-12-22): Hybrid Adaptive Mobile Video =====
+   (a) CSS pseudo-fullscreen fallback (iPhone Safari has no Fullscreen API): the engine sets
+       html.pseudo-fs on the part page and posts {type:"lesson-pseudo-fs"} up the iframe chain;
+       player.html and the site shell expand their iframes to position:fixed; inset:0; 100vw/100dvh
+       (z-index 9999, body scroll locked), so the part viewport becomes the full screen and the
+       .player card below fills it. The stage keeps its EXACT 16:9 box (overlays are %/cqw-
+       positioned against it) — width = min(100vw, (100dvh - chrome) * 16/9).
+   (b) Automatic landscape theater mode: at (orientation:landscape) and (max-height:500px) the
+       chrome compacts (embedded part-title card folded, compact captions/transport) and the
+       stage sizes itself from the available HEIGHT with the 16:9 ratio preserved
+       (width = min(100%, (100dvh - chrome) * 16/9), centered) — zero overflow, zero clipping.
+       The shell and player.html lock their iframes to the viewport with CSS !important in the
+       same query, so the height-driven stage cannot feed back into the JS content-height sizing.
+   Additive only: every rule below lives inside the new queries/blocks appended at the END of
+   the file — the >640px desktop (v5.10.1) and <=640px portrait (v5.10.0) cascades are untouched. */
+
+/* ---------- (a) pseudo-fullscreen ---------- */
+html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
+html.pseudo-fs .player {
+  position: fixed; inset: 0; z-index: 9999; margin: 0;
+  border: 0; border-radius: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  --fs-chrome: 150px;   /* captions + transport reserve (tuned per orientation below) */
+  --fs-w: min(100vw, calc((100dvh - var(--fs-chrome)) * 16 / 9));
+}
+html.pseudo-fs .player .stage,
+html.pseudo-fs .player .captions { flex: 0 0 auto; width: var(--fs-w); max-width: 100%; }
+html.pseudo-fs .player .stage { margin-top: auto; }      /* stage + captions center in the space */
+html.pseudo-fs .player .captions { margin-bottom: auto; max-height: 18dvh; overflow-y: auto; }
+html.pseudo-fs .player .transport { flex: 0 0 auto; width: 100%; max-width: 100%; }  /* full-width, pinned bottom */
+/* compact dismissible "rotate phone" hint (portrait pseudo-fs only — the engine shows it) */
+.fs-rotate-hint {
+  position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  z-index: 10000; display: flex; gap: 8px; align-items: center;
+  background: var(--ink); color: var(--bg); font-family: var(--body); font-size: 13px; font-weight: 600;
+  padding: 7px 12px; border-radius: 999px; box-shadow: 0 2px 12px rgba(0,0,0,.28);
+  max-width: calc(100% - 20px); white-space: nowrap;
+}
+.fs-rotate-hint button { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+/* ---------- (b) automatic landscape theater mode ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.pseudo-fs .player { --fs-chrome: 110px; }   /* compact captions + full-width transport in landscape */
+  body { padding-block: 6px 10px; }
+  .wrap { gap: 8px; }
+  html.embedded .wrap { padding: 4px 6px; gap: 6px; }
+  /* theater: fold the title header away entirely (the player shell names the part when
+     embedded) so the stage gets maximum vertical space */
+  header { display: none; }
+  html.embedded .player { border: 0; border-radius: 0; }
+  .player { --th-chrome: 118px; }   /* captions + transport reserve (header folded away) */
+  /* stage fills the available height, 16:9 preserved, centered — never taller than the viewport */
+  .stage { width: min(100%, calc((100dvh - var(--th-chrome)) * 16 / 9)); margin-inline: auto; }
+  /* compact, non-overlapping captions + transport so the stage stays large and unobstructed */
+  .captions { font-size: 13px; padding: 4px 10px; min-height: 0; line-height: 1.35; max-height: 3.4em; overflow-y: auto; }
+  .transport { padding: 6px 10px 8px; gap: 4px 8px; }
+  .play { width: 36px; height: 36px; font-size: 15px; }
+  .fsbtn { width: 34px; height: 34px; }
+  /* Pause & Predict card scales with the (smaller) stage via cqw, with px floors for readability */
+  .ov-question { padding: 6px; }
+  .qcard { width: 94cqw; max-height: calc(100% - 12px); padding: 2cqw 3cqw; gap: 1cqw; border-radius: 2.4cqw; }
+  .qcard .e { font-size: max(2.6cqw, 9px); }
+  .qcard .q { font-size: max(4.6cqw, 15px); }
+  .qcard .h, .qcard .qans { font-size: max(3.2cqw, 11px); }
+  .qbtns { gap: 1.4cqw; }
+  .qbtns .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
+  .qrow .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
+}
+
+</style>
+</head>
+<body>
+<div id="lesson-root"></div>
+<audio id="lesson-audio" preload="metadata" src="lesson-fr.m4a"></audio>
+<script src="../lesson-engine.js"></script>
+<script>
+LessonEngine.mount({"sb": {"scene": "pattern", "pageTitle": {"en": "The collect pipeline · Lab 06 DRC · part 2", "fr": "Le pipeline de collecte · Lab 06 DRC · partie 2", "zh": "收集流程 · Lab 06 DRC · 第二部分"}, "eyebrow": {"en": "Lab 06 · DRC violations · animated lesson, part 2 of 5", "fr": "Lab 06 · violations DRC · leçon animée, partie 2 sur 5", "zh": "Lab 06 · DRC违规 · 动画课程，第 2 部分（共 5 部分）"}, "title": {"en": "The collect pipeline", "fr": "Le pipeline de collecte", "zh": "收集流程"}, "lede": {"en": "Part 1 counted the records of one collected run. This part watches the run build that list, step by step: three steps, one per rule type, each handing over what it found, appended one after another. Measure shapes yourself in the try-it panel under the stage.", "fr": "La Partie 1 a compté les enregistrements d'une exécution collectée. Cette partie suit l'exécution qui construit cette liste, étape par étape : trois étapes, une par type de règle, chacune transmettant ce qu'elle a trouvé, ajoutés les uns après les autres. Mesurez vous-même les formes dans le panneau d'essai sous la scène.", "zh": "第一部分统计了一次收集运行的记录。这一部分看这个运行一步一步构建那个列表：三步，每步一种规则类型，每步交出它找到的内容，一个接一个追加。在舞台下方的试一试面板中自己测量图形。"}, "note": {"en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): the scene measures width and space only, so this part draws no measurements and no markers — the collected list rides in narration and overlay text; the record walkthrough belongs to Part 4.", "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1–3) : la scène ne mesure que width et space, donc cette partie ne dessine aucune mesure ni aucun marqueur — la liste collectée apparaît dans la narration et le texte des overlays ; le parcours des enregistrements appartient à la Partie 4.", "zh": "数据：对标准 tiny_drc 实例运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量。场景限制（LESSON_PLANS Wishes 1–3）：场景只测量 width 和 space，因此这一部分不绘制任何测量和标记——收集列表出现在旁白和覆盖层文本中；记录逐项讲解属于第四部分。"}, "pattern": {"box": [70, 130, 820, 370], "chip": {"x0": 0, "y0": 0, "x1": 24, "y1": 16}, "layers": ["M1", "M2", "VIA"], "colors": {"M1": "#2a6f97", "M2": "#bc4749", "VIA": "#6a994e"}, "shapes": [{"id": "A", "layer": "M1", "x0": 2, "y0": 2, "x1": 10, "y1": 6}, {"id": "B", "layer": "M1", "x0": 11, "y0": 2, "x1": 15, "y1": 5}, {"id": "D", "layer": "M1", "x0": 18, "y0": 2, "x1": 19, "y1": 8}, {"id": "C", "layer": "M2", "x0": 4, "y0": 8, "x1": 14, "y1": 12}, {"id": "V", "layer": "VIA", "x0": 5, "y0": 3, "x1": 7, "y1": 5}], "rules": {"min_width": {"M1": 3, "M2": 3, "VIA": 2}, "min_space": {"M1": 2, "M2": 2}, "min_enclosure": {"VIA_in_M1": 1, "VIA_in_M2": 1}}, "markers": [{"type": "width", "layer": "M1", "shapes": ["D"], "value": 1, "limit": 3}, {"type": "space", "layer": "M1", "shapes": ["A", "B"], "value": 1, "limit": 2}], "measurements": [{"type": "width", "shapes": ["A"], "value": 4, "limit": 3}, {"type": "width", "shapes": ["B"], "value": 3, "limit": 3}, {"type": "width", "shapes": ["D"], "value": 1, "limit": 3}, {"type": "width", "shapes": ["C"], "value": 4, "limit": 3}, {"type": "width", "shapes": ["V"], "value": 2, "limit": 2}, {"type": "space", "shapes": ["A", "B"], "value": 1, "limit": 2}, {"type": "space", "shapes": ["A", "D"], "value": 8, "limit": 2}, {"type": "space", "shapes": ["B", "D"], "value": 3, "limit": 2}]}, "anchors": {"builds": {"slide": 9, "en": "builds", "fr": "construit", "zh": "构建"}, "steps": {"slide": 10, "en": "steps", "fr": "étapes", "zh": "三步"}, "width10": {"slide": 10, "en": "width", "fr": "width", "zh": "宽度"}, "space10": {"slide": 10, "en": "space", "fr": "space", "zh": "间距"}, "enclosure10": {"slide": 10, "en": "enclosure", "fr": "enclosure", "zh": "包含"}, "same11": {"slide": 11, "en": "same", "fr": "même", "zh": "同一个"}, "only11": {"slide": 11, "en": "Only", "fr": "Seul", "zh": "只有"}, "hands12": {"slide": 12, "en": "hands", "fr": "transmet", "zh": "交出"}, "appends12": {"slide": 12, "en": "appends", "fr": "ajoute", "zh": "追加"}, "width12": {"slide": 12, "en": "Width", "fr": "width", "zh": "先是"}, "stacks13": {"slide": 13, "en": "stacks", "fr": "empile", "zh": "堆叠"}, "deck14": {"slide": 14, "en": "deck", "fr": "deck", "zh": "deck"}, "example15": {"slide": 15, "en": "example", "fr": "exemple", "zh": "示例"}, "still15": {"slide": 15, "en": "still", "fr": "quand", "zh": "仍然"}, "dropped16": {"slide": 16, "en": "dropped", "fr": "supprimé", "zh": "丢弃"}, "predictable17": {"slide": 17, "en": "predictable", "fr": "prévisible", "zh": "可预测"}, "tool17": {"slide": 17, "en": "tool", "fr": "outil", "zh": "工具"}, "nothing18": {"slide": 18, "en": "nothing", "fr": "rien", "zh": "只是"}, "guess19": {"slide": 19, "en": "guess", "fr": "devinez", "zh": "猜一猜"}}, "initial": {"camera": "chip", "focus": "all", "markers": 0}, "timeline": [{"at": "slide:13:end-0.3", "dim": 0.25}, {"at": "slide:14", "dim": 1}, {"at": "@predictable17", "camera": "full"}, {"at": "slide:17:end-0.3", "dim": 0.25}, {"at": "slide:18", "dim": 1}, {"at": "slide:19:end-0.3", "dim": 0.25}], "show": [{"show": "highlight", "from": "@same11", "to": "slide:12", "ids": ["A", "B", "C", "D", "V"]}], "overlays": [{"from": "start", "to": "slide:10", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "One run reports **three records**", "fr": "Une exécution rapporte **trois enregistrements**", "zh": "一次运行报告**三条记录**"}, "sub": {"en": "{here is how the list is built, step by step@builds}", "fr": "{voici comment la liste est construite, étape par étape@builds}", "zh": "{下面一步一步看这个列表如何构建@builds}"}}, {"from": "slide:10", "to": "slide:11", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Three steps, **one rule type each**", "fr": "Trois étapes, **un type de règle chacune**", "zh": "三步，**每步一种规则类型**"}}, {"from": "@steps", "to": "slide:13", "x": 56, "y": 4, "type": "tags", "width": 40, "items": [{"text": {"en": "1 · width rules", "fr": "1 · règles width", "zh": "1 · width 规则"}, "at": "@width10"}, {"text": {"en": "2 · space rules", "fr": "2 · règles space", "zh": "2 · space 规则"}, "at": "@space10"}, {"text": {"en": "3 · enclosure rules", "fr": "3 · règles enclosure", "zh": "3 · enclosure 规则"}, "at": "@enclosure10"}]}, {"from": "slide:11", "to": "slide:12", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Same chip, **same deck**", "fr": "Même puce, **même deck**", "zh": "同一个芯片，**同一个 deck**"}, "sub": {"en": "{only the rule type changes@only11}", "fr": "{seul le type de règle change@only11}", "zh": "{只有规则类型改变@only11}"}}, {"from": "slide:12", "to": "slide:13", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Handed over, **appended one by one**", "fr": "Transmis, **ajoutés un par un**", "zh": "交出后，**一个接一个追加**"}, "sub": {"en": "{width first, then space, then enclosure@width12}", "fr": "{d'abord width, puis space, puis enclosure@width12}", "zh": "{先是 width，然后是 space，最后是 enclosure@width12}"}}, {"from": "slide:13", "to": "slide:13:end", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "The clerks stack the **forms**", "fr": "Les employés empilent les **formulaires**", "zh": "文员们堆叠**表单**"}, "sub": {"en": "{width forms first, then space, then enclosure@stacks13}", "fr": "{d'abord les formulaires width, puis space, puis enclosure@stacks13}", "zh": "{先堆叠 width 表单，然后是 space，最后是 enclosure@stacks13}"}}, {"from": "slide:13:end", "to": "slide:14", "type": "question", "q": 0}, {"from": "slide:14", "to": "slide:15", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Fixed by **rule type**", "fr": "Fixé par le **type de règle**", "zh": "由**规则类型**固定"}, "sub": {"en": "{not by the deck's rule order@deck14}", "fr": "{pas par l'ordre des règles du deck@deck14}", "zh": "{不是由规则 deck 内的规则顺序@deck14}"}}, {"from": "slide:15", "to": "slide:16", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Deck order ≠ **list order**", "fr": "Ordre du deck ≠ **ordre de la liste**", "zh": "deck 顺序 ≠ **列表顺序**"}, "sub": {"en": "{this example's list still starts with width@still15}", "fr": "{la liste de cet exemple commence quand même par width@still15}", "zh": "{这个示例的列表仍然以 width 开头@still15}"}}, {"from": "slide:16", "to": "slide:17", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Nothing merged, **nothing re-sorted**", "fr": "Rien n'est fusionné, **rien n'est retrié**", "zh": "没有合并，**没有重新排序**"}, "sub": {"en": "{no record dropped, none duplicated@dropped16}", "fr": "{aucun enregistrement supprimé, aucun dupliqué@dropped16}", "zh": "{没有记录被丢弃，也没有重复@dropped16}"}}, {"from": "slide:17", "to": "slide:17:end", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "A fixed order is **predictable**", "fr": "Un ordre fixe est **prévisible**", "zh": "固定的顺序是**可预测的**"}, "sub": {"en": "{any tool knows where each type sits@tool17}", "fr": "{tout outil sait où se trouve chaque type@tool17}", "zh": "{任何工具都确切知道每种类型位于何处@tool17}"}}, {"from": "slide:17:end", "to": "slide:18", "type": "question", "q": 1}, {"from": "slide:18", "to": "slide:19", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "One record **per violation found**", "fr": "Un enregistrement **par violation trouvée**", "zh": "每发现一个违规，**就有一条记录**"}, "sub": {"en": "{a step that finds nothing adds nothing@nothing18}", "fr": "{une étape qui ne trouve rien n'ajoute rien@nothing18}", "zh": "{一个什么也没找到的步骤什么也不添加@nothing18}"}}, {"from": "slide:19", "to": "slide:19:end", "x": 3, "y": 4, "type": "headline", "size": 3.6, "width": 42, "text": {"en": "Three records, **three rules**", "fr": "Trois enregistrements, **trois règles**", "zh": "三条记录，**三条规则**"}, "sub": {"en": "{what field names the rule behind each record@guess19}", "fr": "{quel champ nomme la règle derrière chaque enregistrement@guess19}", "zh": "{哪个字段指出每条记录背后的规则@guess19}"}}, {"from": "slide:19:end", "to": "end", "type": "question"}], "questions": [{"at": "slide:13:end+0.3", "text": {"en": "A teammate says the list order simply follows the deck's rule order. Is that right?", "fr": "Un coéquipier dit que l'ordre de la liste suit simplement l'ordre des règles du deck. C'est exact ?", "zh": "一位队友说列表顺序只是跟随规则 deck 的规则顺序。对吗？"}, "hint": {"en": "Think about what changed from step to step.", "fr": "Réfléchissez à ce qui change d'une étape à l'autre.", "zh": "想想从一步到下一步有什么改变。"}, "options": [{"label": {"en": "Yes — deck order decides", "fr": "Oui — l'ordre du deck décide", "zh": "对——deck 顺序决定"}, "reply": {"en": "No — the next slide says what really fixes the order.", "fr": "Non — la diapositive suivante dit ce qui fixe vraiment l'ordre.", "zh": "不对——下一页说明真正决定顺序的是什么。"}}, {"label": {"en": "No — the rule type fixes the order", "fr": "Non — c'est le type de règle qui fixe l'ordre", "zh": "不对——规则类型决定顺序"}, "reply": {"en": "Right — type order, not deck order. The next slides prove it with an example.", "fr": "Exact — l'ordre des types, pas l'ordre du deck. Les diapositives suivantes le prouvent avec un exemple.", "zh": "对——是类型顺序，不是 deck 顺序。接下来的页面会用一个示例证明。"}, "correct": true}, {"label": {"en": "No — the shape names fix the order", "fr": "Non — ce sont les noms des formes qui fixent l'ordre", "zh": "不对——图形名称决定顺序"}, "reply": {"en": "No — shapes say what was checked, not the order. The next slide gives the real reason.", "fr": "Non — les formes disent ce qui a été vérifié, pas l'ordre. La diapositive suivante donne la vraie raison.", "zh": "不对——图形说明检查了什么，而不是顺序。下一页给出真正的原因。"}}]}, {"at": "slide:17:end+0.3", "text": {"en": "On another chip, the space step finds no violation at all. What does that step add to the list?", "fr": "Sur une autre puce, l'étape space ne trouve aucune violation. Qu'ajoute cette étape à la liste ?", "zh": "在另一颗芯片上，space 步骤完全没有发现任何违规。该步骤向列表添加什么？"}, "hint": {"en": "Think about what the list would show for a find that never happened.", "fr": "Réfléchissez à ce que la liste montrerait pour une trouvaille qui n'a jamais eu lieu.", "zh": "想想如果一次发现从未发生，列表会显示什么。"}, "options": [{"label": {"en": "Nothing — the list stays unchanged", "fr": "Rien — la liste reste inchangée", "zh": "没有——列表保持不变"}, "reply": {"en": "Yes — an empty step adds nothing. The next slide says empty steps are normal.", "fr": "Oui — une étape vide n'ajoute rien. La diapositive suivante dit que les étapes vides sont normales.", "zh": "对——空步骤不添加任何内容。下一页说明空步骤是正常的。"}, "correct": true}, {"label": {"en": "One empty record", "fr": "Un enregistrement vide", "zh": "一条空记录"}, "reply": {"en": "No — no record is created for a find that never happened. The next slide explains.", "fr": "Non — aucun enregistrement n'est créé pour une trouvaille qui n'a jamais eu lieu. La diapositive suivante explique.", "zh": "不对——从未发生的发现不会创建记录。下一页会解释。"}}, {"label": {"en": "One record with value zero", "fr": "Un enregistrement de valeur zéro", "zh": "一条数值为零的记录"}, "reply": {"en": "No — a zero-valued record would still be a record. The next slide gives the rule.", "fr": "Non — un enregistrement de valeur zéro serait quand même un enregistrement. La diapositive suivante donne la règle.", "zh": "不对——数值为零的记录仍然是记录。下一页给出规则。"}}]}], "question": {"at": "slide:19:end+0.3", "text": {"en": "The three records come from three different rules. What field names the rule that produced each record?", "fr": "Les trois enregistrements viennent de trois règles différentes. Quel champ nomme la règle qui a produit chaque enregistrement ?", "zh": "这三条记录来自三条不同的规则。哪个字段指出了产生每条记录的规则？"}, "hint": {"en": "Think of the deck the records came from.", "fr": "Pensez au deck dont les enregistrements sont issus.", "zh": "想想这些记录来自哪个 deck。"}, "options": [{"label": {"en": "The layer", "fr": "La couche", "zh": "层"}, "reply": {"en": "No — the layer says where, not which rule. Part 3 names the field.", "fr": "Non — la couche dit où, pas quelle règle. La Partie 3 nomme le champ.", "zh": "不对——层说明位置，而不是哪条规则。第三部分指出该字段。"}}, {"label": {"en": "The rule id", "fr": "L'identifiant de règle", "zh": "规则 id"}, "reply": {"en": "Yes — every record carries its rule id. Part 3 reads them.", "fr": "Oui — chaque enregistrement porte son identifiant de règle. La Partie 3 les lit.", "zh": "对——每条记录都携带其规则 id。第三部分读取它们。"}, "correct": true}, {"label": {"en": "The shape name", "fr": "Le nom de la forme", "zh": "图形名称"}, "reply": {"en": "No — shapes say what was checked, not which rule fired. Part 3 names the field.", "fr": "Non — les formes disent ce qui a été vérifié, pas quelle règle s'est déclenchée. La Partie 3 nomme le champ.", "zh": "不对——图形说明检查了什么，而不是哪条规则触发。第三部分指出该字段。"}}]}, "chapters": [{"at": "start", "title": {"en": "The collect pipeline", "fr": "Le pipeline de collecte", "zh": "收集流程"}}, {"at": "slide:12", "title": {"en": "Handing over the records", "fr": "La transmission des enregistrements", "zh": "交出记录"}}, {"at": "slide:15", "title": {"en": "One example file", "fr": "Un fichier d'exemple", "zh": "一个示例文件"}}, {"at": "slide:17", "title": {"en": "A predictable report", "fr": "Un rapport prévisible", "zh": "可预测的报告"}}], "claims": [], "pausing": {"between": 0.55, "scene": 0.9, "question": 1.3, "tail": 2.5}, "pauses": [{"after": "slide:13:end", "sec": 2.5}, {"after": "slide:17:end", "sec": 2.5}]}, "timing": {"lang": "fr", "slides": [9, 19], "source": "edge-tts", "voice": "fr-FR-RemyMultilingualNeural", "rate": "-4%", "words": "exact", "duration": 141.534, "sentences": [{"slide": 9, "text": "Trois.", "start": 0.102, "end": 0.545, "pause_after": 0.55, "words": [{"w": "Trois", "t": 0.102}]}, {"slide": 9, "text": "Une exécution collectée rapporte trois enregistrements sur cette puce.", "start": 2.524, "end": 6.183, "pause_after": 0.55, "words": [{"w": "Une", "t": 2.524}, {"w": "exécution", "t": 2.732}, {"w": "collectée", "t": 3.318}, {"w": "rapporte", "t": 3.826}, {"w": "trois", "t": 4.256}, {"w": "enregistrements", "t": 4.477}, {"w": "sur", "t": 5.271}, {"w": "cette", "t": 5.467}, {"w": "puce", "t": 5.688}]}, {"slide": 9, "text": "Voici comment l'exécution construit cette liste, étape par étape.", "start": 7.754, "end": 11.322, "pause_after": 1.4500000000000002, "words": [{"w": "Voici", "t": 7.754}, {"w": "comment", "t": 8.236}, {"w": "l'exécution", "t": 8.483}, {"w": "construit", "t": 9.082}, {"w": "cette", "t": 9.551}, {"w": "liste", "t": 9.811}, {"w": "étape", "t": 10.332}, {"w": "par", "t": 10.645}, {"w": "étape", "t": 10.84}]}, {"slide": 10, "text": "L'exécution de collecte a trois étapes.", "start": 13.788, "end": 15.937, "pause_after": 0.55, "words": [{"w": "L'exécution", "t": 13.788}, {"w": "de", "t": 14.491}, {"w": "collecte", "t": 14.634}, {"w": "a", "t": 15.077}, {"w": "trois", "t": 15.155}, {"w": "étapes", "t": 15.403}]}, {"slide": 10, "text": "D'abord elle exécute les règles de width.", "start": 17.506, "end": 19.668, "pause_after": 0.55, "words": [{"w": "D'abord", "t": 17.506}, {"w": "elle", "t": 17.975}, {"w": "exécute", "t": 18.066}, {"w": "les", "t": 18.613}, {"w": "règles", "t": 18.756}, {"w": "de", "t": 19.056}, {"w": "width", "t": 19.186}]}, {"slide": 10, "text": "Puis elle exécute les règles de space.", "start": 21.224, "end": 23.281, "pause_after": 0.55, "words": [{"w": "Puis", "t": 21.224}, {"w": "elle", "t": 21.432}, {"w": "exécute", "t": 21.602}, {"w": "les", "t": 22.136}, {"w": "règles", "t": 22.279}, {"w": "de", "t": 22.578}, {"w": "space", "t": 22.721}]}, {"slide": 10, "text": "Ensuite elle exécute les règles d'enclosure.", "start": 24.846, "end": 27.125, "pause_after": 1.4500000000000002, "words": [{"w": "Ensuite", "t": 24.846}, {"w": "elle", "t": 25.315}, {"w": "exécute", "t": 25.419}, {"w": "les", "t": 25.953}, {"w": "règles", "t": 26.096}, {"w": "d'enclosure", "t": 26.383}]}, {"slide": 11, "text": "Chaque étape lit la même puce et le même deck.", "start": 29.584, "end": 31.98, "pause_after": 0.55, "words": [{"w": "Chaque", "t": 29.584}, {"w": "étape", "t": 29.936}, {"w": "lit", "t": 30.261}, {"w": "la", "t": 30.391}, {"w": "même", "t": 30.535}, {"w": "puce", "t": 30.795}, {"w": "et", "t": 31.108}, {"w": "le", "t": 31.173}, {"w": "même", "t": 31.277}, {"w": "deck", "t": 31.498}]}, {"slide": 11, "text": "Seul le type de règle change d'une étape à l'autre.", "start": 33.542, "end": 35.977, "pause_after": 1.4500000000000002, "words": [{"w": "Seul", "t": 33.542}, {"w": "le", "t": 33.868}, {"w": "type", "t": 33.998}, {"w": "de", "t": 34.219}, {"w": "règle", "t": 34.349}, {"w": "change", "t": 34.675}, {"w": "d'une", "t": 34.961}, {"w": "étape", "t": 35.144}, {"w": "à", "t": 35.469}, {"w": "l'autre", "t": 35.521}]}, {"slide": 12, "text": "Chaque étape transmet les enregistrements qu'elle a trouvés.", "start": 38.448, "end": 41.222, "pause_after": 0.55, "words": [{"w": "Chaque", "t": 38.448}, {"w": "étape", "t": 38.787}, {"w": "transmet", "t": 39.086}, {"w": "les", "t": 39.529}, {"w": "enregistrements", "t": 39.646}, {"w": "qu'elle", "t": 40.453}, {"w": "a", "t": 40.675}, {"w": "trouvés", "t": 40.74}]}, {"slide": 12, "text": "L'exécution les ajoute les uns après les autres.", "start": 42.79, "end": 45.225, "pause_after": 0.55, "words": [{"w": "L'exécution", "t": 42.79}, {"w": "les", "t": 43.493}, {"w": "ajoute", "t": 43.623}, {"w": "les", "t": 44.053}, {"w": "uns", "t": 44.196}, {"w": "après", "t": 44.353}, {"w": "les", "t": 44.626}, {"w": "autres", "t": 44.73}]}, {"slide": 12, "text": "D'abord les enregistrements width, puis space, puis enclosure.", "start": 46.796, "end": 50.572, "pause_after": 0.55, "words": [{"w": "D'abord", "t": 46.796}, {"w": "les", "t": 47.239}, {"w": "enregistrements", "t": 47.356}, {"w": "width", "t": 48.124}, {"w": "puis", "t": 48.749}, {"w": "space", "t": 48.971}, {"w": "puis", "t": 49.661}, {"w": "enclosure", "t": 49.83}]}, {"slide": 12, "text": "La liste grandit à chaque étape terminée.", "start": 52.122, "end": 54.231, "pause_after": 1.4500000000000002, "words": [{"w": "La", "t": 52.122}, {"w": "liste", "t": 52.33}, {"w": "grandit", "t": 52.656}, {"w": "à", "t": 53.007}, {"w": "chaque", "t": 53.086}, {"w": "étape", "t": 53.359}, {"w": "terminée", "t": 53.672}]}, {"slide": 13, "text": "Retournons aux employés.", "start": 56.692, "end": 58.111, "pause_after": 0.55, "words": [{"w": "Retournons", "t": 56.692}, {"w": "aux", "t": 57.317}, {"w": "employés", "t": 57.408}]}, {"slide": 13, "text": "L'exécution empile d'abord les formulaires width, puis les formulaires space, puis les formulaires enclosure.", "start": 59.666, "end": 65.486, "pause_after": 2.5, "words": [{"w": "L'exécution", "t": 59.666}, {"w": "empile", "t": 60.395}, {"w": "d'abord", "t": 60.721}, {"w": "les", "t": 61.059}, {"w": "formulaires", "t": 61.163}, {"w": "width", "t": 61.71}, {"w": "puis", "t": 62.322}, {"w": "les", "t": 62.466}, {"w": "formulaires", "t": 62.57}, {"w": "space", "t": 63.143}, {"w": "puis", "t": 63.885}, {"w": "les", "t": 64.041}, {"w": "formulaires", "t": 64.158}, {"w": "enclosure", "t": 64.731}]}, {"slide": 14, "text": "Cet ordre est fixé par le type de règle.", "start": 69.006, "end": 71.128, "pause_after": 0.55, "words": [{"w": "Cet", "t": 69.006}, {"w": "ordre", "t": 69.332}, {"w": "est", "t": 69.592}, {"w": "fixé", "t": 69.657}, {"w": "par", "t": 70.087}, {"w": "le", "t": 70.269}, {"w": "type", "t": 70.373}, {"w": "de", "t": 70.595}, {"w": "règle", "t": 70.712}]}, {"slide": 14, "text": "L'ordre des règles dans le deck ne le décide pas.", "start": 72.7, "end": 74.979, "pause_after": 1.4500000000000002, "words": [{"w": "L'ordre", "t": 72.7}, {"w": "des", "t": 73.13}, {"w": "règles", "t": 73.26}, {"w": "dans", "t": 73.573}, {"w": "le", "t": 73.703}, {"w": "deck", "t": 73.82}, {"w": "ne", "t": 74.093}, {"w": "le", "t": 74.224}, {"w": "décide", "t": 74.328}, {"w": "pas", "t": 74.718}]}, {"slide": 15, "text": "Un fichier d'exemple liste la règle space en premier dans son deck.", "start": 77.438, "end": 80.823, "pause_after": 0.55, "words": [{"w": "Un", "t": 77.438}, {"w": "fichier", "t": 77.62}, {"w": "d'exemple", "t": 77.985}, {"w": "liste", "t": 78.467}, {"w": "la", "t": 78.779}, {"w": "règle", "t": 78.896}, {"w": "space", "t": 79.196}, {"w": "en", "t": 79.547}, {"w": "premier", "t": 79.639}, {"w": "dans", "t": 79.99}, {"w": "son", "t": 80.146}, {"w": "deck", "t": 80.329}]}, {"slide": 15, "text": "Sa liste collectée commence quand même par l'enregistrement width.", "start": 82.38, "end": 85.648, "pause_after": 0.55, "words": [{"w": "Sa", "t": 82.38}, {"w": "liste", "t": 82.627}, {"w": "collectée", "t": 82.953}, {"w": "commence", "t": 83.448}, {"w": "quand", "t": 83.838}, {"w": "même", "t": 84.008}, {"w": "par", "t": 84.268}, {"w": "l'enregistrement", "t": 84.45}, {"w": "width", "t": 85.18}]}, {"slide": 15, "text": "L'ordre des types bat l'ordre du deck à chaque fois.", "start": 87.202, "end": 89.572, "pause_after": 1.4500000000000002, "words": [{"w": "L'ordre", "t": 87.202}, {"w": "des", "t": 87.645}, {"w": "types", "t": 87.788}, {"w": "bat", "t": 88.022}, {"w": "l'ordre", "t": 88.166}, {"w": "du", "t": 88.478}, {"w": "deck", "t": 88.621}, {"w": "à", "t": 88.869}, {"w": "chaque", "t": 88.934}, {"w": "fois", "t": 89.207}]}, {"slide": 16, "text": "Rien n'est fusionné ni retrié en chemin.", "start": 92.036, "end": 94.145, "pause_after": 0.55, "words": [{"w": "Rien", "t": 92.036}, {"w": "n'est", "t": 92.375}, {"w": "fusionné", "t": 92.492}, {"w": "ni", "t": 93.0}, {"w": "retrié", "t": 93.156}, {"w": "en", "t": 93.612}, {"w": "chemin", "t": 93.703}]}, {"slide": 16, "text": "Aucun enregistrement n'est supprimé et aucun n'est dupliqué.", "start": 95.706, "end": 98.662, "pause_after": 0.55, "words": [{"w": "Aucun", "t": 95.706}, {"w": "enregistrement", "t": 96.032}, {"w": "n'est", "t": 96.8}, {"w": "supprimé", "t": 96.943}, {"w": "et", "t": 97.477}, {"w": "aucun", "t": 97.568}, {"w": "n'est", "t": 97.881}, {"w": "dupliqué", "t": 98.011}]}, {"slide": 16, "text": "L'ordre de la liste fait partie de la réponse.", "start": 100.24, "end": 102.649, "pause_after": 1.4500000000000002, "words": [{"w": "L'ordre", "t": 100.24}, {"w": "de", "t": 100.683}, {"w": "la", "t": 100.787}, {"w": "liste", "t": 100.878}, {"w": "fait", "t": 101.256}, {"w": "partie", "t": 101.438}, {"w": "de", "t": 101.79}, {"w": "la", "t": 101.894}, {"w": "réponse", "t": 101.985}]}, {"slide": 17, "text": "Un ordre fixe rend le rapport prévisible.", "start": 105.122, "end": 107.336, "pause_after": 0.55, "words": [{"w": "Un", "t": 105.122}, {"w": "ordre", "t": 105.291}, {"w": "fixe", "t": 105.643}, {"w": "rend", "t": 106.008}, {"w": "le", "t": 106.138}, {"w": "rapport", "t": 106.242}, {"w": "prévisible", "t": 106.593}]}, {"slide": 17, "text": "Tout outil qui lit la liste sait exactement où se trouve chaque type.", "start": 108.888, "end": 112.078, "pause_after": 2.5, "words": [{"w": "Tout", "t": 108.888}, {"w": "outil", "t": 109.096}, {"w": "qui", "t": 109.396}, {"w": "lit", "t": 109.539}, {"w": "la", "t": 109.656}, {"w": "liste", "t": 109.747}, {"w": "sait", "t": 110.086}, {"w": "exactement", "t": 110.255}, {"w": "où", "t": 110.88}, {"w": "se", "t": 110.958}, {"w": "trouve", "t": 111.115}, {"w": "chaque", "t": 111.362}, {"w": "type", "t": 111.622}]}, {"slide": 18, "text": "Chaque étape ajoute un enregistrement par violation trouvée.", "start": 115.588, "end": 118.583, "pause_after": 0.55, "words": [{"w": "Chaque", "t": 115.588}, {"w": "étape", "t": 115.927}, {"w": "ajoute", "t": 116.252}, {"w": "un", "t": 116.591}, {"w": "enregistrement", "t": 116.669}, {"w": "par", "t": 117.424}, {"w": "violation", "t": 117.645}, {"w": "trouvée", "t": 118.114}]}, {"slide": 18, "text": "Une étape qui ne trouve rien n'ajoute simplement rien à la liste.", "start": 120.146, "end": 123.141, "pause_after": 0.55, "words": [{"w": "Une", "t": 120.146}, {"w": "étape", "t": 120.354}, {"w": "qui", "t": 120.693}, {"w": "ne", "t": 120.823}, {"w": "trouve", "t": 120.953}, {"w": "rien", "t": 121.201}, {"w": "n'ajoute", "t": 121.422}, {"w": "simplement", "t": 121.774}, {"w": "rien", "t": 122.242}, {"w": "à", "t": 122.477}, {"w": "la", "t": 122.568}, {"w": "liste", "t": 122.659}]}, {"slide": 18, "text": "Des étapes vides sont normales et sans danger.", "start": 124.704, "end": 126.892, "pause_after": 1.4500000000000002, "words": [{"w": "Des", "t": 124.704}, {"w": "étapes", "t": 124.925}, {"w": "vides", "t": 125.303}, {"w": "sont", "t": 125.537}, {"w": "normales", "t": 125.694}, {"w": "et", "t": 126.11}, {"w": "sans", "t": 126.188}, {"w": "danger", "t": 126.371}]}, {"slide": 19, "text": "Les trois enregistrements viennent de trois règles différentes.", "start": 129.346, "end": 132.25, "pause_after": 0.55, "words": [{"w": "Les", "t": 129.346}, {"w": "trois", "t": 129.554}, {"w": "enregistrements", "t": 129.789}, {"w": "viennent", "t": 130.583}, {"w": "de", "t": 130.83}, {"w": "trois", "t": 130.961}, {"w": "règles", "t": 131.195}, {"w": "différentes", "t": 131.495}]}, {"slide": 19, "text": "Faites une pause et devinez : quel champ nomme la règle qui a produit chaque enregistrement ?", "start": 133.808, "end": 138.131, "pause_after": 2.5, "words": [{"w": "Faites", "t": 133.808}, {"w": "une", "t": 134.134}, {"w": "pause", "t": 134.277}, {"w": "et", "t": 134.55}, {"w": "devinez", "t": 134.615}, {"w": "quel", "t": 135.423}, {"w": "champ", "t": 135.657}, {"w": "nomme", "t": 135.839}, {"w": "la", "t": 136.022}, {"w": "règle", "t": 136.126}, {"w": "qui", "t": 136.451}, {"w": "a", "t": 136.634}, {"w": "produit", "t": 136.712}, {"w": "chaque", "t": 137.063}, {"w": "enregistrement", "t": 137.337}]}]}, "lang": "fr", "subs": {"en": ["Three.", "One collected run reports three records on this chip.", "Here is how the run builds that list, step by step.", "The collect run has three steps.", "First it runs the width rules.", "Then it runs the space rules.", "Then it runs the enclosure rules.", "Every step reads the same chip and the same deck.", "Only the rule type changes from step to step.", "Each step hands over the records it found.", "The run appends them one after another.", "Width records first, then space, then enclosure.", "The list grows as each step finishes.", "Back to the clerks.", "The run stacks width forms first, then space forms, then enclosure forms.", "That order is fixed by rule type.", "The order of the rules inside the deck does not decide it.", "One example file lists the space rule first in its deck.", "Its collected list still starts with the width record.", "Type order beats deck order every time.", "Nothing is merged or re-sorted along the way.", "No record is dropped and none is duplicated.", "The order of the list is part of the answer.", "A fixed order makes the report predictable.", "Any tool that reads the list knows exactly where each type sits.", "Each step adds one record per violation it finds.", "A step that finds nothing simply adds nothing to the list.", "Empty steps are normal and harmless.", "The three records come from three different rules.", "Pause and guess: what field names the rule that produced each record?"], "zh": ["三。", "一次收集运行在这个芯片上报告三条记录。", "下面一步一步看这个运行如何构建那个列表。", "收集运行有三步。", "首先它运行宽度规则。", "然后它运行间距规则。", "最后它运行包含规则。", "每一步都读取同一个芯片和同一个规则 deck。", "只有规则类型从一步到下一步改变。", "每一步都交出它找到的记录。", "运行依次一个接一个地追加它们。", "先是宽度记录，然后是间距，最后是包含。", "每一步结束，列表就增长。", "回到那些文员。", "运行先堆叠宽度表单，然后是间距表单，最后是包含表单。", "那个顺序由规则类型固定。", "规则 deck 内规则的顺序并不决定它。", "一个示例文件在它的规则 deck 中把间距规则列在第一。", "它收集后的列表仍然以宽度记录开头。", "类型顺序总是胜过规则 deck 的顺序。", "沿途没有东西被合并或重新排序。", "没有记录被丢弃，也没有重复。", "列表的顺序是答案的一部分。", "固定顺序让报告可预测。", "任何读取列表的工具都确切知道每种类型位于何处。", "每一步每找到一个违规就添加一条记录。", "一个什么都没找到的步骤只是什么也不添加到列表中。", "空步骤是正常而且无害的。", "这三条记录来自三条不同的规则。", "暂停并猜一猜：哪个字段指出了产生每条记录的规则？"]}, "storageKey": "lab06-lesson-speed"});
+</script>
+</body>
+</html>

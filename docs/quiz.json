@@ -1,0 +1,101 @@
+{
+  "module": "module02-03-violation-markers",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "On examples/tiny_drc.json, how many violations does one collect run report?",
+      "choices": [
+        "1",
+        "3",
+        "4",
+        "8"
+      ],
+      "answer": 1,
+      "explain": "Exactly 3 records: W.M1 on D (thin 1 < 3), S.M1 on [A,B] (gap 1 < 2), E.VIA_M2 on V (detail null). The boolean hit on V is NOT counted (checker: collect/canonical, quiz/q1 recomputes it)."
+    },
+    {
+      "id": "q2",
+      "question": "In which order do the rule types appear in the collected list?",
+      "choices": [
+        "whatever order the deck lists them in",
+        "width, then space, then enclosure",
+        "space, then width, then enclosure",
+        "sorted alphabetically by rule_id"
+      ],
+      "answer": 1,
+      "explain": "collect_violations is an ORDERED concatenation: width violations ++ space violations ++ enclosure violations, in that fixed order — not a set union and not deck order (checker: collect/canonical, collect/p1_collect_order, quiz/q2)."
+    },
+    {
+      "id": "q3",
+      "question": "Which rule_id does the space violation on shapes A and B carry?",
+      "choices": [
+        "W.M1",
+        "S.M2",
+        "S.M1",
+        "E.VIA_M2"
+      ],
+      "answer": 2,
+      "explain": "The pair A-B is on layer M1 and the deck's M1 space rule is S.M1 (limit 2, gap 1), so the record's rule_id is S.M1 (checker: collect/canonical, quiz/q3 recomputes it from the collected list)."
+    },
+    {
+      "id": "q4",
+      "question": "The deck's boolean rule B.VIA_M1_not_M2 hits shape V. Does the collected list include that hit?",
+      "choices": [
+        "Yes, as a fourth record",
+        "Only when the violation count is even",
+        "No — boolean hits are not geometry violations",
+        "Yes, but without a rule_id"
+      ],
+      "answer": 2,
+      "explain": "Boolean hits are not geometry violations: collect_violations deliberately excludes check_boolean, so the count stays 3, not 4 (checker: func/canonical_boolean shows the 1 hit, collect/canonical shows it absent, quiz/q4)."
+    },
+    {
+      "id": "q5",
+      "question": "What does the enclosure violation on V (rule E.VIA_M2) carry in its detail field?",
+      "choices": [
+        "the margins measured against shape C",
+        "null — no M2 shape contains V",
+        "the value 1",
+        "the rule_id of W.VIA"
+      ],
+      "answer": 1,
+      "explain": "detail is the FIRST containing outer whose margins fail, or null when no outer contains the inner at all. No M2 shape contains V (C sits at y 8-12, V at y 3-5), so detail is null (checker: collect/canonical, quiz/q5)."
+    },
+    {
+      "id": "q6",
+      "question": "On examples/ex_boolean_excluded.json the boolean rule hits shape V, but how many violations does collect report?",
+      "choices": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ],
+      "answer": 2,
+      "explain": "Zero: A passes width (thin 8 >= 3), there is no M1 pair, and V sits inside A with margins 2/4/2/4 >= 1. The boolean hit exists but is excluded, so collect reports 0 records (checker: collect/ex_boolean_excluded, quiz/q6)."
+    },
+    {
+      "id": "q7",
+      "question": "On examples/ex_collect_order.json the deck lists the space rule S.M1 first. Which violation comes first in the collected list?",
+      "choices": [
+        "the space violation on [P,Q]",
+        "the enclosure violation on R",
+        "the boolean hit on R",
+        "the width violation on Q"
+      ],
+      "answer": 3,
+      "explain": "The width violation on Q: collect order is by TYPE (width ++ space ++ enclosure), not deck order, and the boolean hit is excluded (checker: collect/ex_collect_order, quiz/q7)."
+    },
+    {
+      "id": "q8",
+      "question": "Does every record in the collected list carry a non-empty rule_id?",
+      "choices": [
+        "Only the width records",
+        "Yes — every record carries the id of the deck rule that produced it",
+        "No — rule_id is optional",
+        "Only the first record"
+      ],
+      "answer": 1,
+      "explain": "Yes: the unified marker list is keyed by rule_id — W.M1, S.M1, E.VIA_M2 on tiny_drc — and the per-type schemas stay heterogeneous after collection (checker: collect/canonical rule_id check, quiz/q8)."
+    }
+  ]
+}

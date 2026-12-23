@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 06 — Violations DRC · DRC for EDA</title>
+  <meta name="description" content="Lab 06 du cours DRC for EDA : un run signoff collecte tout le deck de règles en une seule liste de marqueurs, raconté en cinq courtes leçons animées, avec un lab interactif dans le navigateur, un vérificateur Python et un quiz.">
+  <link rel="preload" href="../fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../page.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="crumb">DRC for EDA · <strong>Lab 06</strong></span>
+      <nav class="toc" aria-label="Sur cette page">
+        <a href="#lessons">Leçons</a>
+        <a href="#lab">Lab interactif</a>
+        <a href="#implement">Implémenter</a>
+        <a href="#quiz">Quiz</a>
+        <a href="#transcript">Transcription</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="Langue">
+          <a class="lang-switch" href="../index.html" hreflang="en" lang="en" data-lang="en">EN</a>
+          <a class="lang-switch on" href="index.html" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+          <a class="lang-switch" href="../zh/index.html" hreflang="zh" lang="zh" data-lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="Sombre" data-light="Clair" aria-label="Changer le thème clair / sombre" title="Thème clair / sombre (mémorié ; s'applique aussi aux leçons et au lab)">Sombre</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <p class="eyebrow">Lab 06 · Marqueurs de violation</p>
+        <h1>Violations DRC</h1>
+        <p class="lead">Un vrai run signoff exécute tout le deck de règles en une passe et rapporte chaque violation dans une seule liste. Ce lab construit cette liste : d'abord les enregistrements width, puis space, puis enclosure, chacun portant l'identifiant de règle du deck qui l'a produit — et les déclenchements booléens du deck restent dehors. Cinq courtes leçons racontent l'histoire, puis le lab dans le navigateur vous laisse faire la collecte vous-même.</p>
+      </div>
+    </div>
+
+    <section id="lessons">
+    <div class="wrap wrap-wide">
+      <div class="card lessons-head">
+        <h2>Leçons animées</h2>
+        <p>Cinq courtes leçons, dessinées en direct dans le navigateur et racontées par une voix. La suivante démarre toute seule ; faites une pause et devinez quand une question apparaît. La voix suit la langue de cette page, et le menu de sous-titres sous chaque leçon propose aussi les autres langues.</p>
+      </div>
+      <div class="card lessons-card">
+        <iframe class="lesson-player" src="lessons/index.html" title="Leçon animée" allow="autoplay" style="width:100%;border:0;min-height:700px"></iframe>
+      </div>
+      <script>
+addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height") f.style.height = e.data.h + 16 + "px"; });
+      </script>
+    </div>
+  </section>
+
+    <div class="wrap">
+    <section id="lab">
+      <h2>Lab interactif</h2>
+      <div class="card lab-grid">
+        <a href="tools/violation-markers/index.html"><img src="img/lab-starter.webp" loading="lazy" alt="Le lab violations DRC dans le navigateur : la petite puce avec ses cinq formes, le tableau des marqueurs avec sa colonne d&#x27;identifiant de règle et le badge de comptage"></a>
+        <div>
+          <p>Lancez-le et jouez avec, directement dans le navigateur :</p>
+          <ul>
+            <li>Appuyez sur Collect sur la petite puce : le tableau des marqueurs se remplit ligne par ligne et le badge de comptage affiche 3.</li>
+<li>Lisez la colonne d&#x27;identifiant de règle de haut en bas : W.M1, S.M1, E.VIA_M2 — width d&#x27;abord, puis space, puis enclosure.</li>
+<li>Sélectionnez une forme, déplacez-la avec les flèches ou redimensionnez-la, et appuyez de nouveau sur Collect : une modification annule le run précédent.</li>
+<li>Chargez les fichiers d&#x27;exemple et regardez le comptage changer — le layout avec booléen exclu collecte 0 enregistrement.</li>
+          </ul>
+          <p>Neuf défis, d'Intro à Stretch, vérifient ce que vous avez construit, pas le bouton que vous avez appuyé. Rien ne passe au chargement, depuis un preset ou depuis la révélation d'étude, et une modification après un run annule ce run.</p>
+          <div class="btns"><a class="btn primary" href="tools/violation-markers/index.html">Ouvrir le lab</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement">
+      <h2>Implémenter (piste A)</h2>
+      <p>Écrivez vous-même <code>collect_violations</code>, à partir des règles écrites, et vérifiez-le contre les goldens. Les commandes ci-dessous s'exécutent dans le <a href="https://github.com/yongfu-li/eda-learning">dépôt du cours</a>, depuis <code>courses/learn_drc/module02-03-violation-markers/</code>.</p>
+      <div class="files">
+        <a href="../examples/tiny_drc.json" download><code>tiny_drc.json</code><small>Les cinq formes, trois couches et le deck de huit règles (canonique)</small></a>
+<a href="../examples/violation_markers_check.py" download><code>violation_markers_check.py</code><small>Auto-vérification golden ; --impl vérifie votre code, --vs-node compare avec JavaScript, --json émet les données de leçon</small></a>
+<a href="../examples/ex_boolean_excluded.json" download><code>ex_boolean_excluded.json</code><small>Déclenchement booléen présent, zéro violation de géométrie : collect rapporte 0</small></a>
+<a href="../examples/ex_collect_order.json" download><code>ex_collect_order.json</code><small>Le deck liste la règle space en premier : la liste commence quand même par width</small></a>
+<a href="../examples/ex_equal_limit.json" download><code>ex_equal_limit.json</code><small>Les trois types exactement à la limit : 0 violation (l&#x27;égalité passe)</small></a>
+<a href="../examples/ex_enclosure_detail.json" download><code>ex_enclosure_detail.json</code><small>Any-pass-wins, detail du premier outer en échec, detail null</small></a>
+<a href="../examples/ex_touching.json" download><code>ex_touching.json</code><small>Le x-touching viole (gap 0) ; le y-touching ne forme aucune paire</small></a>
+      </div>
+      <div class="card md">
+        <h1>Exemples — Lab 06 : violations DRC (violation markers)</h1>
+<p><strong>Objectif.</strong> Un run signoff DRC exécute le <strong>deck de règles entier</strong> et rapporte chaque violation dans une
+<strong>liste de marqueurs unique</strong>, chaque enregistrement portant le <code>rule_id</code> de la règle du deck qui l'a produit.
+Le Lab 05 a exécuté un type de règle à la fois ; ce lab les collecte. La sémantique par type est la vôtre
+des Labs 03–05 — width <code>thin = min(w,h) &lt; limit</code> (Lab 03), space <code>gap &lt; limit</code> sur les bords en face
+(Lab 04), marges d'enclosure <code>&gt;= limit</code> à l'intérieur d'un outer contenant (Lab 05) — rappelées ici en
+une ligne chacune, jamais ré-enseignées. Ce qui est nouveau, c'est l'<strong>orchestration</strong> : l'ordre de collecte fixe,
+la liste unifiée indexée par <code>rule_id</code>, le golden de comptage et le piège de l'exclusion des booléens.</p>
+<p>Sur l'instance canonique (<code>examples/tiny_drc.json</code>, chargée depuis le Lab 02), la liste collectée est
+exactement de <strong>3 enregistrements</strong>, dans l'ordre : <strong>W.M1</strong> sur D (thin 1 &lt; 3), <strong>S.M1</strong> sur [A,B] (gap 1 &lt; 2),
+<strong>E.VIA_M2</strong> sur V (detail null — aucune forme M2 ne contient V). La règle booléenne du deck touche aussi V,
+mais les déclenchements booléens ne sont <strong>pas</strong> des violations de géométrie et ne sont jamais collectés — le compte reste 3,
+pas 4.</p>
+<p>Tout ce qui suit est produit par le vérificateur ; lancez-le vous-même :</p>
+<pre><code class="language-bash">python3 examples/violation_markers_check.py --show        # every table, with full detail
+python3 examples/violation_markers_check.py --vs-node     # + 0-DELTA parity vs the JS core
+</code></pre>
+<h2>API (ce qu'il faut implémenter)</h2>
+<pre><code class="language-python">def collect_violations(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}:
+    &quot;&quot;&quot;The whole deck -&gt; ONE list: width ++ space ++ enclosure, in that order.&quot;&quot;&quot;
+
+# optional (Labs 03-05 functions; checked when present, SKIP otherwise):
+def check_width(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_spacing(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_enclosure(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_boolean(data) -&gt; {&quot;hits&quot;: [...], &quot;count&quot;: int}
+</code></pre>
+<p><code>data</code> est le dict d'instance <code>{"chip", "layers", "shapes", "deck"}</code> : les formes sont
+<code>{"id", "layer", "x0", "y0", "x1", "y1"}</code> avec des coordonnées <strong>entières</strong> (le vérificateur rejette
+l'entrée non entière — la politique float qui garde les jumeaux Python et JS à valeur égale), et les règles du deck
+portent <code>"id"</code>, <code>"type"</code> et leurs clés spécifiques au type. Vérifiez votre fichier avec
+<code>python3 examples/violation_markers_check.py --impl my_impl.py</code> ; les fonctions manquantes rapportent <code>SKIP</code>.</p>
+<h2>Les règles exactes</h2>
+<ol>
+<li><strong>Concaténation ordonnée, pas une union d'ensembles.</strong> <code>collect_violations(data)</code> = violations width
+   <code>++</code> violations space <code>++</code> violations enclosure, <strong>dans cet ordre fixe</strong> (width d'abord, puis
+   space, puis enclosure — les deux jumeaux). Aucun dedup, aucun re-tri : l'ordre de la liste fait partie du
+   golden. L'ordre du deck ne <strong>décide pas</strong> de l'ordre de la liste (voir <code>ex_collect_order.json</code>).</li>
+<li><strong>Chaque enregistrement porte <code>rule_id</code></strong> — l'id de la règle du deck qui l'a produit (<code>W.M1</code>,
+   <code>S.M1</code>, <code>E.VIA_M2</code>, …). La liste collectée est <strong>hétérogène, indexée par <code>rule_id</code></strong> :
+   les enregistrements width/space ont <code>{rule_id, type, layer, shapes, value, limit}</code> ; les enregistrements enclosure
+   ont <code>{rule_id, type, shapes, inner, outer_layer, inner_layer, limit, detail}</code> à la place —
+   pas de clés <code>value</code>/<code>layer</code>. La différence de schéma <strong>survit</strong> à la collecte.</li>
+<li><strong>Sous-ordre width</strong> (Lab 03, une ligne) : par règle width dans l'<strong>ordre du deck</strong>, par forme sur la
+   couche de la règle dans l'<strong>ordre d'entrée</strong> ; violation quand <code>thin = min(w, h) &lt; limit</code> (strict —
+   l'égalité passe).</li>
+<li><strong>Sous-ordre space</strong> (Lab 04, une ligne) : par règle space dans l'ordre du deck, paires de même couche dans
+   <strong>l'ordre d'entrée</strong> (<code>i&lt;j</code>) ; les projections y doivent se chevaucher <strong>strictement</strong> (le y-touching n'est pas
+   une paire) ; violation quand <code>gap &lt; limit</code> (strict — l'égalité passe ; x-touching ou x-overlapping
+   donne gap 0, qui <strong>violerait</strong> quand limit &gt; 0) ; formes marqueurs ordonnées <strong>[left, right] par x0</strong>
+   (x0 égaux : la première forme d'entrée est "left").</li>
+<li><strong>Sous-ordre enclosure</strong> (Lab 05, une ligne) : par règle enclosure dans l'ordre du deck, par forme inner
+   dans l'ordre d'entrée ; l'inner <strong>passe</strong> quand UN outer contenant a ses quatre marges
+   <code>&gt;= limit</code> (l'égalité passe) ; sinon <strong>un</strong> violation par inner avec <code>detail</code> = le
+   <strong>premier</strong> outer contenant (ordre d'entrée) dont les marges échouent — <strong>null</strong> quand aucun outer
+   ne contient l'inner du tout.</li>
+<li><strong>Exclusion des booléens (le piège de ce lab).</strong> Les déclenchements booléens (les règles <code>and_not</code> du deck —
+   le Lab 08 possède ce type de règle) ne sont <strong>pas</strong> des violations de géométrie et ne sont <strong>jamais</strong> collectés.
+   Sur tiny_drc la règle booléenne touche V, pourtant <code>violation_count</code> reste <strong>3</strong>, pas 4.</li>
+<li><strong>Golden de comptage.</strong> Sur tiny_drc la liste est exactement les 3 enregistrements ci-dessus, chacun avec un
+   <code>rule_id</code> non vide qui existe dans le deck.</li>
+<li><strong>Coordonnées entières.</strong> L'entrée non entière est rejetée d'emblée (règle 8 du vérificateur).</li>
+</ol>
+<h2>Pseudocode</h2>
+<pre><code class="language-text">collect_violations(data):
+    width_v   = check_width(data)      # Lab 03 semantics, deck order x input order
+    space_v   = check_spacing(data)    # Lab 04 semantics, pairs in input order (i&lt;j)
+    encl_v    = check_enclosure(data)  # Lab 05 semantics, one record per failing inner
+    return width_v ++ space_v ++ encl_v      # ORDERED concatenation — not a union,
+                                             # not deck order; boolean hits excluded
+</code></pre>
+<h2>Tables golden (collées depuis <code>python3 examples/violation_markers_check.py --show</code>)</h2>
+<p>Puce canonique (<code>tiny_drc.json</code>) : A M1 (2,2)-(10,6) · B M1 (11,2)-(15,5) · D M1 (18,2)-(19,8) ·
+C M2 (4,8)-(14,12) · V VIA (5,3)-(7,5) ; deck : W.M1/W.M2/W.VIA (width 3/3/2), S.M1/S.M2
+(space 2/2), E.VIA_M1/E.VIA_M2 (enclosure 1/1), B.VIA_M1_not_M2 (boolean and_not).</p>
+<p>La liste collectée sur tiny_drc (checker <code>collect/canonical</code>) :</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>rule_id</th>
+<th>type</th>
+<th>shapes</th>
+<th>value / detail</th>
+<th>limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>W.M1</code></td>
+<td>width</td>
+<td>[D]</td>
+<td>value 1 (thin = min(1,6))</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>S.M1</code></td>
+<td>space</td>
+<td>[A, B] (left d'abord par x0)</td>
+<td>value 1 (gap)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>E.VIA_M2</code></td>
+<td>enclosure</td>
+<td>[V]</td>
+<td>detail <strong>null</strong> (aucune forme M2 ne contient V)</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><code>E.VIA_M1</code> passe : V est inside M1 A avec des marges gauche 3 / droite 3 / bas 1 / haut 1, toutes
+<code>&gt;= 1</code> (checker <code>func/canonical_enclosure</code>). La règle booléenne touche V (1 déclenchement, checker
+<code>func/canonical_boolean</code>) mais n'apparaît <strong>nulle part</strong> dans la liste ci-dessus.</p>
+<p>Trace par mesure (de <code>--json</code> → <code>measurements</code>, chaque mesure revérifiée par le lesson engine) :</p>
+<table>
+<thead>
+<tr>
+<th>Mesure</th>
+<th>Value</th>
+<th>Limit</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>width A</td>
+<td>4</td>
+<td>3</td>
+<td>réussi</td>
+</tr>
+<tr>
+<td>width B</td>
+<td>3</td>
+<td>3</td>
+<td>réussi (égalité)</td>
+</tr>
+<tr>
+<td>width D</td>
+<td>1</td>
+<td>3</td>
+<td><strong>violation</strong></td>
+</tr>
+<tr>
+<td>width C (M2)</td>
+<td>4</td>
+<td>3</td>
+<td>réussi</td>
+</tr>
+<tr>
+<td>width V (VIA)</td>
+<td>2</td>
+<td>2</td>
+<td>réussi (égalité)</td>
+</tr>
+<tr>
+<td>space A–B</td>
+<td>1</td>
+<td>2</td>
+<td><strong>violation</strong></td>
+</tr>
+<tr>
+<td>space A–D</td>
+<td>8</td>
+<td>2</td>
+<td>réussi</td>
+</tr>
+<tr>
+<td>space B–D</td>
+<td>3</td>
+<td>2</td>
+<td>réussi</td>
+</tr>
+</tbody>
+</table>
+<p>Tous les tableaux golden (16 tables collect + 6 tables func par type + 8 recomputations quiz —
+<strong>50 PASS, 0 FAIL</strong> ; avec <code>--vs-node</code> : <strong>73 PASS, 0 FAIL, 0 DELTA</strong> sur 16 sondes collect +
+4 sondes par type + 3 gardes de copie en dur) :</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Attendu</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collect/canonical</code></td>
+<td>les 3 enregistrements ci-dessus, dans cet ordre</td>
+<td>le golden de comptage ; déclenchement booléen exclu</td>
+</tr>
+<tr>
+<td><code>collect/canonical_reversed</code></td>
+<td>les mêmes 3 enregistrements</td>
+<td>une entrée inversée ne change rien ici (règles par forme ; l'unique paire est encore [A,B] par x0)</td>
+</tr>
+<tr>
+<td><code>collect/p1_collect_order</code></td>
+<td>[W.M1 sur Q, S.M1 sur [P,Q], E.VIA_M2 sur R]</td>
+<td>le deck liste la règle <strong>space</strong> en premier — l'ordre de collecte est par <strong>type</strong>, et le déclenchement booléen sur R est exclu</td>
+</tr>
+<tr>
+<td><code>collect/p2_boolean_excluded</code></td>
+<td><code>[]</code> (compte 0)</td>
+<td>déclenchement booléen présent, zéro violation de géométrie — collect rapporte 0, pas 1</td>
+</tr>
+<tr>
+<td><code>collect/p3_equal_limit</code></td>
+<td><code>[]</code></td>
+<td>thin 3 == 3, gap 2 == 2, marges 1 == 1 : l'égalité passe sur les trois types</td>
+</tr>
+<tr>
+<td><code>collect/p4_touching</code></td>
+<td>1 enregistrement : S.M1 sur [T1,T2], value <strong>0</strong></td>
+<td>le x-touching donne gap 0 &lt; 2 et <strong>violerait</strong> ; le y-touching ne forme aucune paire</td>
+</tr>
+<tr>
+<td><code>collect/p5_enclosure_detail</code></td>
+<td>2 enregistrements : V2 (detail = Oa, marges 1/4/1/4), V3 (detail null)</td>
+<td>V1 passe via le second outer (any-pass-wins) ; le detail de V2 est le <strong>premier</strong> outer en échec ; V3 n'a aucun outer contenant</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order</code></td>
+<td>[S.M1 [A,B] v1, S.M1 [B,C] v1]</td>
+<td>les paires se forment dans l'ordre d'entrée (i&lt;j)</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order_reversed</code></td>
+<td>[S.M1 [B,C] v1, S.M1 [A,B] v1]</td>
+<td>une entrée inversée inverse l'ordre des paires — l'ordre fait partie du golden</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie</code></td>
+<td>[S.M1 [T1,T2] v0]</td>
+<td>x0 égaux → la <strong>première forme d'entrée</strong> est "left" (&lt;=)</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie_reversed</code></td>
+<td>[S.M1 [T2,T1] v0]</td>
+<td>une entrée inversée inverse le tie — fige la règle &lt;=</td>
+</tr>
+<tr>
+<td><code>collect/ex_*</code> (5 fichiers)</td>
+<td>voir le tableau ci-dessous</td>
+<td>chaque fichier inverse exactement une idée</td>
+</tr>
+</tbody>
+</table>
+<p>Fichiers d'exemple supplémentaires (chacun inverse exactement une idée ; tous dans <code>examples/</code>) :</p>
+<table>
+<thead>
+<tr>
+<th>Fichier</th>
+<th>Idée</th>
+<th>Résultat du checker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ex_boolean_excluded.json</code></td>
+<td>déclenchement booléen présent, zéro violation de géométrie</td>
+<td>compte <strong>0</strong>, pas 1 (A passe width thin 8 ≥ 3 ; aucune paire M1 ; V inside A marges 2/4/2/4 ≥ 1 ; le booléen touche V)</td>
+</tr>
+<tr>
+<td><code>ex_collect_order.json</code></td>
+<td>le deck liste S.M1 <strong>en premier</strong></td>
+<td>la liste est encore [width Q, space [P,Q], enclosure R] — l'ordre des types bat l'ordre du deck ; déclenchement booléen sur R exclu</td>
+</tr>
+<tr>
+<td><code>ex_equal_limit.json</code></td>
+<td>les trois types exactement à la limit (variante M2/VIA)</td>
+<td>compte <strong>0</strong> (thin 3 == 3, gap 2 == 2, marges 1 == 1)</td>
+</tr>
+<tr>
+<td><code>ex_enclosure_detail.json</code></td>
+<td>any-pass-wins + detail du premier en échec + null</td>
+<td>2 enregistrements : V2 (detail Oa, marges 0/5/0/5), V3 (detail null) ; V1 passe via Ob</td>
+</tr>
+<tr>
+<td><code>ex_touching.json</code></td>
+<td>x-touching vs y-touching</td>
+<td>1 enregistrement : S.M1 sur [T1,T2] value <strong>0</strong> ; T1–T3 y-touching ne forme aucune paire</td>
+</tr>
+</tbody>
+</table>
+<h2>Les données de la scène pattern (<code>--json</code>)</h2>
+<p><code>python3 examples/violation_markers_check.py --json</code> émet <strong>exactement</strong> la forme des données de la
+pattern-scene de lesson-animator (storyboard.md "Pattern scene") : <code>chip</code>, <code>layers</code>, <code>colors</code>,
+<code>shapes</code>, <code>rules</code>, <code>markers</code>, <code>measurements</code>. Les maps <code>rules</code> sont <strong>dérivées du deck</strong> :
+<code>min_width {M1:3, M2:3, VIA:2}</code>, <code>min_space {M1:2, M2:2}</code>, <code>min_enclosure {VIA_in_M1:1,
+VIA_in_M2:1}</code> (identiques à <code>pattern-matching-core.js</code> RULES ; les règles booléennes n'ont pas de
+représentation scène). <code>markers</code> liste les enregistrements <strong>width + space</strong> collectés dans l'ordre de collecte,
+mappés au schéma scène <code>{type, layer, shapes, value, limit}</code> — <strong>pas de <code>rule_id</code></strong> (le schéma marqueur scène n'en a pas)
+et <strong>pas de marqueur enclosure</strong> (la scène n'a pas d'overlay enclosure ; le moteur rejette tout marqueur de fichier non
+width/space-impliqué par les formes+rules, dans les deux sens).
+Vérifié de bout en bout : une leçon proof construite avec <code>--data &lt;ce --json&gt;</code> passe
+<code>check_lesson.py</code> avec <strong>0 erreur, 0 avertissement</strong> — « 12 marqueur(s)/mesure(s) recomputés par
+le moteur, tous égaux », claims 3/3. Conséquence pour les storyboards : le nombre de marqueurs vérifiable par le
+moteur sur tiny_drc est <strong>2</strong> (<code>{"markers": 2}</code> passe ; <code>{"markers": 3}</code> échoue — mesuré) ; la
+troisième violation collectée (E.VIA_M2 sur V) et chaque <code>rule_id</code> voyagent dans le <strong>texte d'overlay et le
+tableau de marqueurs du lab UI</strong>, jamais dans les objets marqueur de scène.</p>
+<h2>Essayez ceux-ci</h2>
+<pre><code class="language-bash"># full self-check with every table in detail
+python3 examples/violation_markers_check.py --show
+
+# check your own implementation (SKIP = function not written yet)
+python3 examples/violation_markers_check.py --impl my_impl.py
+
+# 0-DELTA parity with the browser lab's JavaScript core (node required)
+python3 examples/violation_markers_check.py --vs-node
+
+# the lesson-animator pattern-scene data file (Stage 5b --data input)
+python3 examples/violation_markers_check.py --json &gt; /tmp/drc-data.json
+python3 examples/violation_markers_check.py --json --data examples/ex_collect_order.json
+
+# proof the tables bite: each wrong/ file must FAIL (exit code 1)
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_includes_boolean.py
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_constant_answer.py
+</code></pre>
+<p>La galerie <code>examples/wrong/</code> — chaque fichier casse exactement une règle et le checker la détecte
+(FAIL comptés en lançant <code>--impl</code> sur chaque fichier ; chaque fichier sort avec le code 1) :</p>
+<table>
+<thead>
+<tr>
+<th>Fichier wrong</th>
+<th>Défaut</th>
+<th>Détecté par (mesuré)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_includes_boolean.py</code></td>
+<td>déclenchements booléens ajoutés à la liste collectée</td>
+<td>10 FAIL : <code>collect/canonical</code>, <code>canonical_reversed</code>, <code>p1</code>, <code>p2</code>, <code>ex_boolean_excluded</code>, <code>ex_collect_order</code> + quiz q1, q2, q4, q6 (compte canonique 4 au lieu de 3)</td>
+</tr>
+<tr>
+<td><code>wrong_deck_order.py</code></td>
+<td>itération dans l'ordre du deck au lieu de la concatenation par type</td>
+<td>3 FAIL : <code>collect/p1_collect_order</code>, <code>collect/ex_collect_order</code>, quiz q7 — <strong>passe <code>collect/canonical</code> parce que le deck canonique liste les règles width en premier ; c'est le piège</strong></td>
+</tr>
+<tr>
+<td><code>wrong_constant_answer.py</code></td>
+<td>golden canonique mémorisé, entrées ignorées</td>
+<td>15 FAIL : toutes les 14 tables collect non canoniques + quiz q6 — <strong>passe <code>collect/canonical</code> par construction ; c'est le piège</strong></td>
+</tr>
+<tr>
+<td><code>wrong_missing_rule_id.py</code></td>
+<td>les enregistrements n'ont pas de <code>rule_id</code></td>
+<td>20 FAIL : les 12 tables collect avec enregistrements + les 6 tables func + quiz q3, q8</td>
+</tr>
+<tr>
+<td><code>wrong_mutates_input.py</code></td>
+<td>trie les shapes de l'appelant et réécrit le deck en place</td>
+<td>8 FAIL : le contrôle d'intégrité d'entrée sur chaque table dont l'entrée est réellement modifiée — un contrôle qui change l'état n'est pas un contrôle</td>
+</tr>
+<tr>
+<td><code>wrong_equal_fails.py</code></td>
+<td><code>&lt;=</code> pour width/space, <code>&gt;</code> pour les marges enclosure (l'égalité échoue)</td>
+<td>9 FAIL : <code>collect/canonical</code>, <code>canonical_reversed</code>, <code>p3_equal_limit</code>, <code>ex_equal_limit</code>, <code>func/canonical_width</code>, <code>func/canonical_enclosure</code> + quiz q1, q2, q5</td>
+</tr>
+</tbody>
+</table>
+<h2>Prompts de départ (demandez <em>pourquoi</em>)</h2>
+<ul>
+<li>Expliquez en une phrase pourquoi la liste collectée sur tiny_drc a 3 enregistrements alors que le deck
+  a 8 règles et que la règle booléenne touche aussi V.</li>
+<li>Pourquoi l'ordre de collecte width → space → enclosure et pas l'ordre du deck ? Que casserait-il
+  sur <code>ex_collect_order.json</code> si vous itériez le deck tel quel ?</li>
+<li>Pourquoi <code>ex_boolean_excluded.json</code> rapporte 0 violation alors que sa règle booléenne se déclenche ?</li>
+<li>Sur <code>ex_enclosure_detail.json</code>, pourquoi V1 ne produit aucun enregistrement alors que l'outer Oa l'échoue —
+  et pourquoi le <code>detail</code> de V2 nomme Oa et pas Ob ?</li>
+<li>Pourquoi le x-touching (gap 0) viole-t-il tandis que le y-touching ne forme aucune paire du tout ?</li>
+<li>Que changerait sur tiny_drc si width utilisait <code>&lt;=</code> au lieu de <code>&lt;</code> ? Quelles formes basculeraient ?</li>
+</ul>
+<h2>Lab suivant</h2>
+<p>La liste collectée mélange des règles mono-couche (<code>W.M1</code>, <code>S.M1</code>) et des règles inter-couches
+(<code>E.VIA_M2</code>). Quelles règles du deck franchissent réellement les couches ? <strong>Le Lab 07 classe le
+deck.</strong></p>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>Quiz</h2>
+      <p>8 questions rapides sur ce lab. Choisissez une réponse pour chacune, puis vérifiez.</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="Vérifier mes réponses" data-reset="Réinitialiser" data-pass="réussi"
+           data-fail="réessayez" data-true="Vrai" data-false="Faux"></div>
+      <script type="application/json" id="quiz-data">{"module": "module02-03-violation-markers", "questions": [{"id": "q1", "question": "Sur examples/tiny_drc.json, combien de violations un run collect rapporte-t-il ?", "choices": ["1", "3", "4", "8"], "answer": 1, "explain": "Exactement 3 enregistrements : W.M1 sur D (thin 1 < 3), S.M1 sur [A,B] (gap 1 < 2), E.VIA_M2 sur V (detail null). Le déclenchement booléen sur V n'est PAS compté (checker : collect/canonical, quiz/q1 le recompute)."}, {"id": "q2", "question": "Dans quel ordre les types de règles apparaissent-ils dans la liste collectée ?", "choices": ["l'ordre dans lequel le deck les liste", "width, puis space, puis enclosure", "space, puis width, puis enclosure", "triés par ordre alphabétique de rule_id"], "answer": 1, "explain": "collect_violations est une concatenation ORDONNÉE : violations width ++ violations space ++ violations enclosure, dans cet ordre fixe — pas une union d'ensembles et pas l'ordre du deck (checker : collect/canonical, collect/p1_collect_order, quiz/q2)."}, {"id": "q3", "question": "Quel rule_id porte la violation space sur les formes A et B ?", "choices": ["W.M1", "S.M2", "S.M1", "E.VIA_M2"], "answer": 2, "explain": "La paire A-B est sur la couche M1 et la règle space M1 du deck est S.M1 (limit 2, gap 1), donc le rule_id de l'enregistrement est S.M1 (checker : collect/canonical, quiz/q3 le recompute depuis la liste collectée)."}, {"id": "q4", "question": "La règle booléenne du deck B.VIA_M1_not_M2 touche la forme V. La liste collectée inclut-elle ce déclenchement ?", "choices": ["Oui, comme quatrième enregistrement", "Seulement quand le compte de violations est pair", "Non — les déclenchements booléens ne sont pas des violations de géométrie", "Oui, mais sans rule_id"], "answer": 2, "explain": "Les déclenchements booléens ne sont pas des violations de géométrie : collect_violations exclut délibérément check_boolean, donc le compte reste 3, pas 4 (checker : func/canonical_boolean montre le 1 déclenchement, collect/canonical le montre absent, quiz/q4)."}, {"id": "q5", "question": "Que porte le champ detail de la violation enclosure sur V (règle E.VIA_M2) ?", "choices": ["les marges mesurées par rapport à la forme C", "null — aucune forme M2 ne contient V", "la value 1", "le rule_id de W.VIA"], "answer": 1, "explain": "detail est le PREMIER outer contenant dont les marges échouent, ou null quand aucun outer ne contient l'inner du tout. Aucune forme M2 ne contient V (C est à y 8-12, V à y 3-5), donc detail est null (checker : collect/canonical, quiz/q5)."}, {"id": "q6", "question": "Sur examples/ex_boolean_excluded.json la règle booléenne touche la forme V, mais combien de violations collect rapporte-t-il ?", "choices": ["1", "2", "0", "3"], "answer": 2, "explain": "Zéro : A passe width (thin 8 >= 3), il n'y a pas de paire M1, et V est inside A avec des marges 2/4/2/4 >= 1. Le déclenchement booléen existe mais est exclu, donc collect rapporte 0 enregistrement (checker : collect/ex_boolean_excluded, quiz/q6)."}, {"id": "q7", "question": "Sur examples/ex_collect_order.json le deck liste la règle space S.M1 en premier. Quelle violation vient en premier dans la liste collectée ?", "choices": ["la violation space sur [P,Q]", "la violation enclosure sur R", "le déclenchement booléen sur R", "la violation width sur Q"], "answer": 3, "explain": "La violation width sur Q : l'ordre de collecte est par TYPE (width ++ space ++ enclosure), pas l'ordre du deck, et le déclenchement booléen est exclu (checker : collect/ex_collect_order, quiz/q7)."}, {"id": "q8", "question": "Chaque enregistrement de la liste collectée porte-t-il un rule_id non vide ?", "choices": ["Seulement les enregistrements width", "Oui — chaque enregistrement porte l'id de la règle du deck qui l'a produit", "Non — rule_id est optionnel", "Seulement le premier enregistrement"], "answer": 1, "explain": "Oui : la liste de marqueurs unifiée est indexée par rule_id — W.M1, S.M1, E.VIA_M2 sur tiny_drc — et les schémas par type restent hétérogènes après la collecte (checker : collect/canonical rule_id check, quiz/q8)."}]}</script>
+    </section>
+
+    <section id="transcript">
+      <details class="card transcript">
+        <summary>Transcription complète de la narration</summary>
+        <h3>Une exécution, une liste</h3><p>Le lab cinq a exécuté un type de règle à la fois. Une vraie exécution signoff exécute tout le deck en une passe. Elle rapporte chaque violation dans une seule liste. Ce lab construit cette liste.</p>
+<h3>La puce que nous utilisons</h3><p>Notre puce est le petit layout du lab deux, avec ses cinq formes et son deck de huit règles. Ce lab tient compte de tout cela tel quel. Nous ajoutons seulement l&#x27;exécution de collecte par-dessus.</p>
+<h3>Trois labs, trois trouvailles</h3><p>Le lab trois a exécuté les règles de width et a trouvé une violation. Le lab quatre a exécuté les règles de space et en a trouvé une. L&#x27;exécution enclosure a aussi trouvé une. Personne ne les avait encore vues côte à côte.</p>
+<h3>Trois formulaires, un rapport</h3><p>Imaginez trois employés à trois bureaux. Chaque employé dépose un formulaire. Le signoff veut un rapport empilé, pas trois formulaires éparpillés sur trois bureaux.</p>
+<h3>Aucune nouvelle vérification</h3><p>Ce lab n&#x27;enseigne aucune nouvelle vérification. Il exécute les vérifications que vous connaissez déjà, côte à côte, en une passe.</p>
+<h3>Pas de fusion à la main</h3><p>Fusionner trois rapports à la main invite à l&#x27;erreur. Une exécution fait la fusion pour vous. C&#x27;est ce que le mot collect signifie dans ce lab.</p>
+<h3>La liste de marqueurs</h3><p>Chaque violation devient un enregistrement dans ce rapport. Les enregistrements formeront ensemble la liste de marqueurs. C&#x27;est cette liste que le signoff lit à la fin.</p>
+<h3>Combien d&#x27;enregistrements ?</h3><p>Chaque exécution individuelle a trouvé une violation sur cette puce. Faites une pause et devinez : combien d&#x27;enregistrements une exécution collectée rapporte-t-elle ici ?</p>
+<h3>Trois</h3><p>Trois. Une exécution collectée rapporte trois enregistrements sur cette puce. Voici comment l&#x27;exécution construit cette liste, étape par étape.</p>
+<h3>Le pipeline de collecte</h3><p>L&#x27;exécution de collecte a trois étapes. D&#x27;abord elle exécute les règles de width. Puis elle exécute les règles de space. Ensuite elle exécute les règles d&#x27;enclosure.</p>
+<h3>Même entrée, trois étapes</h3><p>Chaque étape lit la même puce et le même deck. Seul le type de règle change d&#x27;une étape à l&#x27;autre.</p>
+<h3>Ajout, les uns après les autres</h3><p>Chaque étape transmet les enregistrements qu&#x27;elle a trouvés. L&#x27;exécution les ajoute les uns après les autres. D&#x27;abord les enregistrements width, puis space, puis enclosure. La liste grandit à chaque étape terminée.</p>
+<h3>Retour aux employés</h3><p>Retournons aux employés. L&#x27;exécution empile d&#x27;abord les formulaires width, puis les formulaires space, puis les formulaires enclosure.</p>
+<h3>Fixé par type de règle</h3><p>Cet ordre est fixé par le type de règle. L&#x27;ordre des règles dans le deck ne le décide pas.</p>
+<h3>Le piège de l&#x27;ordre du deck</h3><p>Un fichier d&#x27;exemple liste la règle space en premier dans son deck. Sa liste collectée commence quand même par l&#x27;enregistrement width. L&#x27;ordre des types bat l&#x27;ordre du deck à chaque fois.</p>
+<h3>Rien n&#x27;est fusionné, rien n&#x27;est trié</h3><p>Rien n&#x27;est fusionné ni retrié en chemin. Aucun enregistrement n&#x27;est supprimé et aucun n&#x27;est dupliqué. L&#x27;ordre de la liste fait partie de la réponse.</p>
+<h3>Un rapport prévisible</h3><p>Un ordre fixe rend le rapport prévisible. Tout outil qui lit la liste sait exactement où se trouve chaque type.</p>
+<h3>Un enregistrement par violation</h3><p>Chaque étape ajoute un enregistrement par violation trouvée. Une étape qui ne trouve rien n&#x27;ajoute simplement rien à la liste. Des étapes vides sont normales et sans danger.</p>
+<h3>Quelle règle s&#x27;est déclenchée ?</h3><p>Les trois enregistrements viennent de trois règles différentes. Faites une pause et devinez : quel champ nomme la règle qui a produit chaque enregistrement ?</p>
+<h3>L&#x27;identifiant de règle</h3><p>L&#x27;identifiant de règle. Chaque enregistrement porte l&#x27;identifiant de la règle du deck qui l&#x27;a produit. Ce petit champ relie toute la liste.</p>
+<h3>Copié depuis le deck</h3><p>L&#x27;identifiant est copié directement depuis la règle du deck. L&#x27;enregistrement width sur la forme D porte W.M1, l&#x27;identifiant de sa règle.</p>
+<h3>Une étiquette de bagage</h3><p>Imaginez une étiquette de bagage sur un sac. L&#x27;étiquette nomme le vol. L&#x27;identifiant de règle nomme la règle derrière l&#x27;enregistrement. Vous lisez l&#x27;étiquette pour savoir où va le sac.</p>
+<h3>Exactement un par enregistrement</h3><p>Chaque enregistrement porte exactement un identifiant. Un enregistrement arrivé sans identifiant serait incomplet. Un enregistrement, une règle, un identifiant.</p>
+<h3>Les identifiants correspondent au deck</h3><p>Chaque identifiant correspond à une règle qui existe dans le deck. Aucun identifiant inventé n&#x27;apparaît jamais dans la liste.</p>
+<h3>Indexé par identifiant de règle</h3><p>La liste est indexée par identifiant de règle. Vous pouvez remonter de n&#x27;importe quel enregistrement à la règle du deck qui s&#x27;est déclenchée.</p>
+<h3>Le tableau des marqueurs</h3><p>Dans le lab du navigateur, le tableau des marqueurs affiche une colonne d&#x27;identifiant de règle. Chaque ligne de ce tableau est un enregistrement. Le badge de comptage à côté affiche la longueur de la liste.</p>
+<h3>Même type, identifiants différents</h3><p>Deux enregistrements peuvent partager un type et porter quand même des identifiants différents. C&#x27;est l&#x27;identifiant, pas le type, qui nomme la règle exacte.</p>
+<h3>Les mêmes champs ?</h3><p>Les enregistrements width portent une value et une couche. Faites une pause et devinez : l&#x27;enregistrement enclosure porte-t-il les mêmes champs ?</p>
+<h3>Non, des champs différents</h3><p>Non. L&#x27;enregistrement enclosure porte un ensemble de champs différent. La liste collectée mélange différents types d&#x27;enregistrements, et c&#x27;est autorisé.</p>
+<h3>Enregistrements width et space</h3><p>Les enregistrements width et space portent une value, une limit et une couche. Ces champs sont sur chacun de leurs enregistrements. La value dit ce qui a été mesuré.</p>
+<h3>L&#x27;enregistrement enclosure</h3><p>L&#x27;enregistrement enclosure porte au lieu de cela une forme inner, deux noms de couche et un champ detail. Il n&#x27;a aucun champ value du tout.</p>
+<h3>La différence survit</h3><p>Cette différence survit à la collecte. La collecte ne réécrit pas les enregistrements dans un même moule.</p>
+<h3>Des champs différents, une clé</h3><p>Des champs différents, une clé commune. L&#x27;identifiant de règle est le champ que porte chaque enregistrement de la liste. C&#x27;est cette clé qui rend la liste mélangée lisible.</p>
+<h3>Le golden de comptage</h3><p>Sur notre puce, la liste collectée contient exactement trois enregistrements. Ce comptage est le nombre auquel nous nous référons. Un comptage différent signifie que quelque chose a mal tourné dans l&#x27;exécution.</p>
+<h3>Enregistrement un</h3><p>Le premier enregistrement est W.M1 sur la forme D. Sa value est un, pour une limit de trois. Il est en premier dans la liste.</p>
+<h3>Enregistrement deux</h3><p>Le deuxième enregistrement est S.M1 sur les formes A et B. Sa value est un, pour une limit de deux. Il est deuxième.</p>
+<h3>Enregistrement trois</h3><p>Le troisième enregistrement est E.VIA_M2 sur la forme V. Son champ detail est null. Il est troisième et dernier.</p>
+<h3>Chaque enregistrement a un identifiant</h3><p>Les trois enregistrements portent un identifiant de règle non vide. Chacun de ces identifiants existe dans le deck.</p>
+<h3>Quatre ?</h3><p>Le deck contient aussi une règle booléenne, et cette règle touche aussi la forme V. Faites une pause et devinez : le comptage devient-il quatre ?</p>
+<h3>Non, trois</h3><p>Non. Le comptage reste à trois. Les déclenchements booléens ne sont pas des violations de géométrie, donc ils ne rejoignent jamais la liste.</p>
+<h3>Laissés de côté exprès</h3><p>Ils n&#x27;entrent jamais du tout dans la liste de marqueurs. L&#x27;étape de collecte les laisse de côté exprès.</p>
+<h3>La règle booléenne</h3><p>La règle booléenne du deck est B.VIA_M1_not_M2. Elle touche la forme V, pourtant elle n&#x27;apparaît nulle part dans la liste collectée.</p>
+<h3>Un simple déclenchement ?</h3><p>Un layout d&#x27;exemple n&#x27;a qu&#x27;un déclenchement booléen et aucune violation de géométrie du tout. Faites une pause et devinez : quel comptage sa liste collectée rapporte-t-elle ?</p>
+<h3>Zéro</h3><p>Zéro. Le fichier d&#x27;exemple le prouve. La règle booléenne se déclenche, et la liste collectée reste vide. Une liste vide est un résultat valide.</p>
+<h3>Un comptage de quatre est faux</h3><p>Une liste qui inclut le déclenchement booléen rapporterait quatre. Le vérificateur détecte cette erreur pour vous.</p>
+<h3>À vous</h3><p>Dans le lab du navigateur, appuyez sur collect et lisez le tableau des marqueurs ligne par ligne. En Python, lancez le vérificateur sur la petite instance. Il affiche les mêmes trois enregistrements. Puis ouvrez les fichiers d&#x27;exemple et regardez le comptage changer.</p>
+<h3>À retenir</h3><p>Retenez : une exécution collecte les enregistrements width, puis space, puis enclosure. Chaque enregistrement porte son identifiant de règle. Le comptage sur notre puce est de trois. Les déclenchements booléens restent hors de la liste.</p>
+<h3>Quelles règles franchissent les couches ?</h3><p>Notre liste mélange des règles mono-couche et des règles inter-couches. Quelles règles du deck franchissent réellement les couches ? Le lab sept classe le deck.</p>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">Lab 06 du cours DRC for EDA, depuis la <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> (CC BY 4.0). Build de révision, pas encore fusionné dans le dépôt du cours.</div>
+  </footer>
+  <script>
+    // Keep the reader's place (#section) when switching language.
+    document.querySelectorAll("a.lang-switch").forEach((a) =>
+      a.addEventListener("click", () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; })
+    );
+    // Light/Dark theme: persisted in localStorage ("site-theme") and synced live into the same-origin
+    // lesson player, the lesson pages and the lab via the "storage" event (they carry the same bootstrap).
+    (function () {
+      var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+      function apply(t) {
+        root.dataset.theme = t;
+        if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+      }
+      var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+      apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);   // the storage event flips the iframes; this page flips here
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key !== KEY) return;
+        var v = e.newValue;
+        apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+      });
+    })();
+  </script>
+  <script src="../quiz.js"></script>
+</body>
+</html>

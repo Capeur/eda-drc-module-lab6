@@ -1,0 +1,265 @@
+{
+ "task": "Translate every string below from English to French (fr) and Chinese (zh). Write the result to lessons/part-5/i18n-strings.json as {path: {\"fr\": ..., \"zh\": ...}} with EXACTLY the same paths. Keep any {piece@anchor} markup and **bold** markers intact, translating only the words inside; keep anchor names (@stays, @neverJoin, ...) and rule-type words (width, space, enclosure, deck, collect, rule id, value, limit, layer, record, marker, boolean) as the course uses them; keep rule ids (W.M1, S.M1, E.VIA_M2, B.VIA_M1_not_M2) and shape names (A, B, C, D, V) unchanged. Option labels must stay plain text: do not add ** or !! markup to them. Do not translate the paths. Do not modify any other file. The FR and ZH narration transcripts already exist at i18n/fr/module02-03-violation-markers/transcript.md and i18n/zh/module02-03-violation-markers/transcript.md (slides 40-48) — match their vocabulary exactly (FR uses 'déclenchement booléen', 'comptage', 'liste collectée', 'enregistrement', 'identifiant de règle', 'couche', 'marqueur', 'deck', 'collecte', 'lab'; ZH uses '布尔命中', '计数', '收集后的列表', '记录', '规则 id', '层', '标记', '规则 deck', '收集', 'lab'). FR page-text style: match lessons/part-4/storyboard.json (e.g. 'Lab 06 · violations DRC · leçon animée, partie 5 sur 5', 'partie 5'). ZH page-text style: match lessons/part-4/storyboard.json (e.g. 'Lab 06 · DRC违规 · 动画课程，第 5 部分（共 5 部分）', '第 5 部分'). You can read those files for reference. This is part 5 of 5 of Lab 06 (DRC violations): the part explains that boolean hits are not geometry violations and stay out of the collected marker list, shows a hit-only example layout reporting count zero, and closes with the handoff to Lab 07 (which classifies which deck rules reach across layers). Keep that meaning; do not add new claims.",
+ "strings": {
+  "pageTitle": {
+   "en": "The boolean trap, and next · Lab 06 DRC · part 5",
+   "context": "browser tab title of the lesson page"
+  },
+  "eyebrow": {
+   "en": "Lab 06 · DRC violations · animated lesson, part 5 of 5",
+   "context": "small line above the lesson title"
+  },
+  "title": {
+   "en": "The boolean trap, and next",
+   "context": "lesson title (also the player part title)"
+  },
+  "lede": {
+   "en": "Part 4 ended on a question about the deck's boolean rule. This part answers it, shows what a hit-only example layout reports, and closes with the question the next lab picks up. Measure shapes yourself in the try-it panel under the stage.",
+   "context": "intro paragraph under the title"
+  },
+  "note": {
+   "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1-4): the scene measures width and space only, its markers carry no rule_id field, and one --data file per part — so the boolean pitfall, the hit-only example and every rule id ride in overlay text; no boolean visual and no enclosure measurement is drawn or implied, and no scene marker appears in this part (the counter widget stays off).",
+   "context": "technical note under the player (data + scene limits)"
+  },
+  "overlays[0].text": {
+   "en": "Boolean hits are **not geometry violations**",
+   "context": "stage overlay #0 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[0].sub": {
+   "en": "{so they never join the list@neverJoin}",
+   "context": "stage overlay #0 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[1].text": {
+   "en": "count stays **three**",
+   "context": "stage overlay #1 (stamp) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[2].text": {
+   "en": "Left out **on purpose**",
+   "context": "stage overlay #2 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[2].sub": {
+   "en": "{the collect step leaves them out@purpose}",
+   "context": "stage overlay #2 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[3].text": {
+   "en": "they never enter the **marker list**",
+   "context": "stage overlay #3 (tag) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[4].text": {
+   "en": "The deck's **boolean rule**",
+   "context": "stage overlay #4 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[4].sub": {
+   "en": "{it hits V@hitsV}, {yet appears nowhere in the list@nowhere}",
+   "context": "stage overlay #4 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[5].text": {
+   "en": "rule id: **B.VIA_M1_not_M2**",
+   "context": "stage overlay #5 (tag) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[6].text": {
+   "en": "A **hit-only** example layout",
+   "context": "stage overlay #6 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[6].sub": {
+   "en": "{one file: a boolean hit, no geometry violation@example}",
+   "context": "stage overlay #6 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[8].text": {
+   "en": "count: **zero**",
+   "context": "stage overlay #8 (stamp) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[9].text": {
+   "en": "The list stays **empty**",
+   "context": "stage overlay #9 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[9].sub": {
+   "en": "{an empty list is a valid result@valid}",
+   "context": "stage overlay #9 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[10].text": {
+   "en": "the example file **proves it**",
+   "context": "stage overlay #10 (tag) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[12].rows[0].label": {
+   "en": "a list that includes the hit",
+   "context": "compare overlay #12 row 0 (bad) label"
+  },
+  "overlays[12].rows[0].value": {
+   "en": "count 4",
+   "context": "compare overlay #12 row 0 (bad) value"
+  },
+  "overlays[12].rows[0].note": {
+   "en": "wrong — the checker catches it",
+   "context": "compare overlay #12 row 0 (bad) note"
+  },
+  "overlays[12].rows[1].label": {
+   "en": "the collect step excludes hits",
+   "context": "compare overlay #12 row 1 (good) label"
+  },
+  "overlays[12].rows[1].value": {
+   "en": "count 3",
+   "context": "compare overlay #12 row 1 (good) value"
+  },
+  "overlays[12].rows[1].note": {
+   "en": "our chip's real count",
+   "context": "compare overlay #12 row 1 (good) note"
+  },
+  "overlays[13].text": {
+   "en": "**Your turn**: press **collect**",
+   "context": "stage overlay #13 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[13].sub": {
+   "en": "{in the browser lab, then in Python@browser}",
+   "context": "stage overlay #13 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[14].text": {
+   "en": "open the example files — watch the **count change**",
+   "context": "stage overlay #14 (tag) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[15].text": {
+   "en": "What to **remember**",
+   "context": "stage overlay #15 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[16].items[0].text": {
+   "en": "order: **width → space → enclosure**",
+   "context": "tags overlay #16 item 0 (appears at @remember)"
+  },
+  "overlays[16].items[1].text": {
+   "en": "every record: its **rule id**",
+   "context": "tags overlay #16 item 1 (appears at @ruleid47)"
+  },
+  "overlays[16].items[2].text": {
+   "en": "our chip: count **three**",
+   "context": "tags overlay #16 item 2 (appears at @three47)"
+  },
+  "overlays[16].items[3].text": {
+   "en": "boolean hits **stay out**",
+   "context": "tags overlay #16 item 3 (appears at @stayout)"
+  },
+  "overlays[18].text": {
+   "en": "Single-layer and **cross-layer** rules",
+   "context": "stage overlay #18 (headline) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "overlays[18].sub": {
+   "en": "{which deck rules reach across layers?@reach}",
+   "context": "stage overlay #18 (headline) sub line; keep {piece@anchor} markup intact"
+  },
+  "overlays[19].text": {
+   "en": "next: **Lab 07** classifies the deck",
+   "context": "stage overlay #19 (tag) main text; keep **bold** and {piece@anchor} markup intact"
+  },
+  "questions[0].text": {
+   "en": "One example layout has only a boolean hit. What count does its collected list report?",
+   "context": "mid-part Pause & Predict checkpoint 0 question text (card shown on stage)"
+  },
+  "questions[0].hint": {
+   "en": "Remember what the collect step collects.",
+   "context": "checkpoint 0 hint line (must not reveal the answer)"
+  },
+  "questions[0].options[0].label": {
+   "en": "One",
+   "context": "checkpoint 0 option 0 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[0].options[0].reply": {
+   "en": "No — a hit is not a geometry violation, so it adds no record.",
+   "context": "checkpoint 0 option 0 reply shown after the click"
+  },
+  "questions[0].options[1].label": {
+   "en": "Zero",
+   "context": "checkpoint 0 option 1 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[0].options[1].reply": {
+   "en": "Yes — zero. The list stays empty.",
+   "context": "checkpoint 0 option 1 reply shown after the click"
+  },
+  "questions[0].options[2].label": {
+   "en": "Three",
+   "context": "checkpoint 0 option 2 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[0].options[2].reply": {
+   "en": "No — three is our chip's count; this example file is a different layout.",
+   "context": "checkpoint 0 option 2 reply shown after the click"
+  },
+  "questions[1].text": {
+   "en": "On our chip the count is three. If a collected list wrongly included the boolean hit as a record, what count would it report?",
+   "context": "mid-part Pause & Predict checkpoint 1 question text (card shown on stage)"
+  },
+  "questions[1].hint": {
+   "en": "Count the records our chip already has.",
+   "context": "checkpoint 1 hint line (must not reveal the answer)"
+  },
+  "questions[1].options[0].label": {
+   "en": "Three — the hit changes nothing",
+   "context": "checkpoint 1 option 0 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[1].options[0].reply": {
+   "en": "No — including the hit would add a record to the three.",
+   "context": "checkpoint 1 option 0 reply shown after the click"
+  },
+  "questions[1].options[1].label": {
+   "en": "Four",
+   "context": "checkpoint 1 option 1 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[1].options[1].reply": {
+   "en": "Right — three records plus the hit. The next slide shows this mistake.",
+   "context": "checkpoint 1 option 1 reply shown after the click"
+  },
+  "questions[1].options[2].label": {
+   "en": "Zero — like the example",
+   "context": "checkpoint 1 option 2 button label — PLAIN text, no ** or !! markup"
+  },
+  "questions[1].options[2].reply": {
+   "en": "No — zero was the hit-only example; our chip has three geometry records.",
+   "context": "checkpoint 1 option 2 reply shown after the click"
+  },
+  "question.text": {
+   "en": "Our list's records carry the rule ids W.M1, S.M1 and E.VIA_M2. Do all of these rules stay on a single layer?",
+   "context": "closing Pause & Predict question text (card shown on stage)"
+  },
+  "question.hint": {
+   "en": "Read the layer names inside each rule id.",
+   "context": "closing question hint line (must not reveal the answer)"
+  },
+  "question.options[0].label": {
+   "en": "Yes — all on one layer",
+   "context": "closing question option 0 button label — PLAIN text, no ** or !! markup"
+  },
+  "question.options[0].reply": {
+   "en": "No — the next slide shows the list mixes both kinds.",
+   "context": "closing question option 0 reply shown after the click"
+  },
+  "question.options[1].label": {
+   "en": "No — some reach across layers",
+   "context": "closing question option 1 button label — PLAIN text, no ** or !! markup"
+  },
+  "question.options[1].reply": {
+   "en": "Right — single-layer and cross-layer rules mix in one list. Which rules reach across? Lab 07 classifies the deck.",
+   "context": "closing question option 1 reply shown after the click"
+  },
+  "question.options[2].label": {
+   "en": "No — all of them reach across",
+   "context": "closing question option 2 button label — PLAIN text, no ** or !! markup"
+  },
+  "question.options[2].reply": {
+   "en": "No — not all; the next slide shows a mix of both kinds.",
+   "context": "closing question option 2 reply shown after the click"
+  },
+  "chapters[0].title": {
+   "en": "The boolean trap",
+   "context": "chapter 0 title (listed in the player chapter menu, visible from the start — must not reveal any checkpoint answer)"
+  },
+  "chapters[1].title": {
+   "en": "The hit-only example",
+   "context": "chapter 1 title (listed in the player chapter menu, visible from the start — must not reveal any checkpoint answer)"
+  },
+  "chapters[2].title": {
+   "en": "Your turn",
+   "context": "chapter 2 title (listed in the player chapter menu, visible from the start — must not reveal any checkpoint answer)"
+  },
+  "chapters[3].title": {
+   "en": "What comes next",
+   "context": "chapter 3 title (listed in the player chapter menu, visible from the start — must not reveal any checkpoint answer)"
+  }
+ }
+}

@@ -1,0 +1,230 @@
+{
+  "pageTitle": {
+    "fr": "Le pipeline de collecte · Lab 06 DRC · partie 2",
+    "zh": "收集流程 · Lab 06 DRC · 第二部分"
+  },
+  "eyebrow": {
+    "fr": "Lab 06 · violations DRC · leçon animée, partie 2 sur 5",
+    "zh": "Lab 06 · DRC违规 · 动画课程，第 2 部分（共 5 部分）"
+  },
+  "title": {
+    "fr": "Le pipeline de collecte",
+    "zh": "收集流程"
+  },
+  "lede": {
+    "fr": "La Partie 1 a compté les enregistrements d'une exécution collectée. Cette partie suit l'exécution qui construit cette liste, étape par étape : trois étapes, une par type de règle, chacune transmettant ce qu'elle a trouvé, ajoutés les uns après les autres. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+    "zh": "第一部分统计了一次收集运行的记录。这一部分看这个运行一步一步构建那个列表：三步，每步一种规则类型，每步交出它找到的内容，一个接一个追加。在舞台下方的试一试面板中自己测量图形。"
+  },
+  "note": {
+    "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1–3) : la scène ne mesure que width et space, donc cette partie ne dessine aucune mesure ni aucun marqueur — la liste collectée apparaît dans la narration et le texte des overlays ; le parcours des enregistrements appartient à la Partie 4.",
+    "zh": "数据：对标准 tiny_drc 实例运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量。场景限制（LESSON_PLANS Wishes 1–3）：场景只测量 width 和 space，因此这一部分不绘制任何测量和标记——收集列表出现在旁白和覆盖层文本中；记录逐项讲解属于第四部分。"
+  },
+  "overlays[0].text": {
+    "fr": "Une exécution rapporte **trois enregistrements**",
+    "zh": "一次运行报告**三条记录**"
+  },
+  "overlays[0].sub": {
+    "fr": "{voici comment la liste est construite, étape par étape@builds}",
+    "zh": "{下面一步一步看这个列表如何构建@builds}"
+  },
+  "overlays[1].text": {
+    "fr": "Trois étapes, **un type de règle chacune**",
+    "zh": "三步，**每步一种规则类型**"
+  },
+  "overlays[2].items[0].text": {
+    "fr": "1 · règles width",
+    "zh": "1 · width 规则"
+  },
+  "overlays[2].items[1].text": {
+    "fr": "2 · règles space",
+    "zh": "2 · space 规则"
+  },
+  "overlays[2].items[2].text": {
+    "fr": "3 · règles enclosure",
+    "zh": "3 · enclosure 规则"
+  },
+  "overlays[3].text": {
+    "fr": "Même puce, **même deck**",
+    "zh": "同一个芯片，**同一个 deck**"
+  },
+  "overlays[3].sub": {
+    "fr": "{seul le type de règle change@only11}",
+    "zh": "{只有规则类型改变@only11}"
+  },
+  "overlays[4].text": {
+    "fr": "Transmis, **ajoutés un par un**",
+    "zh": "交出后，**一个接一个追加**"
+  },
+  "overlays[4].sub": {
+    "fr": "{d'abord width, puis space, puis enclosure@width12}",
+    "zh": "{先是 width，然后是 space，最后是 enclosure@width12}"
+  },
+  "overlays[5].text": {
+    "fr": "Les employés empilent les **formulaires**",
+    "zh": "文员们堆叠**表单**"
+  },
+  "overlays[5].sub": {
+    "fr": "{d'abord les formulaires width, puis space, puis enclosure@stacks13}",
+    "zh": "{先堆叠 width 表单，然后是 space，最后是 enclosure@stacks13}"
+  },
+  "overlays[7].text": {
+    "fr": "Fixé par le **type de règle**",
+    "zh": "由**规则类型**固定"
+  },
+  "overlays[7].sub": {
+    "fr": "{pas par l'ordre des règles du deck@deck14}",
+    "zh": "{不是由规则 deck 内的规则顺序@deck14}"
+  },
+  "overlays[8].text": {
+    "fr": "Ordre du deck ≠ **ordre de la liste**",
+    "zh": "deck 顺序 ≠ **列表顺序**"
+  },
+  "overlays[8].sub": {
+    "fr": "{la liste de cet exemple commence quand même par width@still15}",
+    "zh": "{这个示例的列表仍然以 width 开头@still15}"
+  },
+  "overlays[9].text": {
+    "fr": "Rien n'est fusionné, **rien n'est retrié**",
+    "zh": "没有合并，**没有重新排序**"
+  },
+  "overlays[9].sub": {
+    "fr": "{aucun enregistrement supprimé, aucun dupliqué@dropped16}",
+    "zh": "{没有记录被丢弃，也没有重复@dropped16}"
+  },
+  "overlays[10].text": {
+    "fr": "Un ordre fixe est **prévisible**",
+    "zh": "固定的顺序是**可预测的**"
+  },
+  "overlays[10].sub": {
+    "fr": "{tout outil sait où se trouve chaque type@tool17}",
+    "zh": "{任何工具都确切知道每种类型位于何处@tool17}"
+  },
+  "overlays[12].text": {
+    "fr": "Un enregistrement **par violation trouvée**",
+    "zh": "每发现一个违规，**就有一条记录**"
+  },
+  "overlays[12].sub": {
+    "fr": "{une étape qui ne trouve rien n'ajoute rien@nothing18}",
+    "zh": "{一个什么也没找到的步骤什么也不添加@nothing18}"
+  },
+  "overlays[13].text": {
+    "fr": "Trois enregistrements, **trois règles**",
+    "zh": "三条记录，**三条规则**"
+  },
+  "overlays[13].sub": {
+    "fr": "{quel champ nomme la règle derrière chaque enregistrement@guess19}",
+    "zh": "{哪个字段指出每条记录背后的规则@guess19}"
+  },
+  "questions[0].text": {
+    "fr": "Un coéquipier dit que l'ordre de la liste suit simplement l'ordre des règles du deck. C'est exact ?",
+    "zh": "一位队友说列表顺序只是跟随规则 deck 的规则顺序。对吗？"
+  },
+  "questions[0].hint": {
+    "fr": "Réfléchissez à ce qui change d'une étape à l'autre.",
+    "zh": "想想从一步到下一步有什么改变。"
+  },
+  "questions[0].options[0].label": {
+    "fr": "Oui — l'ordre du deck décide",
+    "zh": "对——deck 顺序决定"
+  },
+  "questions[0].options[0].reply": {
+    "fr": "Non — la diapositive suivante dit ce qui fixe vraiment l'ordre.",
+    "zh": "不对——下一页说明真正决定顺序的是什么。"
+  },
+  "questions[0].options[1].label": {
+    "fr": "Non — c'est le type de règle qui fixe l'ordre",
+    "zh": "不对——规则类型决定顺序"
+  },
+  "questions[0].options[1].reply": {
+    "fr": "Exact — l'ordre des types, pas l'ordre du deck. Les diapositives suivantes le prouvent avec un exemple.",
+    "zh": "对——是类型顺序，不是 deck 顺序。接下来的页面会用一个示例证明。"
+  },
+  "questions[0].options[2].label": {
+    "fr": "Non — ce sont les noms des formes qui fixent l'ordre",
+    "zh": "不对——图形名称决定顺序"
+  },
+  "questions[0].options[2].reply": {
+    "fr": "Non — les formes disent ce qui a été vérifié, pas l'ordre. La diapositive suivante donne la vraie raison.",
+    "zh": "不对——图形说明检查了什么，而不是顺序。下一页给出真正的原因。"
+  },
+  "questions[1].text": {
+    "fr": "Sur une autre puce, l'étape space ne trouve aucune violation. Qu'ajoute cette étape à la liste ?",
+    "zh": "在另一颗芯片上，space 步骤完全没有发现任何违规。该步骤向列表添加什么？"
+  },
+  "questions[1].hint": {
+    "fr": "Réfléchissez à ce que la liste montrerait pour une trouvaille qui n'a jamais eu lieu.",
+    "zh": "想想如果一次发现从未发生，列表会显示什么。"
+  },
+  "questions[1].options[0].label": {
+    "fr": "Rien — la liste reste inchangée",
+    "zh": "没有——列表保持不变"
+  },
+  "questions[1].options[0].reply": {
+    "fr": "Oui — une étape vide n'ajoute rien. La diapositive suivante dit que les étapes vides sont normales.",
+    "zh": "对——空步骤不添加任何内容。下一页说明空步骤是正常的。"
+  },
+  "questions[1].options[1].label": {
+    "fr": "Un enregistrement vide",
+    "zh": "一条空记录"
+  },
+  "questions[1].options[1].reply": {
+    "fr": "Non — aucun enregistrement n'est créé pour une trouvaille qui n'a jamais eu lieu. La diapositive suivante explique.",
+    "zh": "不对——从未发生的发现不会创建记录。下一页会解释。"
+  },
+  "questions[1].options[2].label": {
+    "fr": "Un enregistrement de valeur zéro",
+    "zh": "一条数值为零的记录"
+  },
+  "questions[1].options[2].reply": {
+    "fr": "Non — un enregistrement de valeur zéro serait quand même un enregistrement. La diapositive suivante donne la règle.",
+    "zh": "不对——数值为零的记录仍然是记录。下一页给出规则。"
+  },
+  "question.text": {
+    "fr": "Les trois enregistrements viennent de trois règles différentes. Quel champ nomme la règle qui a produit chaque enregistrement ?",
+    "zh": "这三条记录来自三条不同的规则。哪个字段指出了产生每条记录的规则？"
+  },
+  "question.hint": {
+    "fr": "Pensez au deck dont les enregistrements sont issus.",
+    "zh": "想想这些记录来自哪个 deck。"
+  },
+  "question.options[0].label": {
+    "fr": "La couche",
+    "zh": "层"
+  },
+  "question.options[0].reply": {
+    "fr": "Non — la couche dit où, pas quelle règle. La Partie 3 nomme le champ.",
+    "zh": "不对——层说明位置，而不是哪条规则。第三部分指出该字段。"
+  },
+  "question.options[1].label": {
+    "fr": "L'identifiant de règle",
+    "zh": "规则 id"
+  },
+  "question.options[1].reply": {
+    "fr": "Oui — chaque enregistrement porte son identifiant de règle. La Partie 3 les lit.",
+    "zh": "对——每条记录都携带其规则 id。第三部分读取它们。"
+  },
+  "question.options[2].label": {
+    "fr": "Le nom de la forme",
+    "zh": "图形名称"
+  },
+  "question.options[2].reply": {
+    "fr": "Non — les formes disent ce qui a été vérifié, pas quelle règle s'est déclenchée. La Partie 3 nomme le champ.",
+    "zh": "不对——图形说明检查了什么，而不是哪条规则触发。第三部分指出该字段。"
+  },
+  "chapters[0].title": {
+    "fr": "Le pipeline de collecte",
+    "zh": "收集流程"
+  },
+  "chapters[1].title": {
+    "fr": "La transmission des enregistrements",
+    "zh": "交出记录"
+  },
+  "chapters[2].title": {
+    "fr": "Un fichier d'exemple",
+    "zh": "一个示例文件"
+  },
+  "chapters[3].title": {
+    "fr": "Un rapport prévisible",
+    "zh": "可预测的报告"
+  }
+}

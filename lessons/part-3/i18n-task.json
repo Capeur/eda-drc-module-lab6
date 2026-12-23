@@ -1,0 +1,225 @@
+{
+ "task": "Translate every string below from English to French (fr) and Chinese (zh). Write the result to lessons/part-3/i18n-strings.json as {path: {\"fr\": ..., \"zh\": ...}} with EXACTLY the same paths. Keep any {piece@anchor} markup and **bold** markers intact, translating only the words inside; keep anchor names (@ties, @wm1, ...) and rule-type words (width, space, enclosure, deck, collect, rule id, value, layer, record, marker) as the course uses them; keep rule ids (W.M1, W.M2, W.VIA) and shape names (A, B, C, D, V) unchanged. Option labels must stay plain text: do not add ** or !! markup to them. Do not translate the paths. The FR and ZH narration transcripts already exist at i18n/fr/module02-03-violation-markers/transcript.md and i18n/zh/module02-03-violation-markers/transcript.md (slides 20-28) — match their vocabulary (e.g. FR uses 'identifiant de règle', 'enregistrement', 'étiquette de bagage'; ZH uses '规则 id', '记录', '行李标签').",
+ "strings": {
+  "pageTitle": {
+   "en": "The rule id · Lab 06 DRC · part 3",
+   "context": "browser tab title of the lesson page"
+  },
+  "eyebrow": {
+   "en": "Lab 06 · DRC violations · animated lesson, part 3 of 5",
+   "context": "small line above the lesson title"
+  },
+  "title": {
+   "en": "The rule id",
+   "context": "lesson title (also the player part title)"
+  },
+  "lede": {
+   "en": "Part 2 named the field that says which deck rule produced each record. This part reads that field: where the id comes from, what it lets you trace back, and how the browser lab shows it. Measure shapes yourself in the try-it panel under the stage.",
+   "context": "intro paragraph under the title"
+  },
+  "note": {
+   "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): the scene measures width and space only and its markers carry no rule_id field, so this part draws no measurements and no markers — the rule id rides in narration and overlay text; the record walkthrough belongs to Part 4.",
+   "context": "provenance footnote under the player"
+  },
+  "overlays[0].text": {
+   "en": "Every record carries its **rule id**",
+   "context": "headline overlay #0 (text) — stage text, slides 20-28"
+  },
+  "overlays[0].sub": {
+   "en": "{one small field ties the whole list together@ties}",
+   "context": "headline overlay #0 (sub) — stage text, slides 20-28"
+  },
+  "overlays[1].text": {
+   "en": "Rule id",
+   "context": "term overlay #1 (text) — stage text, slides 20-28"
+  },
+  "overlays[1].sub": {
+   "en": "the id of the deck rule behind the record",
+   "context": "term overlay #1 (sub) — stage text, slides 20-28"
+  },
+  "overlays[2].text": {
+   "en": "Copied straight from the **deck rule**",
+   "context": "headline overlay #2 (text) — stage text, slides 20-28"
+  },
+  "overlays[2].sub": {
+   "en": "{the width record on D carries W.M1@wm1}",
+   "context": "headline overlay #2 (sub) — stage text, slides 20-28"
+  },
+  "overlays[3].text": {
+   "en": "rule id on D: **W.M1**",
+   "context": "tag overlay #3 (text) — stage text, slides 20-28"
+  },
+  "overlays[4].text": {
+   "en": "Like a **luggage tag** on a bag",
+   "context": "headline overlay #4 (text) — stage text, slides 20-28"
+  },
+  "overlays[4].sub": {
+   "en": "{the tag names the flight@flight}",
+   "context": "headline overlay #4 (sub) — stage text, slides 20-28"
+  },
+  "overlays[6].text": {
+   "en": "Exactly **one id** per record",
+   "context": "headline overlay #6 (text) — stage text, slides 20-28"
+  },
+  "overlays[6].sub": {
+   "en": "{a record without an id would be incomplete@incomplete}",
+   "context": "headline overlay #6 (sub) — stage text, slides 20-28"
+  },
+  "overlays[7].text": {
+   "en": "Every id matches a **real deck rule**",
+   "context": "headline overlay #7 (text) — stage text, slides 20-28"
+  },
+  "overlays[7].sub": {
+   "en": "{no invented ids ever appear@invented}",
+   "context": "headline overlay #7 (sub) — stage text, slides 20-28"
+  },
+  "overlays[8].text": {
+   "en": "The list is **keyed by rule id**",
+   "context": "headline overlay #8 (text) — stage text, slides 20-28"
+  },
+  "overlays[8].sub": {
+   "en": "{trace any record back to the rule that fired@trace}",
+   "context": "headline overlay #8 (sub) — stage text, slides 20-28"
+  },
+  "overlays[9].text": {
+   "en": "In the browser lab: a **rule id column**",
+   "context": "headline overlay #9 (text) — stage text, slides 20-28"
+  },
+  "overlays[9].sub": {
+   "en": "{one row per record, a count badge for the list length@badge}",
+   "context": "headline overlay #9 (sub) — stage text, slides 20-28"
+  },
+  "overlays[11].text": {
+   "en": "Same type, **different ids**",
+   "context": "headline overlay #11 (text) — stage text, slides 20-28"
+  },
+  "overlays[11].sub": {
+   "en": "{the id, not the type, names the exact rule@different}",
+   "context": "headline overlay #11 (sub) — stage text, slides 20-28"
+  },
+  "overlays[12].text": {
+   "en": "width rule ids: **W.M1 · W.M2 · W.VIA**",
+   "context": "tag overlay #12 (text) — stage text, slides 20-28"
+  },
+  "overlays[13].text": {
+   "en": "Width records carry a **value and a layer**",
+   "context": "headline overlay #13 (text) — stage text, slides 20-28"
+  },
+  "overlays[13].sub": {
+   "en": "{does the enclosure record carry the same fields@guess}",
+   "context": "headline overlay #13 (sub) — stage text, slides 20-28"
+  },
+  "questions[0].text": {
+   "en": "One shape can be checked by several deck rules. If two different rules ever flagged the same shape, would the list hold one record carrying both rule ids?",
+   "context": "mid-part Pause & Predict checkpoint Q0 (text) — must NOT contain its own answer"
+  },
+  "questions[0].hint": {
+   "en": "Think about what a record stands for.",
+   "context": "mid-part Pause & Predict checkpoint Q0 (hint) — must NOT contain its own answer"
+  },
+  "questions[0].options[0].label": {
+   "en": "Yes — one record lists both ids",
+   "context": "checkpoint Q0 option 0 label — label stays plain text (no ** markup)"
+  },
+  "questions[0].options[0].reply": {
+   "en": "No — the next slide gives the rule: every record carries exactly one id.",
+   "context": "checkpoint Q0 option 0 reply — label stays plain text (no ** markup)"
+  },
+  "questions[0].options[1].label": {
+   "en": "No — each violation gets its own record, with one id",
+   "context": "checkpoint Q0 option 1 label — label stays plain text (no ** markup)"
+  },
+  "questions[0].options[1].reply": {
+   "en": "Right — one record, one rule, one id. The next slide says it exactly.",
+   "context": "checkpoint Q0 option 1 reply — label stays plain text (no ** markup)"
+  },
+  "questions[0].options[2].label": {
+   "en": "No — only the first rule's id is kept",
+   "context": "checkpoint Q0 option 2 label — label stays plain text (no ** markup)"
+  },
+  "questions[0].options[2].reply": {
+   "en": "No — nothing is overwritten; each violation is its own record. The next slide states the rule.",
+   "context": "checkpoint Q0 option 2 reply — label stays plain text (no ** markup)"
+  },
+  "questions[1].text": {
+   "en": "Two records in the list both come from width rules. Must they carry the same rule id?",
+   "context": "mid-part Pause & Predict checkpoint Q1 (text) — must NOT contain its own answer"
+  },
+  "questions[1].hint": {
+   "en": "Think about what the id names, beyond the type.",
+   "context": "mid-part Pause & Predict checkpoint Q1 (hint) — must NOT contain its own answer"
+  },
+  "questions[1].options[0].label": {
+   "en": "Yes — same type, same id",
+   "context": "checkpoint Q1 option 0 label — label stays plain text (no ** markup)"
+  },
+  "questions[1].options[0].reply": {
+   "en": "No — the next slide shows two records can share a type and still carry different ids.",
+   "context": "checkpoint Q1 option 0 reply — label stays plain text (no ** markup)"
+  },
+  "questions[1].options[1].label": {
+   "en": "No — the id names the exact rule, not just the type",
+   "context": "checkpoint Q1 option 1 label — label stays plain text (no ** markup)"
+  },
+  "questions[1].options[1].reply": {
+   "en": "Right — the next slide says it: the id, not the type, names the exact rule.",
+   "context": "checkpoint Q1 option 1 reply — label stays plain text (no ** markup)"
+  },
+  "questions[1].options[2].label": {
+   "en": "It depends on the shape names",
+   "context": "checkpoint Q1 option 2 label — label stays plain text (no ** markup)"
+  },
+  "questions[1].options[2].reply": {
+   "en": "No — shape names say what was checked; the id names the rule. The next slide explains.",
+   "context": "checkpoint Q1 option 2 reply — label stays plain text (no ** markup)"
+  },
+  "question.text": {
+   "en": "Width records carry a value and a layer. Does the enclosure record carry the same fields?",
+   "context": "closing question (text)"
+  },
+  "question.hint": {
+   "en": "Think about what each record kind describes.",
+   "context": "closing question (hint)"
+  },
+  "question.options[0].label": {
+   "en": "Yes — the same fields",
+   "context": "closing question option 0 label — label stays plain text (no ** markup)"
+  },
+  "question.options[0].reply": {
+   "en": "No — Part 4 shows the difference, record by record.",
+   "context": "closing question option 0 reply — label stays plain text (no ** markup)"
+  },
+  "question.options[1].label": {
+   "en": "No — different fields",
+   "context": "closing question option 1 label — label stays plain text (no ** markup)"
+  },
+  "question.options[1].reply": {
+   "en": "Right — the list mixes record kinds, keyed by rule id. Part 4 reads all three.",
+   "context": "closing question option 1 reply — label stays plain text (no ** markup)"
+  },
+  "question.options[2].label": {
+   "en": "Yes — plus one extra field",
+   "context": "closing question option 2 label — label stays plain text (no ** markup)"
+  },
+  "question.options[2].reply": {
+   "en": "No — the field sets differ in kind, not just in count. Part 4 reads all three records.",
+   "context": "closing question option 2 reply — label stays plain text (no ** markup)"
+  },
+  "chapters[0].title": {
+   "en": "The rule id",
+   "context": "chapter title 0 — must NOT contain any checkpoint answer"
+  },
+  "chapters[1].title": {
+   "en": "The luggage tag",
+   "context": "chapter title 1 — must NOT contain any checkpoint answer"
+  },
+  "chapters[2].title": {
+   "en": "Keyed by rule id",
+   "context": "chapter title 2 — must NOT contain any checkpoint answer"
+  },
+  "chapters[3].title": {
+   "en": "Reading the ids",
+   "context": "chapter title 3 — must NOT contain any checkpoint answer"
+  }
+ }
+}

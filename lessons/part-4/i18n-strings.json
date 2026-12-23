@@ -1,0 +1,238 @@
+{
+ "pageTitle": {
+  "fr": "Une liste, trois enregistrements · Lab 06 DRC · partie 4",
+  "zh": "一个列表，三条记录 · Lab 06 DRC · 第四部分"
+ },
+ "eyebrow": {
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 4 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 4 部分（共 5 部分）"
+ },
+ "title": {
+  "fr": "Une liste, trois enregistrements",
+  "zh": "一个列表，三条记录"
+ },
+ "lede": {
+  "fr": "La partie 3 a montré que chaque enregistrement porte son identifiant de règle. Cette partie lit la liste collectée enregistrement par enregistrement : les champs que porte chaque type d'enregistrement, le comptage auquel nous nous référons, et chaque enregistrement sur notre puce. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "第 3 部分表明每条记录都携带其规则 id。本部分逐条记录读取收集后的列表：每种记录种类携带的字段、我们核对的计数，以及我们芯片上的每条记录。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de la scène (LESSON_PLANS Wishes 1–3) : la scène ne mesure que width et space et ses marqueurs ne portent aucun champ rule_id — aussi les champs de l'enregistrement enclosure et chaque identifiant de règle passent par le texte des overlays ; aucune mesure d'enclosure n'est dessinée ou sous-entendue, et le widget de comptage n'apparaît que tant que les marqueurs de la scène sont à l'écran.",
+  "zh": "数据：在标准 tiny_drc 实例上运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量值。场景限制（LESSON_PLANS Wishes 1–3）：场景只测量 width 和 space，其标记不携带 rule_id 字段——因此包含记录的字段和每条规则 id 都通过覆层文本传达，不绘制或暗示任何包含测量，计数控件仅在场景标记位于屏幕上时显示。"
+ },
+ "overlays[0].text": {
+  "fr": "Une liste, **types d'enregistrements mélangés**",
+  "zh": "一个列表，**混合的记录种类**"
+ },
+ "overlays[0].sub": {
+  "fr": "{l'enregistrement enclosure porte ses propres champs@different}",
+  "zh": "{包含记录携带自己的字段@different}"
+ },
+ "overlays[1].text": {
+  "fr": "Les enregistrements width et space portent **trois champs**",
+  "zh": "宽度和间距记录携带**三个字段**"
+ },
+ "overlays[1].sub": {
+  "fr": "{value, limit et couche@value}",
+  "zh": "{value、limit 和层@value}"
+ },
+ "overlays[2].items[0].text": {
+  "fr": "**value** — ce qui a été mesuré",
+  "zh": "**value** — 测量了什么"
+ },
+ "overlays[2].items[1].text": {
+  "fr": "**limit** — la borne que fixe la règle",
+  "zh": "**limit** — 规则设定的边界"
+ },
+ "overlays[2].items[2].text": {
+  "fr": "**couche** — où elle a été vérifiée",
+  "zh": "**层** — 在何处检查"
+ },
+ "overlays[3].text": {
+  "fr": "L'enregistrement enclosure porte **d'autres champs**",
+  "zh": "包含记录携带**其他字段**"
+ },
+ "overlays[3].sub": {
+  "fr": "{forme inner, deux noms de couche, champ detail@inner}",
+  "zh": "{inner 图形、两个层名称和 detail 字段@inner}"
+ },
+ "overlays[4].items[0].text": {
+  "fr": "aucun champ **value** du tout",
+  "zh": "完全没有 **value** 字段"
+ },
+ "overlays[5].text": {
+  "fr": "La différence **survit à la collecte**",
+  "zh": "差异**在收集后保留**"
+ },
+ "overlays[5].sub": {
+  "fr": "{rien n'est réécrit dans un même moule@survives}",
+  "zh": "{没有东西被重写成同一个模子@survives}"
+ },
+ "overlays[6].text": {
+  "fr": "Des champs différents, **une clé commune**",
+  "zh": "不同的字段，**一个共享的键**"
+ },
+ "overlays[6].sub": {
+  "fr": "{l'identifiant de règle, sur chaque enregistrement@key33}",
+  "zh": "{规则 id，每条记录都携带@key33}"
+ },
+ "overlays[7].text": {
+  "fr": "Le comptage : **trois enregistrements**",
+  "zh": "计数：**三条记录**"
+ },
+ "overlays[7].sub": {
+  "fr": "{le nombre auquel nous nous référons@count34}",
+  "zh": "{我们核对的数字@count34}"
+ },
+ "overlays[9].text": {
+  "fr": "Premier enregistrement : **W.M1** sur D",
+  "zh": "记录一：**W.M1** 在图形 D 上"
+ },
+ "overlays[11].text": {
+  "fr": "Deuxième enregistrement : **S.M1** sur A et B",
+  "zh": "记录二：**S.M1**在图形 A 和 B 上"
+ },
+ "overlays[12].items[0].text": {
+  "fr": "Troisième enregistrement : **E.VIA_M2** sur V",
+  "zh": "记录三：**E.VIA_M2**在图形 V 上"
+ },
+ "overlays[12].items[1].text": {
+  "fr": "champ detail : **null**",
+  "zh": "detail 字段：**null**"
+ },
+ "overlays[13].text": {
+  "fr": "Chaque enregistrement : un **identifiant de règle non vide**",
+  "zh": "每条记录：**非空的规则 id**"
+ },
+ "overlays[13].sub": {
+  "fr": "{chaque identifiant existe dans le deck@exists38}",
+  "zh": "{每个 id 都存在于规则 deck 中@exists38}"
+ },
+ "overlays[14].text": {
+  "fr": "identifiants de règle : **W.M1 · S.M1 · E.VIA_M2**",
+  "zh": "规则 id：**W.M1 · S.M1 · E.VIA_M2**"
+ },
+ "overlays[15].text": {
+  "fr": "Le deck contient aussi une **règle booléenne**",
+  "zh": "规则 deck 也有一条**布尔规则**"
+ },
+ "overlays[15].sub": {
+  "fr": "{elle touche aussi la forme V@hits39}",
+  "zh": "{它也击中图形 V@hits39}"
+ },
+ "questions[0].text": {
+  "fr": "La liste collectée contient exactement trois enregistrements. Avant de les lire un par un, quelle violation prédisez-vous qu'elle se trouve en premier dans la liste ?",
+  "zh": "收集后的列表恰好有三条记录。在逐条读取之前，你预测哪个违规排在列表第一？"
+ },
+ "questions[0].hint": {
+  "fr": "Rappelez-vous l'ordre fixe que l'étape de collecte utilise.",
+  "zh": "回忆一下 collect 步骤使用的固定顺序。"
+ },
+ "questions[0].options[0].label": {
+  "fr": "La violation width sur la forme D",
+  "zh": "图形 D 上的宽度违规"
+ },
+ "questions[0].options[0].reply": {
+  "fr": "Exact — le premier enregistrement est W.M1 sur D. La diapositive suivante le lit.",
+  "zh": "正确——记录一是图形 D 上的 W.M1。下一页读的就是它。"
+ },
+ "questions[0].options[1].label": {
+  "fr": "La violation space sur les formes A et B",
+  "zh": "图形 A 和 B 上的间距违规"
+ },
+ "questions[0].options[1].reply": {
+  "fr": "Non — le premier enregistrement n'est pas la paire A–B. La diapositive suivante lit le premier enregistrement.",
+  "zh": "不——记录一不是 A–B 那一对。下一页读记录一。"
+ },
+ "questions[0].options[2].label": {
+  "fr": "L'enregistrement enclosure sur la forme V",
+  "zh": "图形 V 上的包含记录"
+ },
+ "questions[0].options[2].reply": {
+  "fr": "Non — le premier enregistrement n'est pas l'enregistrement enclosure. La diapositive suivante lit le premier enregistrement.",
+  "zh": "不——记录一不是包含记录。下一页读记录一。"
+ },
+ "questions[1].text": {
+  "fr": "Le premier enregistrement est l'enregistrement width sur D et il arrive en premier. Quel enregistrement prédisez-vous qu'il se trouve en deuxième dans la liste ?",
+  "zh": "记录一是图形 D 上的宽度记录，排在第一。你预测哪条记录排在列表第二？"
+ },
+ "questions[1].hint": {
+  "fr": "Rappelez-vous l'ordre fixe des types de règle dans la liste.",
+  "zh": "回忆一下列表中规则类型的固定顺序。"
+ },
+ "questions[1].options[0].label": {
+  "fr": "L'enregistrement space sur les formes A et B",
+  "zh": "图形 A 和 B 上的间距记录"
+ },
+ "questions[1].options[0].reply": {
+  "fr": "Exact — le deuxième enregistrement est S.M1 sur A et B. La diapositive suivante le lit.",
+  "zh": "正确——记录二是图形 A 和 B 上的 S.M1。下一页读的就是它。"
+ },
+ "questions[1].options[1].label": {
+  "fr": "L'enregistrement enclosure sur la forme V",
+  "zh": "图形 V 上的包含记录"
+ },
+ "questions[1].options[1].reply": {
+  "fr": "Non — le deuxième enregistrement n'est pas l'enregistrement enclosure. La diapositive suivante lit le deuxième enregistrement.",
+  "zh": "不——记录二不是包含记录。下一页读记录二。"
+ },
+ "questions[1].options[2].label": {
+  "fr": "Un deuxième enregistrement width",
+  "zh": "第二条宽度记录"
+ },
+ "questions[1].options[2].reply": {
+  "fr": "Non — cette puce n'a qu'une seule violation width. La diapositive suivante lit le deuxième enregistrement.",
+  "zh": "不——这个芯片只有一个宽度违规。下一页读记录二。"
+ },
+ "question.text": {
+  "fr": "Le deck contient aussi une règle booléenne, et elle touche aussi la forme V. Le comptage devient-il quatre ?",
+  "zh": "规则 deck 也有一条布尔规则，而且它也击中图形 V。计数会变成四吗？"
+ },
+ "question.hint": {
+  "fr": "Réfléchissez à ce que l'étape de collecte compte.",
+  "zh": "想一想 collect 步骤统计什么。"
+ },
+ "question.options[0].label": {
+  "fr": "Oui, quatre",
+  "zh": "是，四"
+ },
+ "question.options[0].reply": {
+  "fr": "Non — la Partie 5 montre pourquoi les déclenchements restent hors de la liste.",
+  "zh": "不——第 5 部分说明为什么命中留在列表外。"
+ },
+ "question.options[1].label": {
+  "fr": "Non, trois",
+  "zh": "不，三"
+ },
+ "question.options[1].reply": {
+  "fr": "Exact — les déclenchements booléens ne sont pas des violations de géométrie. La Partie 5 le prouve.",
+  "zh": "正确——布尔命中不是几何违规。第 5 部分证明了这一点。"
+ },
+ "question.options[2].label": {
+  "fr": "Cela dépend",
+  "zh": "取决于"
+ },
+ "question.options[2].reply": {
+  "fr": "À rien — l'étape de collecte exclut les déclenchements exprès. La Partie 5 montre comment.",
+  "zh": "完全不是——收集步骤有意排除命中。第 5 部分展示如何做到。"
+ },
+ "chapters[0].title": {
+  "fr": "Types d'enregistrements mélangés",
+  "zh": "混合的记录种类"
+ },
+ "chapters[1].title": {
+  "fr": "Les champs de l'enregistrement enclosure",
+  "zh": "包含记录的字段"
+ },
+ "chapters[2].title": {
+  "fr": "Le comptage",
+  "zh": "计数"
+ },
+ "chapters[3].title": {
+  "fr": "Enregistrement par enregistrement",
+  "zh": "逐条记录"
+ },
+ "chapters[4].title": {
+  "fr": "Chaque identifiant non vide",
+  "zh": "每个 id 非空"
+ }
+}

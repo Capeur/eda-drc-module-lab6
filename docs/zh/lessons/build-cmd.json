@@ -1,0 +1,29 @@
+{
+  "tool": "build_player.py",
+  "argv": [
+    "--lessons",
+    "docs/zh/lessons",
+    "--lang",
+    "zh",
+    "--heading",
+    "DRC 违规",
+    "--eyebrow",
+    "实验六 · 动画课",
+    "--other",
+    "en=../lessons/index.html",
+    "--other",
+    "fr=../fr/lessons/index.html",
+    "--back",
+    "../index.html#lessons",
+    "--back-label",
+    "返回实验页面",
+    "--next-url",
+    "../tools/violation-markers/index.html",
+    "--next-label",
+    "打开浏览器实验",
+    "--storage-key",
+    "lab06-lessons"
+  ],
+  "cwd": "/home/capeur/Documents/3A/SJTU/VLSI_Mort/test2/eda-drc-module-lab6",
+  "timestamp_utc": "2026-12-23T21:37:11+00:00"
+}

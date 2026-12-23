@@ -1,0 +1,144 @@
+# WHAT_CHANGED — eda-drc-module-lab6 (Lab 06, DRC violation markers)
+
+Stage 6 hand-off, 2026-12-24. Lessons-only upgrade of
+`learn_drc/module02-03-violation-markers` (teacher clone `eda-learning-lab06-drc`, uncommitted —
+the user reviews `git diff` there). Full stage-by-stage record: `../tools/lab06-notes/UPGRADE_NOTES.md`
+(shared workspace notes dir, outside this repo).
+
+## What the site is
+
+A **lessons-only trilingual (EN / FR / 中文) GitHub Pages site** — no slide video, no deck, no
+classic subtitles files. Five animated interactive lessons (lesson-animator `pattern` scene,
+engine 5.11.0) tell the story next to a self-contained interactive browser lab:
+
+1. **One run, one list** (transcript slides 1–8) — intro bridge from Lab 05, why one collected list.
+2. **The collect pipeline** (slides 9–19) — width ++ space ++ enclosure, fixed order.
+3. **The rule id** (slides 20–28) — every record carries `rule_id`; the list is keyed by it.
+4. **One list, three records** (slides 29–39) — heterogeneous per-type schemas; count golden 3.
+5. **The boolean trap, and next** (slides 40–48) — boolean hits are not geometry violations;
+   closes with the Lab 07 handoff hook.
+
+Transcript: 48 slides, 1,116 spoken words (~7.4 min), 5 parts, one "Pause and guess" per part,
+one idea per sentence (EN/FR/ZH sentence-matched, 132 sentences per language).
+
+## Concepts taught (all Lab 06-owned per CURRICULUM_MAP)
+
+- The collect pipeline: one signoff run executes the whole deck and concatenates width, space,
+  enclosure violations **in that fixed order** into a single marker list.
+- The unified marker list: every record carries `rule_id`; per-type schemas stay heterogeneous
+  after collection (width/space: `value`+`limit`+`layer`; enclosure: `inner`/`outer_layer`/
+  `inner_layer`/`detail`).
+- The count golden: `violation_count = 3` on tiny_drc — D/`W.M1`, A–B/`S.M1`, V/`E.VIA_M2`.
+- The boolean-exclusion pitfall: `B.VIA_M1_not_M2` hits on V are NOT geometry violations and are
+  excluded from the collected list (count stays 3; a hit-only layout collects 0).
+
+## Files
+
+Teacher clone (uncommitted, only the two allowed folders changed):
+
+- `courses/learn_drc/module02-03-violation-markers/` — rewritten `transcript.md` (48 slides),
+  `EXAMPLES.md`, `quiz.json` (8 items, varied answer positions), `CHECKLIST.md`, `README.md`;
+  new `examples/violation_markers_check.py` (golden checker, `--show`/`--impl`/`--vs-node`/`--json`/
+  `--data`), 5 extra `examples/ex_*.json` instances, 6 `examples/wrong/` negative impls,
+  `assets/_demo.sh`.
+- `platform/tools/violation-markers/` — self-contained rebuild: `violation-markers-lab-model.js`
+  (pure model), `violation-markers-strings.js` (EN/FR/ZH strings), `violation-markers.js` (own
+  minimal chrome — does **not** import the shared `interactive-drc-lab.js`), `violation-markers.css`,
+  rewritten `index.html`, `tests/test_model_vs_checker.py` (302 PASS), `tests/test_lab_playwright.py`
+  (110 PASS).
+
+Site repo (this repo): `build_site.py` (trilingual build, EN/FR/ZH), `i18n/` (FR/ZH transcripts,
+lab strings, page strings), `site_src/` (shell template, light/dark CSS, quiz renderer),
+`tools/` (`check_sentences.py`, `strings_shape.mjs`, `test_site.py`, `test_lab_site.py`,
+`capture_lab.py`), `lessons/part-1..5/` (storyboards + per-part READMEs with full build commands),
+`docs/` (built EN/FR/ZH site with lessons).
+
+## Browser lab challenges (9, all behind a learner-action gate)
+
+Collect is the learner's DOM action; an edit after a collect cancels the run; the study reveal
+taints the attempt. Every check reads learner-produced state only — 0 challenges pass on load,
+Start, Reset, preset or reveal (anti-gaming negatives asserted in Playwright).
+
+1. `collect-run` — Collect on the tiny chip: count 3, every record has a non-empty rule_id.
+2. `marker-order` — rule_id column reads [W.M1, S.M1, E.VIA_M2], types [width, space, enclosure].
+3. `marker-schemas` — records deep-equal the computed golden; enclosure records carry
+   inner/outer_layer/inner_layer/detail and NO value/layer.
+4. `boolean-stays-out` — count stays 3, no boolean record.
+5. `deck-order-trap` — load the collect-order example: first record is still width.
+6. `boolean-excluded` — load the boolean-excluded example: count 0, empty list.
+7. `fix-width-by-hand` — widen D ×2 + Collect: count 2.
+8. `fix-two-by-hand` — widen D ×2 + move B right 1 + Collect: count 1 (E.VIA_M2 only).
+9. `recollect-after-edit` — Collect → edit → Collect: run cancelled, fresh list on the edited design.
+
+Pedagogy widgets (pure views, never touching challenge state): pipeline stepper (4 steps),
+record inspector (field-by-field per schema), live type tally (WIDTH/SPACE/ENCLOSURE/TOTAL).
+
+## Animated lessons (Stage 5b)
+
+One `pattern`-scene lesson per part, one storyboard driving EN + FR + ZH, each language voiced and
+carrying the other two as subtitles (`--subs` + `subs_build.py`). Voices, all `--rate=-4%`:
+EN `en-US-AndrewMultilingualNeural`, FR `fr-FR-RemyMultilingualNeural`, ZH `zh-CN-YunxiNeural`.
+`check_lesson.py`: 0 errors / 0 warnings on all 15 pages; pattern data recomputed by the engine,
+all equal, in every language.
+
+| Part | Slides | EN | FR | ZH |
+|---|---|---|---|---|
+| 1 One run, one list | 1–8 | 104.3 s | 118.2 s | 121.8 s |
+| 2 The collect pipeline | 9–19 | 123.9 s | 141.5 s | 147.1 s |
+| 3 The rule id | 20–28 | 102.6 s | 117.9 s | 114.5 s |
+| 4 One list, three records | 29–39 | 128.4 s | 138.4 s | 142.9 s |
+| 5 The boolean trap, and next | 40–48 | 115.5 s | 128.9 s | 130.2 s |
+
+Scene limits honored (no enclosure overlay, no scene-level `rule_id`, `{"markers": 3}` never
+claimed — the engine implies exactly 2 markers on tiny_drc): the count-3 golden, the E.VIA_M2
+violation and every rule_id ride in overlay text, claims and the lab UI marker table. Wishes for
+the engine are listed in `../tools/lab06-notes/LESSON_PLANS.md`.
+
+## Tests (this session, all green)
+
+```bash
+~/eda-venv/bin/python build_site.py --repo ../eda-learning-lab06-drc
+#   48 slides; sentences EN 132, FR 132, ZH 132 — clean
+~/eda-venv/bin/python /home/capeur/.vibe/skills/lesson-animator/scripts/serve.py docs 8090 &
+~/eda-venv/bin/python tools/test_site.py       # 127 checks, 0 failed (EN 41, FR 41, ZH 29, static 16)
+~/eda-venv/bin/python tools/test_lab_site.py   # 218 ok, 0 FAIL (EN 109, FR 109)
+# server stopped afterwards
+```
+
+Clone-side suites (from earlier stages, unchanged): `test_model_vs_checker.py` 302 PASS,
+`test_lab_playwright.py` 110 PASS, checker `--demo.sh` 50 PASS (73 with `--vs-node`, 0 DELTA),
+`stage3_facts.py` 75 PASS.
+
+## Findings for the teacher
+
+- **Shared action-bar N+1 leak:** `platform/assets/interactive-drc-lab.js` `extraActions` renders
+  Boolean / Multi-layer / Engine buttons plus a GOLDENS tally and an `ok=` line in every DRC tool.
+  Lab 06's rebuild avoids it with a self-contained UI; the shared file itself is unchanged
+  (read-only for us).
+- **GOLDENS asymmetry:** Python `GOLDENS` has 13 keys (incl. `engine_ok`); the JS twin has 12
+  (no `engineOk`). The Stage 2 checker treats the Python dict as canonical.
+- **JS twin hardcodes DECK/STARTER/CHIP** instead of reading `tiny_drc.json` (verified identical
+  today; divergence risk if the JSON ever changes).
+- **Stale module media:** the module's old `slides.pptx` / `slides.pdf` / `audio/` / `video.mp4` /
+  `frames/` / `assets/steps/` no longer match the rewritten transcript. They were left untouched
+  (hard rule 4) and **must not be regenerated by the course generators**
+  (`enrich_transcripts.py` rewrites transcripts with wrong claims — never run it on this module).
+- **`common/` gaps** (worked around in module/tool folders): no scene-format emitter, no
+  float-policy helper, no `tests/test_core_parity.py`, no per-module golden checker.
+- **Float DELTA class:** JS keeps raw floats, Python `int()`-truncates in `width()`/`height()`/
+  `horiz_gap()`/`enclosure_margin()`. Closing policy: integer coordinates only in lab/lesson
+  content; the Stage 2 checker rejects non-integer input up front; `--vs-node` measured 0 DELTA.
+- **Misleading name:** `projects_overlap_x` actually tests strict **y**-interval overlap — describe
+  the semantics in narration, never repeat the name.
+- **Implicit collect order:** width → space → enclosure concatenation exists only in the code;
+  the Stage 2 checker writes it as an exact rule with golden tables.
+- **CURRICULUM_MAP scene-fit note item 1** suggests claiming `{"markers": 3}` in storyboards —
+  measured FAIL (`ERROR claim failed: {"markers":3} -> {"markers":2}`); the engine implies exactly
+  2 scene markers on tiny_drc. Recommend updating the note; `{"markers": 2}` passes.
+- **ZH transcript is machine translation** — a native reader should check it before publishing
+  (also flagged in the file's own warning line).
+
+## Not done here
+
+No commits, no pushes — in neither the teacher clone nor this site repo. To publish: commit on
+`main` here, push, enable GitHub Pages on `main` / `/docs`.

@@ -1,0 +1,226 @@
+{
+  "pageTitle": {
+    "fr": "Une exécution, une liste · Lab 06 DRC · partie 1",
+    "zh": "一次运行，一个列表 · Lab 06 DRC · 第一部分"
+  },
+  "eyebrow": {
+    "fr": "Lab 06 · violations DRC · leçon animée, partie 1 sur 5",
+    "zh": "Lab 06 · DRC违规 · 动画课程，第 1 部分（共 5 部分）"
+  },
+  "title": {
+    "fr": "Une exécution, une liste",
+    "zh": "一次运行，一个列表"
+  },
+  "lede": {
+    "fr": "Le lab cinq a exécuté un type de règle à la fois. Une vraie exécution signoff exécute tout le deck en une passe et rapporte chaque violation dans une seule liste — cette leçon construit cette liste sur la petite puce du lab deux. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+    "zh": "lab 五一次只运行一种规则类型。一次真正的签核运行在一遍中执行整个 deck，并在一个列表中报告每个违规——本课在 lab 二的小芯片上构建这个列表。在舞台下方的试一试面板中自己测量图形。"
+  },
+  "note": {
+    "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (puce 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur recalcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1–3) : aucun overlay enclosure n'existe et les marqueurs de scène ne portent pas de rule_id, donc le comptage collecté et les ids de règle ne figurent que dans le texte de l'overlay.",
+    "zh": "数据：对标准 tiny_drc 实例运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每个标记和测量。场景限制（LESSON_PLANS Wishes 1–3）：不存在 enclosure 覆盖层，场景标记不携带 rule_id，因此收集计数和规则 id 仅出现在覆盖层文本中。"
+  },
+  "overlays[0].text": {
+    "fr": "Tout le deck en **une passe**",
+    "zh": "整个 deck，**一遍**完成"
+  },
+  "overlays[0].sub": {
+    "fr": "{chaque violation dans une seule liste@singlelist}",
+    "zh": "{每个违规都在一个列表中@singlelist}"
+  },
+  "overlays[1].text": {
+    "fr": "Notre puce : **cinq formes**, **huit règles**",
+    "zh": "我们的芯片：**五个图形**，**八条规则**"
+  },
+  "overlays[1].sub": {
+    "fr": "{le petit layout du lab deux, pris tel quel@five}",
+    "zh": "{lab 二的小布局，按原样采纳@five}"
+  },
+  "overlays[3].text": {
+    "fr": "Trois exécutions, **une trouvaille chacune**",
+    "zh": "三次运行，**每次一个发现**"
+  },
+  "overlays[3].sub": {
+    "fr": "{personne ne les avait vus côte à côte@nobody}",
+    "zh": "{谁也没有见过它们并排放在一起@nobody}"
+  },
+  "overlays[4].text": {
+    "fr": "Un **rapport** empilé",
+    "zh": "一份叠在一起的**报告**"
+  },
+  "overlays[4].sub": {
+    "fr": "{pas trois formulaires éparpillés sur trois bureaux@clerks}",
+    "zh": "{不是三张表散放在三张桌子上@clerks}"
+  },
+  "overlays[5].rows[0].label": {
+    "fr": "Trois exécutions séparées",
+    "zh": "三次独立运行"
+  },
+  "overlays[5].rows[0].value": {
+    "fr": "3 rapports",
+    "zh": "3 份报告"
+  },
+  "overlays[5].rows[0].note": {
+    "fr": "fusionné à la main",
+    "zh": "手动合并"
+  },
+  "overlays[5].rows[1].label": {
+    "fr": "Une exécution collectée",
+    "zh": "一次收集运行"
+  },
+  "overlays[5].rows[1].value": {
+    "fr": "1 liste",
+    "zh": "1 个列表"
+  },
+  "overlays[5].rows[1].note": {
+    "fr": "ordre fixe",
+    "zh": "顺序固定"
+  },
+  "overlays[6].text": {
+    "fr": "Aucune **nouvelle vérification**",
+    "zh": "没有**新检查**"
+  },
+  "overlays[6].sub": {
+    "fr": "{les vérifications que vous connaissez déjà, en une passe@already}",
+    "zh": "{你已经知道的那些检查，一遍完成@already}"
+  },
+  "overlays[7].text": {
+    "fr": "Le mot : **collect**",
+    "zh": "这个词：**collect**"
+  },
+  "overlays[7].sub": {
+    "fr": "{une exécution fait la fusion pour vous@collect}",
+    "zh": "{一次运行替你完成合并@collect}"
+  },
+  "overlays[9].text": {
+    "fr": "Chaque violation, **un enregistrement**",
+    "zh": "每个违规，**一条记录**"
+  },
+  "overlays[9].sub": {
+    "fr": "{les enregistrements formeront ensemble la liste de marqueurs@marker}",
+    "zh": "{这些记录合起来形成标记列表@marker}"
+  },
+  "overlays[10].text": {
+    "fr": "Liste de marqueurs",
+    "zh": "标记列表"
+  },
+  "overlays[10].sub": {
+    "fr": "un enregistrement par violation",
+    "zh": "每个违规一条记录"
+  },
+  "overlays[11].text": {
+    "fr": "Combien d'**enregistrements** ?",
+    "zh": "多少条**记录**？"
+  },
+  "overlays[11].sub": {
+    "fr": "{chaque exécution individuelle a trouvé une violation@singlerun}",
+    "zh": "{每次单独运行都发现一个违规@singlerun}"
+  },
+  "questions[0].text": {
+    "fr": "Les labs précédents ont chacun exécuté un type de règle sur cette même puce. Combien de violations ces exécutions ont-elles trouvées entre elles ?",
+    "zh": "之前的每个 lab 都在这同一芯片上运行了一种规则类型。这些运行一共发现了多少个违规？"
+  },
+  "questions[0].hint": {
+    "fr": "Souvenez-vous de ce que chaque exécution d'un seul type a rapporté sur cette puce.",
+    "zh": "回忆每次单类型运行在这个芯片上报告了什么。"
+  },
+  "questions[0].options[0].label": {
+    "fr": "Une",
+    "zh": "一个"
+  },
+  "questions[0].options[0].reply": {
+    "fr": "Non — chaque exécution a trouvé sa propre violation sur cette puce.",
+    "zh": "不对——每次运行在这个芯片上都发现了自己的违规。"
+  },
+  "questions[0].options[1].label": {
+    "fr": "Trois",
+    "zh": "三个"
+  },
+  "questions[0].options[1].reply": {
+    "fr": "Oui — une trouvaille par exécution. La diapositive suivante les met côte à côte.",
+    "zh": "对——每次运行一个发现。下一页将它们并排放在一起。"
+  },
+  "questions[0].options[2].label": {
+    "fr": "Huit",
+    "zh": "八个"
+  },
+  "questions[0].options[2].reply": {
+    "fr": "Non — huit est le nombre de règles du deck, pas le nombre de violations.",
+    "zh": "不对——八是 deck 的规则数，而不是违规数。"
+  },
+  "questions[1].text": {
+    "fr": "L'exécution collectée fusionne les rapports en une seule liste. Que devient chaque violation dans cette liste ?",
+    "zh": "收集运行把报告合并成一个列表。在该列表中，每个违规变成什么？"
+  },
+  "questions[1].hint": {
+    "fr": "Imaginez une violation passant dans le rapport fusionné.",
+    "zh": "想象一个违规进入合并后的报告。"
+  },
+  "questions[1].options[0].label": {
+    "fr": "Une règle du deck",
+    "zh": "一条 deck 规则"
+  },
+  "questions[1].options[0].reply": {
+    "fr": "Non — les règles restent dans le deck ; la liste contient ce que les exécutions ont trouvé.",
+    "zh": "不对——规则留在 deck 中；列表保存的是运行发现的内容。"
+  },
+  "questions[1].options[1].label": {
+    "fr": "Un enregistrement",
+    "zh": "一条记录"
+  },
+  "questions[1].options[1].reply": {
+    "fr": "Oui — un enregistrement par violation. La diapositive suivante nomme la liste qu'ils forment.",
+    "zh": "对——每个违规一条记录。下一页会指出它们形成的列表。"
+  },
+  "questions[1].options[2].label": {
+    "fr": "Une nouvelle vérification",
+    "zh": "一个新检查"
+  },
+  "questions[1].options[2].reply": {
+    "fr": "Non — ce lab n'ajoute aucune nouvelle vérification ; il collecte les exécutions que vous connaissez déjà.",
+    "zh": "不对——这个 lab 不添加任何新检查；它收集你已经知道的那些运行。"
+  },
+  "question.text": {
+    "fr": "Chaque exécution individuelle a trouvé une violation. Combien d'enregistrements une exécution collectée rapporte-t-elle ici ?",
+    "zh": "每次单独运行都发现一个违规。一次收集运行在这里报告多少条记录？"
+  },
+  "question.hint": {
+    "fr": "Repensez à ce que chaque exécution a trouvé.",
+    "zh": "回忆每次运行发现了什么。"
+  },
+  "question.options[0].label": {
+    "fr": "Deux",
+    "zh": "两个"
+  },
+  "question.options[0].reply": {
+    "fr": "Non — une par type de règle. La Partie 2 les compte.",
+    "zh": "不对——每种规则类型一个。第二部分会统计它们。"
+  },
+  "question.options[1].label": {
+    "fr": "Trois",
+    "zh": "三个"
+  },
+  "question.options[1].reply": {
+    "fr": "Oui — width, space, enclosure. La Partie 2 construit la liste.",
+    "zh": "对——width、space、enclosure。第二部分构建列表。"
+  },
+  "question.options[2].label": {
+    "fr": "Quatre",
+    "zh": "四个"
+  },
+  "question.options[2].reply": {
+    "fr": "Pas quatre — la Partie 5 explique pourquoi le hit booléen reste à l'extérieur.",
+    "zh": "不是四个——第五部分解释了为什么布尔命中留在列表外。"
+  },
+  "chapters[0].title": {
+    "fr": "Une exécution, une liste",
+    "zh": "一次运行，一个列表"
+  },
+  "chapters[1].title": {
+    "fr": "Le rapport empilé des employés",
+    "zh": "文员们叠在一起的报告"
+  },
+  "chapters[2].title": {
+    "fr": "La liste de marqueurs",
+    "zh": "标记列表"
+  }
+}

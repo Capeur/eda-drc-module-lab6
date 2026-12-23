@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 06 — DRC violations · DRC for EDA</title>
+  <meta name="description" content="Lab 06 of the DRC for EDA course: one signoff run collects the whole rule deck into a single marker list, told in five short animated lessons, with an interactive browser lab, a Python checker and a quiz.">
+  <link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="crumb">DRC for EDA · <strong>Lab 06</strong></span>
+      <nav class="toc" aria-label="On this page">
+        <a href="#lessons">Lessons</a>
+        <a href="#lab">Interactive lab</a>
+        <a href="#implement">Implement</a>
+        <a href="#quiz">Quiz</a>
+        <a href="#transcript">Transcript</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="Language">
+          <a class="lang-switch on" href="index.html" hreflang="en" lang="en" data-lang="en">EN</a>
+          <a class="lang-switch" href="fr/index.html" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+          <a class="lang-switch" href="zh/index.html" hreflang="zh" lang="zh" data-lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="Dark" data-light="Light" aria-label="Switch the light / dark theme" title="Light / dark theme (remembered; also applies to the lessons and the lab)">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <p class="eyebrow">Lab 06 · Violation markers</p>
+        <h1>DRC violations</h1>
+        <p class="lead">A real signoff run executes the whole rule deck in one pass and reports every violation in a single list. This lab builds that list: width records first, then space, then enclosure, each carrying the rule id of the deck rule that produced it — and the deck's boolean hits stay out. Five short lessons tell the story, then the browser lab lets you run the collect yourself.</p>
+      </div>
+    </div>
+
+    <section id="lessons">
+    <div class="wrap wrap-wide">
+      <div class="card lessons-head">
+        <h2>Animated lessons</h2>
+        <p>Five short lessons, drawn live in the browser and told by a voice. The next one starts by itself; pause and guess when a question appears. The voice follows the language of this page, and the subtitles menu under each lesson also offers the other languages.</p>
+      </div>
+      <div class="card lessons-card">
+        <iframe class="lesson-player" src="lessons/index.html" title="Animated lesson" allow="autoplay" style="width:100%;border:0;min-height:700px"></iframe>
+      </div>
+      <script>
+addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height") f.style.height = e.data.h + 16 + "px"; });
+      </script>
+    </div>
+  </section>
+
+    <div class="wrap">
+    <section id="lab">
+      <h2>Interactive lab</h2>
+      <div class="card lab-grid">
+        <a href="tools/violation-markers/index.html"><img src="img/lab-starter.webp" loading="lazy" alt="The DRC violations browser lab: the tiny chip with its five shapes, the marker table with its rule id column and the count badge"></a>
+        <div>
+          <p>Run it and play with it, right in the browser:</p>
+          <ul>
+            <li>Press Collect on the tiny chip: the marker table fills row by row and the count badge shows 3.</li>
+<li>Read the rule id column top to bottom: W.M1, S.M1, E.VIA_M2 — width first, then space, then enclosure.</li>
+<li>Select a shape, move it with the arrows or resize it, and press Collect again: an edit cancels the previous run.</li>
+<li>Load the example files and watch the count change — the boolean-excluded layout collects 0 records.</li>
+          </ul>
+          <p>Nine challenges, from Intro to Stretch, check what you built, not the button you pressed. Nothing passes on load, from a preset or from the study reveal, and an edit after a run cancels that run.</p>
+          <div class="btns"><a class="btn primary" href="tools/violation-markers/index.html">Open the lab</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement">
+      <h2>Implement (Track A)</h2>
+      <p>Write <code>collect_violations</code> yourself, from the written rules, and check it against the goldens. The commands below run inside the <a href="https://github.com/yongfu-li/eda-learning">course repository</a>, from <code>courses/learn_drc/module02-03-violation-markers/</code>.</p>
+      <div class="files">
+        <a href="examples/tiny_drc.json" download><code>tiny_drc.json</code><small>The five shapes, three layers and the eight-rule deck (canonical)</small></a>
+<a href="examples/violation_markers_check.py" download><code>violation_markers_check.py</code><small>Golden self-check; --impl checks your code, --vs-node compares with JavaScript, --json emits the lesson data</small></a>
+<a href="examples/ex_boolean_excluded.json" download><code>ex_boolean_excluded.json</code><small>Boolean hit present, zero geometry violations: collect reports 0</small></a>
+<a href="examples/ex_collect_order.json" download><code>ex_collect_order.json</code><small>The deck lists the space rule first: the list still starts with width</small></a>
+<a href="examples/ex_equal_limit.json" download><code>ex_equal_limit.json</code><small>All three types exactly at limit: 0 violations (equality passes)</small></a>
+<a href="examples/ex_enclosure_detail.json" download><code>ex_enclosure_detail.json</code><small>Any-pass-wins, first-failing-outer detail, null detail</small></a>
+<a href="examples/ex_touching.json" download><code>ex_touching.json</code><small>x-touching violates (gap 0); y-touching forms no pair</small></a>
+      </div>
+      <div class="card md">
+        <h1>Examples — Lab 06: DRC violations (violation markers)</h1>
+<p><strong>Goal.</strong> One signoff DRC run executes the <strong>whole rule deck</strong> and reports every violation in a
+<strong>single marker list</strong>, each record carrying the <code>rule_id</code> of the deck rule that produced it.
+Lab 05 ran one rule type at a time; this lab collects them. The per-type semantics are yours
+from Labs 03–05 — width <code>thin = min(w,h) &lt; limit</code> (Lab 03), space <code>gap &lt; limit</code> on facing edges
+(Lab 04), enclosure margins <code>&gt;= limit</code> inside a containing outer (Lab 05) — referenced here in
+one line each, never re-taught. What is new is the <strong>orchestration</strong>: the fixed collect order,
+the unified <code>rule_id</code>-keyed list, the count golden, and the boolean-exclusion pitfall.</p>
+<p>On the canonical instance (<code>examples/tiny_drc.json</code>, loaded since Lab 02) the collected list is
+exactly <strong>3 records</strong>, in order: <strong>W.M1</strong> on D (thin 1 &lt; 3), <strong>S.M1</strong> on [A,B] (gap 1 &lt; 2),
+<strong>E.VIA_M2</strong> on V (detail null — no M2 shape contains V). The deck's boolean rule hits V too,
+but boolean hits are <strong>not</strong> geometry violations and are never collected — the count stays 3,
+not 4.</p>
+<p>Everything below is produced by the checker; run it yourself:</p>
+<pre><code class="language-bash">python3 examples/violation_markers_check.py --show        # every table, with full detail
+python3 examples/violation_markers_check.py --vs-node     # + 0-DELTA parity vs the JS core
+</code></pre>
+<h2>API (what to implement)</h2>
+<pre><code class="language-python">def collect_violations(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}:
+    &quot;&quot;&quot;The whole deck -&gt; ONE list: width ++ space ++ enclosure, in that order.&quot;&quot;&quot;
+
+# optional (Labs 03-05 functions; checked when present, SKIP otherwise):
+def check_width(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_spacing(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_enclosure(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_boolean(data) -&gt; {&quot;hits&quot;: [...], &quot;count&quot;: int}
+</code></pre>
+<p><code>data</code> is the instance dict <code>{"chip", "layers", "shapes", "deck"}</code>: shapes are
+<code>{"id", "layer", "x0", "y0", "x1", "y1"}</code> with <strong>integer</strong> coordinates (the checker rejects
+non-integer input — the float policy that keeps the Python and JS twins value-equal), and deck
+rules carry <code>"id"</code>, <code>"type"</code> and their type-specific keys. Check your file with
+<code>python3 examples/violation_markers_check.py --impl my_impl.py</code>; missing functions report <code>SKIP</code>.</p>
+<h2>The exact rules</h2>
+<ol>
+<li><strong>Ordered concatenation, not a set union.</strong> <code>collect_violations(data)</code> = width violations
+   <code>++</code> space violations <code>++</code> enclosure violations, <strong>in that fixed order</strong> (width first, then
+   space, then enclosure — both twins). No dedup, no re-sorting: the list order is part of the
+   golden. Deck order does <strong>not</strong> decide the list order (see <code>ex_collect_order.json</code>).</li>
+<li><strong>Every record carries <code>rule_id</code></strong> — the id of the deck rule that produced it (<code>W.M1</code>,
+   <code>S.M1</code>, <code>E.VIA_M2</code>, …). The collected list is <strong>heterogeneous, keyed by <code>rule_id</code></strong>:
+   width/space records have <code>{rule_id, type, layer, shapes, value, limit}</code>; enclosure records
+   have <code>{rule_id, type, shapes, inner, outer_layer, inner_layer, limit, detail}</code> instead —
+   no <code>value</code>/<code>layer</code> keys. The schema difference <strong>survives</strong> collection.</li>
+<li><strong>Width sub-order</strong> (Lab 03, one line): per width rule in <strong>deck order</strong>, per shape on the
+   rule's layer in <strong>input order</strong>; violation when <code>thin = min(w, h) &lt; limit</code> (strict —
+   equality passes).</li>
+<li><strong>Space sub-order</strong> (Lab 04, one line): per space rule in deck order, same-layer pairs in
+   <strong>input order</strong> (<code>i&lt;j</code>); the y-projections must overlap <strong>strictly</strong> (y-touching is no
+   pair); violation when <code>gap &lt; limit</code> (strict — equality passes; x-touching or x-overlapping
+   gives gap 0, which <strong>violates</strong> when limit &gt; 0); marker shapes ordered <strong>[left, right] by
+   x0</strong> (equal x0: the first input shape is "left").</li>
+<li><strong>Enclosure sub-order</strong> (Lab 05, one line): per enclosure rule in deck order, per inner
+   shape in input order; the inner <strong>passes</strong> when ANY containing outer has all four margins
+   <code>&gt;= limit</code> (equality passes); otherwise <strong>one</strong> violation per inner with <code>detail</code> = the
+   <strong>first</strong> containing outer (input order) whose margins fail — <strong>null</strong> when no outer
+   contains the inner at all.</li>
+<li><strong>Boolean exclusion (this lab's pitfall).</strong> Boolean hits (the deck's <code>and_not</code> rules —
+   Lab 08 owns that rule type) are <strong>not</strong> geometry violations and are <strong>never</strong> collected.
+   On tiny_drc the boolean rule hits V, yet <code>violation_count</code> stays <strong>3</strong>, not 4.</li>
+<li><strong>Count golden.</strong> On tiny_drc the list is exactly the 3 records above, every one with a
+   non-empty <code>rule_id</code> that exists in the deck.</li>
+<li><strong>Integer coordinates.</strong> Non-integer input is rejected up front (rule 8 of the checker).</li>
+</ol>
+<h2>Pseudocode</h2>
+<pre><code class="language-text">collect_violations(data):
+    width_v   = check_width(data)      # Lab 03 semantics, deck order x input order
+    space_v   = check_spacing(data)    # Lab 04 semantics, pairs in input order (i&lt;j)
+    encl_v    = check_enclosure(data)  # Lab 05 semantics, one record per failing inner
+    return width_v ++ space_v ++ encl_v      # ORDERED concatenation — not a union,
+                                             # not deck order; boolean hits excluded
+</code></pre>
+<h2>Golden tables (pasted from <code>python3 examples/violation_markers_check.py --show</code>)</h2>
+<p>Canonical chip (<code>tiny_drc.json</code>): A M1 (2,2)-(10,6) · B M1 (11,2)-(15,5) · D M1 (18,2)-(19,8) ·
+C M2 (4,8)-(14,12) · V VIA (5,3)-(7,5); deck: W.M1/W.M2/W.VIA (width 3/3/2), S.M1/S.M2
+(space 2/2), E.VIA_M1/E.VIA_M2 (enclosure 1/1), B.VIA_M1_not_M2 (boolean and_not).</p>
+<p>The collected list on tiny_drc (checker <code>collect/canonical</code>):</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>rule_id</th>
+<th>type</th>
+<th>shapes</th>
+<th>value / detail</th>
+<th>limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>W.M1</code></td>
+<td>width</td>
+<td>[D]</td>
+<td>value 1 (thin = min(1,6))</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>S.M1</code></td>
+<td>space</td>
+<td>[A, B] (left-first by x0)</td>
+<td>value 1 (gap)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>E.VIA_M2</code></td>
+<td>enclosure</td>
+<td>[V]</td>
+<td>detail <strong>null</strong> (no M2 shape contains V)</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><code>E.VIA_M1</code> passes: V sits inside M1 A with margins left 3 / right 3 / bottom 1 / top 1, all
+<code>&gt;= 1</code> (checker <code>func/canonical_enclosure</code>). The boolean rule hits V (1 hit, checker
+<code>func/canonical_boolean</code>) but appears <strong>nowhere</strong> in the list above.</p>
+<p>Per-measurement trace (from <code>--json</code> → <code>measurements</code>, each re-verified by the lesson engine):</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Value</th>
+<th>Limit</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>width A</td>
+<td>4</td>
+<td>3</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>width B</td>
+<td>3</td>
+<td>3</td>
+<td>pass (equality)</td>
+</tr>
+<tr>
+<td>width D</td>
+<td>1</td>
+<td>3</td>
+<td><strong>violation</strong></td>
+</tr>
+<tr>
+<td>width C (M2)</td>
+<td>4</td>
+<td>3</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>width V (VIA)</td>
+<td>2</td>
+<td>2</td>
+<td>pass (equality)</td>
+</tr>
+<tr>
+<td>space A–B</td>
+<td>1</td>
+<td>2</td>
+<td><strong>violation</strong></td>
+</tr>
+<tr>
+<td>space A–D</td>
+<td>8</td>
+<td>2</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>space B–D</td>
+<td>3</td>
+<td>2</td>
+<td>pass</td>
+</tr>
+</tbody>
+</table>
+<p>All golden tables (16 collect tables + 6 per-type func tables + 8 quiz recomputations —
+<strong>50 PASS, 0 FAIL</strong>; with <code>--vs-node</code>: <strong>73 PASS, 0 FAIL, 0 DELTA</strong> over 16 collect probes +
+4 per-type probes + 3 hardcoded-copy guards):</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Expected</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collect/canonical</code></td>
+<td>the 3 records above, in that order</td>
+<td>the count golden; boolean hit excluded</td>
+</tr>
+<tr>
+<td><code>collect/canonical_reversed</code></td>
+<td>same 3 records</td>
+<td>reversed input changes nothing here (per-shape rules; the one pair is still [A,B] by x0)</td>
+</tr>
+<tr>
+<td><code>collect/p1_collect_order</code></td>
+<td>[W.M1 on Q, S.M1 on [P,Q], E.VIA_M2 on R]</td>
+<td>deck lists the <strong>space</strong> rule first — collect order is by <strong>type</strong>, and the boolean hit on R is excluded</td>
+</tr>
+<tr>
+<td><code>collect/p2_boolean_excluded</code></td>
+<td><code>[]</code> (count 0)</td>
+<td>boolean hit present, zero geometry violations — collect reports 0, not 1</td>
+</tr>
+<tr>
+<td><code>collect/p3_equal_limit</code></td>
+<td><code>[]</code></td>
+<td>thin 3 == 3, gap 2 == 2, margins 1 == 1: equality passes on all three types</td>
+</tr>
+<tr>
+<td><code>collect/p4_touching</code></td>
+<td>1 record: S.M1 on [T1,T2], value <strong>0</strong></td>
+<td>x-touching gives gap 0 &lt; 2 and <strong>violates</strong>; y-touching forms no pair</td>
+</tr>
+<tr>
+<td><code>collect/p5_enclosure_detail</code></td>
+<td>2 records: V2 (detail = Oa, margins 1/4/1/4), V3 (detail null)</td>
+<td>V1 passes via the second outer (any-pass-wins); V2's detail is the <strong>first</strong> failing outer; V3 has no containing outer</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order</code></td>
+<td>[S.M1 [A,B] v1, S.M1 [B,C] v1]</td>
+<td>pairs form in input order (i&lt;j)</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order_reversed</code></td>
+<td>[S.M1 [B,C] v1, S.M1 [A,B] v1]</td>
+<td>reversed input reverses the pair order — the order is part of the golden</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie</code></td>
+<td>[S.M1 [T1,T2] v0]</td>
+<td>equal x0 → the <strong>first input</strong> shape is "left" (&lt;=)</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie_reversed</code></td>
+<td>[S.M1 [T2,T1] v0]</td>
+<td>reversed input flips the tie — pins the &lt;= rule</td>
+</tr>
+<tr>
+<td><code>collect/ex_*</code> (5 files)</td>
+<td>see the table below</td>
+<td>each file flips exactly one idea</td>
+</tr>
+</tbody>
+</table>
+<p>Extra example files (each flips exactly one idea; all in <code>examples/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Idea</th>
+<th>Checker result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ex_boolean_excluded.json</code></td>
+<td>boolean hit present, zero geometry violations</td>
+<td>count <strong>0</strong>, not 1 (A passes width thin 8 ≥ 3; no M1 pair; V inside A margins 2/4/2/4 ≥ 1; boolean hits V)</td>
+</tr>
+<tr>
+<td><code>ex_collect_order.json</code></td>
+<td>deck lists S.M1 <strong>first</strong></td>
+<td>list is still [width Q, space [P,Q], enclosure R] — type order beats deck order; boolean hit on R excluded</td>
+</tr>
+<tr>
+<td><code>ex_equal_limit.json</code></td>
+<td>all three types exactly at limit (M2/VIA variant)</td>
+<td>count <strong>0</strong> (thin 3 == 3, gap 2 == 2, margins 1 == 1)</td>
+</tr>
+<tr>
+<td><code>ex_enclosure_detail.json</code></td>
+<td>any-pass-wins + first-failing detail + null</td>
+<td>2 records: V2 (detail Oa, margins 0/5/0/5), V3 (detail null); V1 passes via Ob</td>
+</tr>
+<tr>
+<td><code>ex_touching.json</code></td>
+<td>x-touching vs y-touching</td>
+<td>1 record: S.M1 on [T1,T2] value <strong>0</strong>; T1–T3 y-touching forms no pair</td>
+</tr>
+</tbody>
+</table>
+<h2>The pattern-scene data (<code>--json</code>)</h2>
+<p><code>python3 examples/violation_markers_check.py --json</code> emits <strong>exactly</strong> the lesson-animator
+pattern-scene data shape (storyboard.md "Pattern scene"): <code>chip</code>, <code>layers</code>, <code>colors</code>,
+<code>shapes</code>, <code>rules</code>, <code>markers</code>, <code>measurements</code>. The <code>rules</code> maps are <strong>derived from the deck</strong>:
+<code>min_width {M1:3, M2:3, VIA:2}</code>, <code>min_space {M1:2, M2:2}</code>, <code>min_enclosure {VIA_in_M1:1,
+VIA_in_M2:1}</code> (identical to <code>pattern-matching-core.js</code> RULES; boolean rules have no scene
+representation). <code>markers</code> lists the collected <strong>width + space</strong> records in collect order,
+mapped to the scene schema <code>{type, layer, shapes, value, limit}</code> — <strong>no <code>rule_id</code></strong> (the scene
+marker schema has none) and <strong>no enclosure marker</strong> (the scene has no enclosure overlay; the
+engine rejects any file marker not width/space-implied by the shapes+rules, both ways).
+Verified end-to-end: a proof lesson built with <code>--data &lt;this --json&gt;</code> passes
+<code>check_lesson.py</code> with <strong>0 errors, 0 warnings</strong> — "12 marker(s)/measurement(s) recomputed by
+the engine, all equal", claims 3/3. Consequence for storyboards: the engine-verifiable marker
+count on tiny_drc is <strong>2</strong> (<code>{"markers": 2}</code> passes; <code>{"markers": 3}</code> fails — measured); the
+third collected violation (E.VIA_M2 on V) and every <code>rule_id</code> ride in <strong>overlay text and the
+lab UI marker table</strong>, never in scene marker objects.</p>
+<h2>Try these</h2>
+<pre><code class="language-bash"># full self-check with every table in detail
+python3 examples/violation_markers_check.py --show
+
+# check your own implementation (SKIP = function not written yet)
+python3 examples/violation_markers_check.py --impl my_impl.py
+
+# 0-DELTA parity with the browser lab's JavaScript core (node required)
+python3 examples/violation_markers_check.py --vs-node
+
+# the lesson-animator pattern-scene data file (Stage 5b --data input)
+python3 examples/violation_markers_check.py --json &gt; /tmp/drc-data.json
+python3 examples/violation_markers_check.py --json --data examples/ex_collect_order.json
+
+# proof the tables bite: each wrong/ file must FAIL (exit code 1)
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_includes_boolean.py
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_constant_answer.py
+</code></pre>
+<p>The <code>examples/wrong/</code> gallery — each file breaks exactly one rule and the checker catches it
+(FAIL counts measured by running <code>--impl</code> on each file; every file exits 1):</p>
+<table>
+<thead>
+<tr>
+<th>Wrong file</th>
+<th>Defect</th>
+<th>Caught by (measured)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_includes_boolean.py</code></td>
+<td>boolean hits appended to the collected list</td>
+<td>10 FAIL: <code>collect/canonical</code>, <code>canonical_reversed</code>, <code>p1</code>, <code>p2</code>, <code>ex_boolean_excluded</code>, <code>ex_collect_order</code> + quiz q1, q2, q4, q6 (canonical count 4 instead of 3)</td>
+</tr>
+<tr>
+<td><code>wrong_deck_order.py</code></td>
+<td>deck-order iteration instead of type-order concatenation</td>
+<td>3 FAIL: <code>collect/p1_collect_order</code>, <code>collect/ex_collect_order</code>, quiz q7 — <strong>passes <code>collect/canonical</code> because the canonical deck lists width rules first; that is the trap</strong></td>
+</tr>
+<tr>
+<td><code>wrong_constant_answer.py</code></td>
+<td>memorized canonical golden, inputs ignored</td>
+<td>15 FAIL: all 14 non-canonical collect tables + quiz q6 — <strong>passes <code>collect/canonical</code> by construction; that is the trap</strong></td>
+</tr>
+<tr>
+<td><code>wrong_missing_rule_id.py</code></td>
+<td>records carry no <code>rule_id</code></td>
+<td>20 FAIL: the 12 collect tables with records + all 6 func tables + quiz q3, q8</td>
+</tr>
+<tr>
+<td><code>wrong_mutates_input.py</code></td>
+<td>sorts the caller's shapes and rewrites the deck in place</td>
+<td>8 FAIL: the input-integrity check on every table whose input the mutation actually changes — a check that changes state is not a check</td>
+</tr>
+<tr>
+<td><code>wrong_equal_fails.py</code></td>
+<td><code>&lt;=</code> for width/space, <code>&gt;</code> for enclosure margins (equality fails)</td>
+<td>9 FAIL: <code>collect/canonical</code>, <code>canonical_reversed</code>, <code>p3_equal_limit</code>, <code>ex_equal_limit</code>, <code>func/canonical_width</code>, <code>func/canonical_enclosure</code> + quiz q1, q2, q5</td>
+</tr>
+</tbody>
+</table>
+<h2>Starter prompts (ask <em>why</em>)</h2>
+<ul>
+<li>Explain in one sentence why the collected list on tiny_drc has 3 records although the deck
+  has 8 rules and the boolean rule also hits V.</li>
+<li>Why is the collect order width → space → enclosure and not the deck order? What would break
+  on <code>ex_collect_order.json</code> if you iterated the deck as written?</li>
+<li>Why does <code>ex_boolean_excluded.json</code> report 0 violations while its boolean rule hits?</li>
+<li>On <code>ex_enclosure_detail.json</code>, why does V1 produce no record although outer Oa fails it —
+  and why does V2's <code>detail</code> name Oa and not Ob?</li>
+<li>Why does x-touching (gap 0) violate while y-touching forms no pair at all?</li>
+<li>What would change on tiny_drc if width used <code>&lt;=</code> instead of <code>&lt;</code>? Which shapes would flip?</li>
+</ul>
+<h2>Next lab</h2>
+<p>The collected list mixes single-layer rules (<code>W.M1</code>, <code>S.M1</code>) and cross-layer rules
+(<code>E.VIA_M2</code>). Which rules in the deck actually reach across layers? <strong>Lab 07 classifies the
+deck.</strong></p>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>Quiz</h2>
+      <p>8 quick questions on this lab. Pick an answer for each, then check.</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="Check my answers" data-reset="Reset" data-pass="passed"
+           data-fail="try again" data-true="True" data-false="False"></div>
+      <script type="application/json" id="quiz-data">{"module": "module02-03-violation-markers", "questions": [{"id": "q1", "question": "On examples/tiny_drc.json, how many violations does one collect run report?", "choices": ["1", "3", "4", "8"], "answer": 1, "explain": "Exactly 3 records: W.M1 on D (thin 1 < 3), S.M1 on [A,B] (gap 1 < 2), E.VIA_M2 on V (detail null). The boolean hit on V is NOT counted (checker: collect/canonical, quiz/q1 recomputes it)."}, {"id": "q2", "question": "In which order do the rule types appear in the collected list?", "choices": ["whatever order the deck lists them in", "width, then space, then enclosure", "space, then width, then enclosure", "sorted alphabetically by rule_id"], "answer": 1, "explain": "collect_violations is an ORDERED concatenation: width violations ++ space violations ++ enclosure violations, in that fixed order — not a set union and not deck order (checker: collect/canonical, collect/p1_collect_order, quiz/q2)."}, {"id": "q3", "question": "Which rule_id does the space violation on shapes A and B carry?", "choices": ["W.M1", "S.M2", "S.M1", "E.VIA_M2"], "answer": 2, "explain": "The pair A-B is on layer M1 and the deck's M1 space rule is S.M1 (limit 2, gap 1), so the record's rule_id is S.M1 (checker: collect/canonical, quiz/q3 recomputes it from the collected list)."}, {"id": "q4", "question": "The deck's boolean rule B.VIA_M1_not_M2 hits shape V. Does the collected list include that hit?", "choices": ["Yes, as a fourth record", "Only when the violation count is even", "No — boolean hits are not geometry violations", "Yes, but without a rule_id"], "answer": 2, "explain": "Boolean hits are not geometry violations: collect_violations deliberately excludes check_boolean, so the count stays 3, not 4 (checker: func/canonical_boolean shows the 1 hit, collect/canonical shows it absent, quiz/q4)."}, {"id": "q5", "question": "What does the enclosure violation on V (rule E.VIA_M2) carry in its detail field?", "choices": ["the margins measured against shape C", "null — no M2 shape contains V", "the value 1", "the rule_id of W.VIA"], "answer": 1, "explain": "detail is the FIRST containing outer whose margins fail, or null when no outer contains the inner at all. No M2 shape contains V (C sits at y 8-12, V at y 3-5), so detail is null (checker: collect/canonical, quiz/q5)."}, {"id": "q6", "question": "On examples/ex_boolean_excluded.json the boolean rule hits shape V, but how many violations does collect report?", "choices": ["1", "2", "0", "3"], "answer": 2, "explain": "Zero: A passes width (thin 8 >= 3), there is no M1 pair, and V sits inside A with margins 2/4/2/4 >= 1. The boolean hit exists but is excluded, so collect reports 0 records (checker: collect/ex_boolean_excluded, quiz/q6)."}, {"id": "q7", "question": "On examples/ex_collect_order.json the deck lists the space rule S.M1 first. Which violation comes first in the collected list?", "choices": ["the space violation on [P,Q]", "the enclosure violation on R", "the boolean hit on R", "the width violation on Q"], "answer": 3, "explain": "The width violation on Q: collect order is by TYPE (width ++ space ++ enclosure), not deck order, and the boolean hit is excluded (checker: collect/ex_collect_order, quiz/q7)."}, {"id": "q8", "question": "Does every record in the collected list carry a non-empty rule_id?", "choices": ["Only the width records", "Yes — every record carries the id of the deck rule that produced it", "No — rule_id is optional", "Only the first record"], "answer": 1, "explain": "Yes: the unified marker list is keyed by rule_id — W.M1, S.M1, E.VIA_M2 on tiny_drc — and the per-type schemas stay heterogeneous after collection (checker: collect/canonical rule_id check, quiz/q8)."}]}</script>
+    </section>
+
+    <section id="transcript">
+      <details class="card transcript">
+        <summary>Full narration transcript</summary>
+        <h3>One run, one list</h3><p>Lab five ran one rule type at a time. A real signoff run executes the whole deck in one pass. It reports every violation in a single list. This lab builds that list.</p>
+<h3>The chip we use</h3><p>Our chip is the tiny layout from Lab two, with its five shapes and its eight-rule deck. This lab takes all of that as given. We only add the collecting run on top.</p>
+<h3>Three labs, three finds</h3><p>Lab three ran the width rules and found one violation. Lab four ran the space rules and found one. The enclosure run found one as well. Nobody had seen them side by side yet.</p>
+<h3>Three forms, one report</h3><p>Think of three clerks at three desks. Each clerk files one form. Signoff wants one stacked report, not three loose forms lying on three desks.</p>
+<h3>No new check</h3><p>This lab teaches no new check. It runs the checks you already know, side by side, in one pass.</p>
+<h3>No hand merging</h3><p>Merging three reports by hand invites mistakes. One run does the merging for you. That is what the word collect means in this lab.</p>
+<h3>The marker list</h3><p>Each violation becomes one record in that report. The records together form the marker list. That list is what signoff reads at the end.</p>
+<h3>How many records?</h3><p>Each single run found one violation on this chip. Pause and guess: how many records does one collected run report here?</p>
+<h3>Three</h3><p>Three. One collected run reports three records on this chip. Here is how the run builds that list, step by step.</p>
+<h3>The collect pipeline</h3><p>The collect run has three steps. First it runs the width rules. Then it runs the space rules. Then it runs the enclosure rules.</p>
+<h3>Same input, three steps</h3><p>Every step reads the same chip and the same deck. Only the rule type changes from step to step.</p>
+<h3>Append, one after another</h3><p>Each step hands over the records it found. The run appends them one after another. Width records first, then space, then enclosure. The list grows as each step finishes.</p>
+<h3>Back to the clerks</h3><p>Back to the clerks. The run stacks width forms first, then space forms, then enclosure forms.</p>
+<h3>Fixed by rule type</h3><p>That order is fixed by rule type. The order of the rules inside the deck does not decide it.</p>
+<h3>The deck order trap</h3><p>One example file lists the space rule first in its deck. Its collected list still starts with the width record. Type order beats deck order every time.</p>
+<h3>Nothing merged, nothing sorted</h3><p>Nothing is merged or re-sorted along the way. No record is dropped and none is duplicated. The order of the list is part of the answer.</p>
+<h3>A predictable report</h3><p>A fixed order makes the report predictable. Any tool that reads the list knows exactly where each type sits.</p>
+<h3>One record per violation</h3><p>Each step adds one record per violation it finds. A step that finds nothing simply adds nothing to the list. Empty steps are normal and harmless.</p>
+<h3>Which rule fired?</h3><p>The three records come from three different rules. Pause and guess: what field names the rule that produced each record?</p>
+<h3>The rule id</h3><p>The rule id. Every record carries the id of the deck rule that produced it. That small field ties the whole list together.</p>
+<h3>Copied from the deck</h3><p>The id is copied straight from the deck rule. The width record on shape D carries W.M1, the id of its rule.</p>
+<h3>A luggage tag</h3><p>Think of a luggage tag on a bag. The tag names the flight. The rule id names the rule behind the record. You read the tag to know where the bag goes.</p>
+<h3>Exactly one per record</h3><p>Every record carries exactly one id. A record that arrived without an id would be incomplete. One record, one rule, one id.</p>
+<h3>Ids match the deck</h3><p>Each id matches a rule that exists in the deck. No invented ids ever appear in the list.</p>
+<h3>Keyed by rule id</h3><p>The list is keyed by rule id. You can trace any record back to the deck rule that fired.</p>
+<h3>The marker table</h3><p>In the browser lab the marker table shows a rule id column. Each row of that table is one record. The count badge next to it shows the list length.</p>
+<h3>Same type, different ids</h3><p>Two records can share a type and still carry different ids. The id, not the type, names the exact rule.</p>
+<h3>Same fields?</h3><p>Width records carry a value and a layer. Pause and guess: does the enclosure record carry the same fields?</p>
+<h3>No, different fields</h3><p>No. The enclosure record carries a different set of fields. The collected list mixes different record kinds, and that is allowed.</p>
+<h3>Width and space records</h3><p>Width and space records carry a value, a limit and a layer. Those fields sit on every one of their records. The value says what was measured.</p>
+<h3>The enclosure record</h3><p>The enclosure record carries an inner shape, two layer names and a detail field instead. It has no value field at all.</p>
+<h3>The difference survives</h3><p>That difference survives the collection. Collecting does not rewrite the records into one mold.</p>
+<h3>Different fields, one key</h3><p>Different fields, one shared key. The rule id is the field that every record in the list carries. That key is what makes the mixed list readable.</p>
+<h3>The count golden</h3><p>On our chip the collected list holds exactly three records. That count is the number we check against. A different count means something in the run went wrong.</p>
+<h3>Record one</h3><p>Record one is W.M1 on shape D. Its value is one, against a limit of three. It sits first in the list.</p>
+<h3>Record two</h3><p>Record two is S.M1 on shapes A and B. Its value is one, against a limit of two. It sits second.</p>
+<h3>Record three</h3><p>Record three is E.VIA_M2 on shape V. Its detail field is null. It sits third and last.</p>
+<h3>Every record has an id</h3><p>All three records carry a non-empty rule id. Each of those ids exists in the deck.</p>
+<h3>Four?</h3><p>The deck also holds a boolean rule, and that rule hits shape V too. Pause and guess: does the count become four?</p>
+<h3>No, three</h3><p>No. The count stays three. Boolean hits are not geometry violations, so they never join the list.</p>
+<h3>Left out on purpose</h3><p>They never enter the marker list at all. The collect step leaves them out on purpose.</p>
+<h3>The boolean rule</h3><p>The deck&#x27;s boolean rule is B.VIA_M1_not_M2. It hits shape V, yet it appears nowhere in the collected list.</p>
+<h3>Only a hit?</h3><p>One example layout has only a boolean hit and no geometry violation at all. Pause and guess: what count does its collected list report?</p>
+<h3>Zero</h3><p>Zero. The example file proves it. The boolean rule hits, and the collected list stays empty. An empty list is a valid result.</p>
+<h3>A count of four is wrong</h3><p>A list that includes the boolean hit would report four. The checker catches that mistake for you.</p>
+<h3>Your turn</h3><p>In the browser lab, press collect and read the marker table row by row. In Python, run the checker on the tiny instance. It prints the same three records. Then open the example files and watch the count change.</p>
+<h3>Remember</h3><p>Remember: one run collects width, then space, then enclosure records. Every record carries its rule id. The count on our chip is three. Boolean hits stay out of the list.</p>
+<h3>Which rules reach across layers?</h3><p>Our list mixes single-layer rules and cross-layer rules. Which deck rules actually reach across layers? Lab seven classifies the deck.</p>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">Lab 06 of the DRC for EDA course, from the <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> (CC BY 4.0). Review build, not yet merged into the course repository.</div>
+  </footer>
+  <script>
+    // Keep the reader's place (#section) when switching language.
+    document.querySelectorAll("a.lang-switch").forEach((a) =>
+      a.addEventListener("click", () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; })
+    );
+    // Light/Dark theme: persisted in localStorage ("site-theme") and synced live into the same-origin
+    // lesson player, the lesson pages and the lab via the "storage" event (they carry the same bootstrap).
+    (function () {
+      var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+      function apply(t) {
+        root.dataset.theme = t;
+        if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+      }
+      var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+      apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);   // the storage event flips the iframes; this page flips here
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key !== KEY) return;
+        var v = e.newValue;
+        apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+      });
+    })();
+  </script>
+  <script src="quiz.js"></script>
+</body>
+</html>

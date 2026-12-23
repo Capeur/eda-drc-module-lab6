@@ -1,0 +1,14 @@
+{
+  "chip": { "x0": 0, "y0": 0, "x1": 40, "y1": 40 },
+  "layers": ["M1", "M2", "VIA"],
+  "shapes": [
+    { "id": "Oa", "layer": "M1", "x0": 1, "y0": 1, "x1": 7, "y1": 7 },
+    { "id": "Ob", "layer": "M1", "x0": 0, "y0": 0, "x1": 20, "y1": 20 },
+    { "id": "V1", "layer": "VIA", "x0": 5, "y0": 5, "x1": 6, "y1": 6 },
+    { "id": "V2", "layer": "VIA", "x0": 1, "y0": 1, "x1": 2, "y1": 2 },
+    { "id": "V3", "layer": "VIA", "x0": 30, "y0": 30, "x1": 31, "y1": 31 }
+  ],
+  "deck": [
+    { "id": "E.VIA_M1", "type": "enclosure", "inner": "VIA", "outer": "M1", "limit": 2 }
+  ]
+}

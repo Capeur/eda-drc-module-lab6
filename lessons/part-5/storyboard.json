@@ -1,0 +1,767 @@
+{
+ "scene": "pattern",
+ "pageTitle": {
+  "en": "The boolean trap, and next · Lab 06 DRC · part 5",
+  "fr": "Le piège booléen, et la suite · Lab 06 DRC · partie 5",
+  "zh": "布尔陷阱与下一步 · Lab 06 DRC · 第五部分"
+ },
+ "eyebrow": {
+  "en": "Lab 06 · DRC violations · animated lesson, part 5 of 5",
+  "fr": "Lab 06 · violations DRC · leçon animée, partie 5 sur 5",
+  "zh": "Lab 06 · DRC违规 · 动画课程，第 5 部分（共 5 部分）"
+ },
+ "title": {
+  "en": "The boolean trap, and next",
+  "fr": "Le piège booléen, et la suite",
+  "zh": "布尔陷阱与下一步"
+ },
+ "lede": {
+  "en": "Part 4 ended on a question about the deck's boolean rule. This part answers it, shows what a hit-only example layout reports, and closes with the question the next lab picks up. Measure shapes yourself in the try-it panel under the stage.",
+  "fr": "La partie 4 s'est terminée sur une question à propos de la règle booléenne du deck. Cette partie y répond, montre ce que rapporte un layout d'exemple ne contenant qu'un déclenchement, et se termine sur la question que le lab suivant reprend. Mesurez vous-même les formes dans le panneau d'essai sous la scène.",
+  "zh": "第 4 部分以一个关于规则 deck 布尔规则的问题结束。本部分回答它，展示只有一个布尔命中的示例布局报告什么，并以下一个 lab 接续的问题收尾。在舞台下方的试一试面板中自己测量图形。"
+ },
+ "note": {
+  "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1-4): the scene measures width and space only, its markers carry no rule_id field, and one --data file per part — so the boolean pitfall, the hit-only example and every rule id ride in overlay text; no boolean visual and no enclosure measurement is drawn or implied, and no scene marker appears in this part (the counter widget stays off).",
+  "fr": "Données : violation_markers_check.py --json sur l'instance tiny_drc canonique (chip 24×16, couches M1/M2/VIA, cinq formes, huit règles) ; le moteur re-calcule chaque marqueur et chaque mesure à partir des formes et des règles. Limites de scène (LESSON_PLANS Wishes 1-4) : la scène ne mesure que width et space, ses marqueurs ne portent aucun champ rule_id, et un seul fichier --data par partie — donc le piège booléen, l'exemple à simple déclenchement et chaque identifiant de règle passent par le texte des overlays ; aucun visuel booléen et aucune mesure d'enclosure n'est dessinée ou suggérée, et aucun marqueur de scène n'apparaît dans cette partie (le widget compteur reste éteint).",
+  "zh": "数据：在标准 tiny_drc 实例上运行 violation_markers_check.py --json（芯片 24×16，层 M1/M2/VIA，五个图形，八条规则）；引擎根据图形和规则重新计算每条标记和每次测量。场景限制（LESSON_PLANS Wishes 1-4）：场景只测量 width 和 space，其标记不携带 rule_id 字段，每部分一个 --data 文件——因此布尔陷阱、只有命中的示例和每条规则 id 都放在叠加文本中；不绘制或暗示任何布尔可视化和包含测量，本部分也不出现任何场景标记（计数控件保持关闭）。"
+ },
+ "pattern": {
+  "box": [
+   70,
+   130,
+   820,
+   370
+  ]
+ },
+ "strings": {
+  "en": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  },
+  "fr": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  },
+  "zh": {
+   "ptGapLine": "value {v} · limit {l}",
+   "ptWidthLine": "value {v} · limit {l}"
+  }
+ },
+ "anchors": {
+  "stays": {
+   "slide": 40,
+   "en": "stays",
+   "fr": "reste",
+   "zh": "保持"
+  },
+  "neverJoin": {
+   "slide": 40,
+   "en": "never",
+   "fr": "jamais",
+   "zh": "从不"
+  },
+  "neverEnter": {
+   "slide": 41,
+   "en": "never",
+   "fr": "jamais",
+   "zh": "从不"
+  },
+  "purpose": {
+   "slide": 41,
+   "en": "purpose",
+   "fr": "exprès",
+   "zh": "有意"
+  },
+  "boolean42": {
+   "slide": 42,
+   "en": "boolean",
+   "fr": "booléenne",
+   "zh": "布尔"
+  },
+  "hitsV": {
+   "slide": 42,
+   "en": "hits",
+   "fr": "touche",
+   "zh": "击中"
+  },
+  "nowhere": {
+   "slide": 42,
+   "en": "nowhere",
+   "fr": "nulle part",
+   "zh": "不出现"
+  },
+  "example": {
+   "slide": 43,
+   "en": "example",
+   "fr": "exemple",
+   "zh": "示例"
+  },
+  "zero": {
+   "slide": 44,
+   "en": "Zero",
+   "fr": "Zéro",
+   "zh": "零"
+  },
+  "proves": {
+   "slide": 44,
+   "en": "proves",
+   "fr": "prouve",
+   "zh": "证明"
+  },
+  "valid": {
+   "slide": 44,
+   "en": "valid",
+   "fr": "valide",
+   "zh": "有效"
+  },
+  "four": {
+   "slide": 45,
+   "en": "four",
+   "fr": "quatre",
+   "zh": "四"
+  },
+  "browser": {
+   "slide": 46,
+   "en": "browser",
+   "fr": "navigateur",
+   "zh": "浏览器"
+  },
+  "exampleFiles": {
+   "slide": 46,
+   "en": "open",
+   "fr": "ouvrez",
+   "zh": "打开"
+  },
+  "remember": {
+   "slide": 47,
+   "en": "Remember",
+   "fr": "Retenez",
+   "zh": "记住"
+  },
+  "ruleid47": {
+   "slide": 47,
+   "en": "rule id",
+   "fr": "identifiant",
+   "zh": "规则"
+  },
+  "three47": {
+   "slide": 47,
+   "en": "three",
+   "fr": "trois",
+   "zh": "三"
+  },
+  "stayout": {
+   "slide": 47,
+   "en": "stay out",
+   "fr": "restent hors",
+   "zh": "留在"
+  },
+  "reach": {
+   "slide": 48,
+   "en": "reach",
+   "fr": "franchissent",
+   "zh": "真正"
+  },
+  "labseven": {
+   "slide": 48,
+   "en": "seven",
+   "fr": "sept",
+   "zh": "七"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "focus": "all",
+  "markers": 0
+ },
+ "timeline": [
+  {
+   "at": "slide:43:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:44",
+   "dim": 1
+  },
+  {
+   "at": "slide:44:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:46",
+   "dim": 1
+  },
+  {
+   "at": "slide:47:end-0.3",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:48",
+   "dim": 1
+  }
+ ],
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:41",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Boolean hits are **not geometry violations**",
+    "fr": "Les déclenchements booléens ne sont **pas des violations de géométrie**",
+    "zh": "布尔命中**不是几何违规**"
+   },
+   "sub": {
+    "en": "{so they never join the list@neverJoin}",
+    "fr": "{ils ne rejoignent donc jamais la liste@neverJoin}",
+    "zh": "{所以它们从不加入列表@neverJoin}"
+   }
+  },
+  {
+   "from": "@stays",
+   "to": "slide:41",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "count stays **three**",
+    "fr": "le comptage reste à **trois**",
+    "zh": "计数保持**三**"
+   }
+  },
+  {
+   "from": "slide:41",
+   "to": "slide:42",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Left out **on purpose**",
+    "fr": "Laissés de côté **exprès**",
+    "zh": "**有意**排除在外"
+   },
+   "sub": {
+    "en": "{the collect step leaves them out@purpose}",
+    "fr": "{l'étape de collecte les laisse de côté@purpose}",
+    "zh": "{收集步骤有意把它们排除在外@purpose}"
+   }
+  },
+  {
+   "from": "@neverEnter",
+   "to": "slide:42",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "they never enter the **marker list**",
+    "fr": "ils n'entrent jamais dans la **liste de marqueurs**",
+    "zh": "它们从不进入**标记列表**"
+   }
+  },
+  {
+   "from": "slide:42",
+   "to": "slide:43",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The deck's **boolean rule**",
+    "fr": "La **règle booléenne** du deck",
+    "zh": "规则 deck 的**布尔规则**"
+   },
+   "sub": {
+    "en": "{it hits V@hitsV}, {yet appears nowhere in the list@nowhere}",
+    "fr": "{elle touche V@hitsV}, {pourtant n'apparaît nulle part dans la liste@nowhere}",
+    "zh": "{它击中图形 V@hitsV}，{然而在列表中任何地方都不出现@nowhere}"
+   }
+  },
+  {
+   "from": "@boolean42",
+   "to": "slide:43",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "rule id: **B.VIA_M1_not_M2**",
+    "fr": "identifiant de règle : **B.VIA_M1_not_M2**",
+    "zh": "规则 id：**B.VIA_M1_not_M2**"
+   }
+  },
+  {
+   "from": "slide:43",
+   "to": "slide:43:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "A **hit-only** example layout",
+    "fr": "Un layout d'exemple **n'a qu'un déclenchement**",
+    "zh": "一个**只有命中**的示例布局"
+   },
+   "sub": {
+    "en": "{one file: a boolean hit, no geometry violation@example}",
+    "fr": "{un seul fichier : un déclenchement booléen, aucune violation de géométrie@example}",
+    "zh": "{一个文件：一个布尔命中，没有几何违规@example}"
+   }
+  },
+  {
+   "from": "slide:43:end",
+   "to": "slide:44",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "@zero",
+   "to": "slide:44:end",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "count: **zero**",
+    "fr": "comptage : **zéro**",
+    "zh": "计数：**零**"
+   }
+  },
+  {
+   "from": "slide:44",
+   "to": "slide:44:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "The list stays **empty**",
+    "fr": "La liste reste **vide**",
+    "zh": "列表保持**为空**"
+   },
+   "sub": {
+    "en": "{an empty list is a valid result@valid}",
+    "fr": "{une liste vide est un résultat valide@valid}",
+    "zh": "{空列表是一个有效结果@valid}"
+   }
+  },
+  {
+   "from": "@proves",
+   "to": "slide:44:end",
+   "x": 56,
+   "y": 22,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "the example file **proves it**",
+    "fr": "le fichier d'exemple **le prouve**",
+    "zh": "示例文件**证明了这一点**"
+   }
+  },
+  {
+   "from": "slide:44:end",
+   "to": "slide:45",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "@four",
+   "to": "slide:46",
+   "x": 19,
+   "y": 20,
+   "type": "compare",
+   "width": 62,
+   "rows": [
+    {
+     "tone": "bad",
+     "label": {
+      "en": "a list that includes the hit",
+      "fr": "une liste qui inclut le déclenchement",
+      "zh": "一个包含命中的列表"
+     },
+     "value": {
+      "en": "count 4",
+      "fr": "comptage 4",
+      "zh": "计数 4"
+     },
+     "note": {
+      "en": "wrong — the checker catches it",
+      "fr": "faux — le vérificateur détecte cette erreur",
+      "zh": "错误——检查程序会捕捉它"
+     }
+    },
+    {
+     "tone": "good",
+     "label": {
+      "en": "the collect step excludes hits",
+      "fr": "l'étape de collecte exclut les déclenchements",
+      "zh": "收集步骤排除命中"
+     },
+     "value": {
+      "en": "count 3",
+      "fr": "comptage 3",
+      "zh": "计数 3"
+     },
+     "note": {
+      "en": "our chip's real count",
+      "fr": "le vrai comptage de notre puce",
+      "zh": "我们芯片上的真实计数"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:46",
+   "to": "slide:47",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "**Your turn**: press **collect**",
+    "fr": "**À vous** : appuyez sur **collect**",
+    "zh": "**轮到你**：按下 **collect**"
+   },
+   "sub": {
+    "en": "{in the browser lab, then in Python@browser}",
+    "fr": "{dans le lab du navigateur, puis en Python@browser}",
+    "zh": "{在浏览器 lab 中，然后在 Python 中@browser}"
+   }
+  },
+  {
+   "from": "@exampleFiles",
+   "to": "slide:47",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "open the example files — watch the **count change**",
+    "fr": "ouvrez les fichiers d'exemple — regardez le **comptage changer**",
+    "zh": "打开示例文件——看**计数变化**"
+   }
+  },
+  {
+   "from": "slide:47",
+   "to": "slide:47:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "What to **remember**",
+    "fr": "Ce qu'il faut **retenir**",
+    "zh": "要**记住**的"
+   }
+  },
+  {
+   "from": "slide:47",
+   "to": "slide:47:end",
+   "x": 56,
+   "y": 4,
+   "type": "tags",
+   "width": 40,
+   "items": [
+    {
+     "at": "@remember",
+     "text": {
+      "en": "order: **width → space → enclosure**",
+      "fr": "ordre : **width → space → enclosure**",
+      "zh": "顺序：**宽度 → 间距 → 包含**"
+     }
+    },
+    {
+     "at": "@ruleid47",
+     "text": {
+      "en": "every record: its **rule id**",
+      "fr": "chaque enregistrement : son **identifiant de règle**",
+      "zh": "每条记录：其**规则 id**"
+     }
+    },
+    {
+     "at": "@three47",
+     "text": {
+      "en": "our chip: count **three**",
+      "fr": "notre puce : comptage **trois**",
+      "zh": "我们芯片：计数**三**"
+     }
+    },
+    {
+     "at": "@stayout",
+     "text": {
+      "en": "boolean hits **stay out**",
+      "fr": "les déclenchements booléens **restent hors de la liste**",
+      "zh": "布尔命中**留在列表外**"
+     }
+    }
+   ]
+  },
+  {
+   "from": "slide:47:end",
+   "to": "slide:48",
+   "type": "question"
+  },
+  {
+   "from": "slide:48",
+   "to": "end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "size": 3.6,
+   "width": 42,
+   "text": {
+    "en": "Single-layer and **cross-layer** rules",
+    "fr": "Règles mono-couche et **inter-couches**",
+    "zh": "单层规则和**跨层**规则"
+   },
+   "sub": {
+    "en": "{which deck rules reach across layers?@reach}",
+    "fr": "{quelles règles du deck franchissent les couches ?@reach}",
+    "zh": "{哪些规则 deck 中的规则真正跨层？@reach}"
+   }
+  },
+  {
+   "from": "@labseven",
+   "to": "end",
+   "x": 56,
+   "y": 4,
+   "type": "tag",
+   "width": 40,
+   "text": {
+    "en": "next: **Lab 07** classifies the deck",
+    "fr": "ensuite : **le lab sept** classe le deck",
+    "zh": "接下来：**lab 七**对规则 deck 分类"
+   }
+  }
+ ],
+ "questions": [
+  {
+   "at": "slide:43:end+0.3",
+   "text": {
+    "en": "One example layout has only a boolean hit. What count does its collected list report?",
+    "fr": "Un layout d'exemple n'a qu'un déclenchement booléen. Quel comptage sa liste collectée rapporte-t-elle ?",
+    "zh": "一个示例布局只有一个布尔命中。它收集后的列表报告什么计数？"
+   },
+   "hint": {
+    "en": "Remember what the collect step collects.",
+    "fr": "Rappelez-vous ce que l'étape de collecte compte.",
+    "zh": "记住收集步骤收集什么。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "One",
+      "fr": "Un",
+      "zh": "一"
+     },
+     "reply": {
+      "en": "No — a hit is not a geometry violation, so it adds no record.",
+      "fr": "Non — un déclenchement n'est pas une violation de géométrie, donc il n'ajoute aucun enregistrement.",
+      "zh": "不——命中不是几何违规，所以不添加任何记录。"
+     }
+    },
+    {
+     "label": {
+      "en": "Zero",
+      "fr": "Zéro",
+      "zh": "零"
+     },
+     "reply": {
+      "en": "Yes — zero. The list stays empty.",
+      "fr": "Oui — zéro. La liste reste vide.",
+      "zh": "对——零。列表保持为空。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "V"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "Three",
+      "fr": "Trois",
+      "zh": "三"
+     },
+     "reply": {
+      "en": "No — three is our chip's count; this example file is a different layout.",
+      "fr": "Non — trois est le comptage de notre puce ; ce fichier d'exemple est un autre layout.",
+      "zh": "不——三是我们芯片上的计数；这个示例文件是另一个布局。"
+     }
+    }
+   ]
+  },
+  {
+   "at": "slide:44:end+0.3",
+   "text": {
+    "en": "On our chip the count is three. If a collected list wrongly included the boolean hit as a record, what count would it report?",
+    "fr": "Sur notre puce, le comptage est de trois. Si une liste collectée incluait à tort le déclenchement booléen comme enregistrement, quel comptage rapporterait-elle ?",
+    "zh": "在我们的芯片上计数是三。如果一个收集后的列表错误地把布尔命中作为一条记录包含进来，它会报告什么计数？"
+   },
+   "hint": {
+    "en": "Count the records our chip already has.",
+    "fr": "Comptons les enregistrements que notre puce a déjà.",
+    "zh": "数一数我们芯片上已经有的记录。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "Three — the hit changes nothing",
+      "fr": "Trois — le déclenchement ne change rien",
+      "zh": "三——命中不改变任何东西"
+     },
+     "reply": {
+      "en": "No — including the hit would add a record to the three.",
+      "fr": "Non — inclure le déclenchement ajouterait un enregistrement aux trois.",
+      "zh": "不——包含命中会在三条记录上再加一条。"
+     }
+    },
+    {
+     "label": {
+      "en": "Four",
+      "fr": "Quatre",
+      "zh": "四"
+     },
+     "reply": {
+      "en": "Right — three records plus the hit. The next slide shows this mistake.",
+      "fr": "Exact — trois enregistrements plus le déclenchement. La diapositive suivante montre cette erreur.",
+      "zh": "正确——三条记录加一个命中。下一页展示这个错误。"
+     },
+     "correct": true
+    },
+    {
+     "label": {
+      "en": "Zero — like the example",
+      "fr": "Zéro — comme l'exemple",
+      "zh": "零——像示例那样"
+     },
+     "reply": {
+      "en": "No — zero was the hit-only example; our chip has three geometry records.",
+      "fr": "Non — zéro était l'exemple à simple déclenchement ; notre puce a trois enregistrements de géométrie.",
+      "zh": "不——零是只有命中的示例；我们芯片上有三条几何记录。"
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:47:end+0.3",
+  "text": {
+   "en": "Our list's records carry the rule ids W.M1, S.M1 and E.VIA_M2. Do all of these rules stay on a single layer?",
+   "fr": "Les enregistrements de notre liste portent les identifiants de règle W.M1, S.M1 et E.VIA_M2. Toutes ces règles restent-elles sur une seule couche ?",
+   "zh": "我们列表中的记录携带规则 id W.M1、S.M1 和 E.VIA_M2。这些规则都留在单一层上吗？"
+  },
+  "hint": {
+   "en": "Read the layer names inside each rule id.",
+   "fr": "Lisez les noms de couche à l'intérieur de chaque identifiant de règle.",
+   "zh": "读每条规则 id 中包含的层名称。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "Yes — all on one layer",
+     "fr": "Oui — toutes sur une seule couche",
+     "zh": "是——都在同一层"
+    },
+    "reply": {
+     "en": "No — the next slide shows the list mixes both kinds.",
+     "fr": "Non — la diapositive suivante montre que la liste mélange les deux types.",
+     "zh": "不——下一页显示列表混合了这两种。"
+    }
+   },
+   {
+    "label": {
+     "en": "No — some reach across layers",
+     "fr": "Non — certaines franchissent les couches",
+     "zh": "不——有些跨层"
+    },
+    "reply": {
+     "en": "Right — single-layer and cross-layer rules mix in one list. Which rules reach across? Lab 07 classifies the deck.",
+     "fr": "Exact — des règles mono-couche et inter-couches se mélangent dans une même liste. Quelles règles franchissent les couches ? Le lab sept classe le deck.",
+     "zh": "正确——单层规则和跨层规则混在一个列表中。哪些规则跨层？lab 七对规则 deck 分类。"
+    },
+    "correct": true
+   },
+   {
+    "label": {
+     "en": "No — all of them reach across",
+     "fr": "Non — toutes franchissent les couches",
+     "zh": "不——它们全都跨层"
+    },
+    "reply": {
+     "en": "No — not all; the next slide shows a mix of both kinds.",
+     "fr": "Non — pas toutes ; la diapositive suivante montre un mélange des deux types.",
+     "zh": "不——并非全部；下一页展示两种的混合。"
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "The boolean trap",
+    "fr": "Le piège booléen",
+    "zh": "布尔陷阱"
+   }
+  },
+  {
+   "at": "slide:43",
+   "title": {
+    "en": "The hit-only example",
+    "fr": "L'exemple à un seul déclenchement",
+    "zh": "只有命中的示例"
+   }
+  },
+  {
+   "at": "slide:46",
+   "title": {
+    "en": "Your turn",
+    "fr": "À vous",
+    "zh": "轮到你"
+   }
+  },
+  {
+   "at": "slide:48",
+   "title": {
+    "en": "What comes next",
+    "fr": "Ce qui vient ensuite",
+    "zh": "接下来是什么"
+   }
+  }
+ ],
+ "claims": [],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.5
+ },
+ "pauses": [
+  {
+   "after": "slide:43:end",
+   "sec": 2.5
+  },
+  {
+   "after": "slide:44:end",
+   "sec": 2.5
+  },
+  {
+   "after": "slide:47:end",
+   "sec": 2.5
+  }
+ ]
+}

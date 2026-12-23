@@ -1,0 +1,229 @@
+{
+ "task": "Translate every string below from English to French (fr) and Chinese (zh). Write the result to lessons/part-1/i18n-strings.json as {path: {\"fr\": ..., \"zh\": ...}} with EXACTLY the same paths.",
+ "strings": {
+  "pageTitle": {
+   "en": "One run, one list · Lab 06 DRC · part 1",
+   "context": "browser tab title of the lesson page"
+  },
+  "eyebrow": {
+   "en": "Lab 06 · DRC violations · animated lesson, part 1 of 5",
+   "context": "small line above the lesson title"
+  },
+  "title": {
+   "en": "One run, one list",
+   "context": "lesson title (also the player part title)"
+  },
+  "lede": {
+   "en": "Lab 05 ran one rule type at a time. A real signoff run executes the whole deck in one pass and reports every violation in a single list — this lesson builds that list on the tiny chip from Lab 02. Measure shapes yourself in the try-it panel under the stage.",
+   "context": "intro paragraph under the title"
+  },
+  "note": {
+   "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): no enclosure overlay exists and scene markers carry no rule_id, so the collected count and the rule ids ride in overlay text only.",
+   "context": "provenance footnote under the player"
+  },
+  "overlays[0].text": {
+   "en": "The whole deck in **one pass**",
+   "context": "headline slide 1 (signoff run)"
+  },
+  "overlays[0].sub": {
+   "en": "{every violation in a single list@singlelist}",
+   "context": "headline slide 1 (signoff run) (sub line)"
+  },
+  "overlays[1].text": {
+   "en": "Our chip: **five shapes**, **eight rules**",
+   "context": "headline slide 2 (the chip)"
+  },
+  "overlays[1].sub": {
+   "en": "{the tiny layout from Lab two, taken as given@five}",
+   "context": "headline slide 2 (the chip) (sub line)"
+  },
+  "overlays[3].text": {
+   "en": "Three runs, **one find each**",
+   "context": "headline slide 3 (three runs)"
+  },
+  "overlays[3].sub": {
+   "en": "{nobody had seen them side by side@nobody}",
+   "context": "headline slide 3 (three runs) (sub line)"
+  },
+  "overlays[4].text": {
+   "en": "One stacked **report**",
+   "context": "headline slide 4 (clerks)"
+  },
+  "overlays[4].sub": {
+   "en": "{not three loose forms on three desks@clerks}",
+   "context": "headline slide 4 (clerks) (sub line)"
+  },
+  "overlays[5].rows[0].label": {
+   "en": "Three separate runs",
+   "context": "compare card row 0 (bad), column label — compare card slides 4-6"
+  },
+  "overlays[5].rows[0].value": {
+   "en": "3 reports",
+   "context": "compare card row 0 (bad), column value — compare card slides 4-6"
+  },
+  "overlays[5].rows[0].note": {
+   "en": "merged by hand",
+   "context": "compare card row 0 (bad), column note — compare card slides 4-6"
+  },
+  "overlays[5].rows[1].label": {
+   "en": "One collected run",
+   "context": "compare card row 1 (good), column label — compare card slides 4-6"
+  },
+  "overlays[5].rows[1].value": {
+   "en": "1 list",
+   "context": "compare card row 1 (good), column value — compare card slides 4-6"
+  },
+  "overlays[5].rows[1].note": {
+   "en": "fixed order",
+   "context": "compare card row 1 (good), column note — compare card slides 4-6"
+  },
+  "overlays[6].text": {
+   "en": "No **new check**",
+   "context": "headline slide 5 (no new check)"
+  },
+  "overlays[6].sub": {
+   "en": "{the checks you already know, in one pass@already}",
+   "context": "headline slide 5 (no new check) (sub line)"
+  },
+  "overlays[7].text": {
+   "en": "The word: **collect**",
+   "context": "headline slide 6 (the word collect)"
+  },
+  "overlays[7].sub": {
+   "en": "{one run does the merging for you@collect}",
+   "context": "headline slide 6 (the word collect) (sub line)"
+  },
+  "overlays[9].text": {
+   "en": "Each violation, **one record**",
+   "context": "headline slide 7 (records)"
+  },
+  "overlays[9].sub": {
+   "en": "{the records together form the marker list@marker}",
+   "context": "headline slide 7 (records) (sub line)"
+  },
+  "overlays[10].text": {
+   "en": "Marker list",
+   "context": "term card slide 7 (Marker list)"
+  },
+  "overlays[10].sub": {
+   "en": "one record per violation",
+   "context": "term card slide 7 (Marker list) (sub line)"
+  },
+  "overlays[11].text": {
+   "en": "How many **records**?",
+   "context": "headline slide 8 (closing guess)"
+  },
+  "overlays[11].sub": {
+   "en": "{each single run found one violation@singlerun}",
+   "context": "headline slide 8 (closing guess) (sub line)"
+  },
+  "questions[0].text": {
+   "en": "The earlier labs each ran one rule type on this same chip. How many violations did those runs find between them?",
+   "context": "mid-part Pause & Predict checkpoint 0 question text"
+  },
+  "questions[0].hint": {
+   "en": "Recall what each single-type run reported on this chip.",
+   "context": "checkpoint 0 hint line"
+  },
+  "questions[0].options[0].label": {
+   "en": "One",
+   "context": "checkpoint 0 option 0 button label (keep SHORT; correct answer is no)"
+  },
+  "questions[0].options[0].reply": {
+   "en": "No — each run found its own violation on this chip.",
+   "context": "checkpoint 0 option 0 reply shown after clicking"
+  },
+  "questions[0].options[1].label": {
+   "en": "Three",
+   "context": "checkpoint 0 option 1 button label (keep SHORT; correct answer is YES)"
+  },
+  "questions[0].options[1].reply": {
+   "en": "Yes — one find per run. The next slide puts them side by side.",
+   "context": "checkpoint 0 option 1 reply shown after clicking"
+  },
+  "questions[0].options[2].label": {
+   "en": "Eight",
+   "context": "checkpoint 0 option 2 button label (keep SHORT; correct answer is no)"
+  },
+  "questions[0].options[2].reply": {
+   "en": "No — eight is the deck's rule count, not the violation count.",
+   "context": "checkpoint 0 option 2 reply shown after clicking"
+  },
+  "questions[1].text": {
+   "en": "The collect run merges the reports into one list. What does each violation become in that list?",
+   "context": "mid-part Pause & Predict checkpoint 1 question text"
+  },
+  "questions[1].hint": {
+   "en": "Think of one violation passing into the merged report.",
+   "context": "checkpoint 1 hint line"
+  },
+  "questions[1].options[0].label": {
+   "en": "A deck rule",
+   "context": "checkpoint 1 option 0 button label (keep SHORT; correct answer is no)"
+  },
+  "questions[1].options[0].reply": {
+   "en": "No — rules stay in the deck; the list holds what the runs found.",
+   "context": "checkpoint 1 option 0 reply shown after clicking"
+  },
+  "questions[1].options[1].label": {
+   "en": "One record",
+   "context": "checkpoint 1 option 1 button label (keep SHORT; correct answer is YES)"
+  },
+  "questions[1].options[1].reply": {
+   "en": "Yes — one record per violation. The next slide names the list they form.",
+   "context": "checkpoint 1 option 1 reply shown after clicking"
+  },
+  "questions[1].options[2].label": {
+   "en": "A new check",
+   "context": "checkpoint 1 option 2 button label (keep SHORT; correct answer is no)"
+  },
+  "questions[1].options[2].reply": {
+   "en": "No — this lab adds no new check; it collects the runs you already know.",
+   "context": "checkpoint 1 option 2 reply shown after clicking"
+  },
+  "question.text": {
+   "en": "Each single run found one violation. How many records does one collected run report here?",
+   "context": "closing Pause & Predict question text"
+  },
+  "question.hint": {
+   "en": "Think back to what each run found.",
+   "context": "closing question hint line"
+  },
+  "question.options[0].label": {
+   "en": "Two",
+   "context": "closing option 0 button label (keep SHORT; correct answer is no)"
+  },
+  "question.options[0].reply": {
+   "en": "No — one per rule type. Part 2 counts them.",
+   "context": "closing option 0 reply shown after clicking"
+  },
+  "question.options[1].label": {
+   "en": "Three",
+   "context": "closing option 1 button label (keep SHORT; correct answer is YES)"
+  },
+  "question.options[1].reply": {
+   "en": "Yes — width, space, enclosure. Part 2 builds the list.",
+   "context": "closing option 1 reply shown after clicking"
+  },
+  "question.options[2].label": {
+   "en": "Four",
+   "context": "closing option 2 button label (keep SHORT; correct answer is no)"
+  },
+  "question.options[2].reply": {
+   "en": "Not four — Part 5 explains why the boolean hit stays out.",
+   "context": "closing option 2 reply shown after clicking"
+  },
+  "chapters[0].title": {
+   "en": "One run, one list",
+   "context": "chapter list entry in the side panel"
+  },
+  "chapters[1].title": {
+   "en": "The clerks' stacked report",
+   "context": "chapter list entry in the side panel"
+  },
+  "chapters[2].title": {
+   "en": "The marker list",
+   "context": "chapter list entry in the side panel"
+  }
+ }
+}

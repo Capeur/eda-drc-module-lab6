@@ -1,0 +1,241 @@
+{
+ "task": "Translate every string below from English to French (fr) and Chinese (zh). Write the result to lessons/part-4/i18n-strings.json as {path: {\"fr\": ..., \"zh\": ...}} with EXACTLY the same paths. Keep any {piece@anchor} markup and **bold** markers intact, translating only the words inside; keep anchor names (@different, @value, ...) and rule-type words (width, space, enclosure, deck, collect, rule id, value, limit, layer, record, marker, detail, inner, null) as the course uses them; keep rule ids (W.M1, S.M1, E.VIA_M2) and shape names (A, B, C, D, V) unchanged. Option labels must stay plain text: do not add ** or !! markup to them. Do not translate the paths. The FR and ZH narration transcripts already exist at i18n/fr/module02-03-violation-markers/transcript.md and i18n/zh/module02-03-violation-markers/transcript.md (slides 29-39) — match their vocabulary exactly (FR uses 'enregistrement', 'identifiant de règle', 'value', 'limit', 'couche', 'collectée', 'deck', 'booléenne'; ZH uses '记录', '规则 id', 'value', 'limit', '层', '收集', '规则 deck', '布尔规则', '包含记录', '间距'). FR page-text style: match lessons/part-3/storyboard.json (e.g. 'Lab 06 · violations DRC · leçon animée, partie 4 sur 5', 'partie 4'). ZH page-text style: match lessons/part-3/storyboard.json (e.g. 'Lab 06 · DRC违规 · 动画课程，第 4 部分（共 5 部分）', '第 4 部分'). You can read those files for reference. Do not modify any other file.",
+ "strings": {
+  "pageTitle": {
+   "en": "One list, three records · Lab 06 DRC · part 4",
+   "context": "browser tab title of the lesson page"
+  },
+  "eyebrow": {
+   "en": "Lab 06 · DRC violations · animated lesson, part 4 of 5",
+   "context": "small line above the lesson title"
+  },
+  "title": {
+   "en": "One list, three records",
+   "context": "lesson title (also the player part title)"
+  },
+  "lede": {
+   "en": "Part 3 showed that every record carries its rule id. This part reads the collected list record by record: the fields each record kind carries, the count we check against, and every record on our chip. Measure shapes yourself in the try-it panel under the stage.",
+   "context": "intro paragraph under the title"
+  },
+  "note": {
+   "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): the scene measures width and space only and its markers carry no rule_id field — so the enclosure record's fields and every rule id ride in overlay text, no enclosure measurement is drawn or implied, and the counter widget shows only while scene markers are on screen.",
+   "context": "provenance footnote under the player"
+  },
+  "overlays[0].text": {
+   "en": "One list, **mixed record kinds**",
+   "context": "overlay #0 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[0].sub": {
+   "en": "{the enclosure record carries its own fields@different}",
+   "context": "overlay #0 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[1].text": {
+   "en": "Width and space records carry **three fields**",
+   "context": "overlay #1 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[1].sub": {
+   "en": "{value, limit and layer@value}",
+   "context": "overlay #1 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[2].items[0].text": {
+   "en": "**value** — what was measured",
+   "context": "overlay #2 (tags) — stage text, slides 29-39 (item 0)"
+  },
+  "overlays[2].items[1].text": {
+   "en": "**limit** — the bound the rule sets",
+   "context": "overlay #2 (tags) — stage text, slides 29-39 (item 1)"
+  },
+  "overlays[2].items[2].text": {
+   "en": "**layer** — where it was checked",
+   "context": "overlay #2 (tags) — stage text, slides 29-39 (item 2)"
+  },
+  "overlays[3].text": {
+   "en": "The enclosure record carries **other fields**",
+   "context": "overlay #3 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[3].sub": {
+   "en": "{inner shape, two layer names, detail field@inner}",
+   "context": "overlay #3 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[4].items[0].text": {
+   "en": "no **value** field at all",
+   "context": "overlay #4 (tags) — stage text, slides 29-39 (item 0)"
+  },
+  "overlays[5].text": {
+   "en": "The difference **survives collection**",
+   "context": "overlay #5 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[5].sub": {
+   "en": "{nothing is rewritten into one mold@survives}",
+   "context": "overlay #5 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[6].text": {
+   "en": "Different fields, **one shared key**",
+   "context": "overlay #6 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[6].sub": {
+   "en": "{the rule id, on every record@key33}",
+   "context": "overlay #6 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[7].text": {
+   "en": "The count: **three records**",
+   "context": "overlay #7 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[7].sub": {
+   "en": "{the number we check against@count34}",
+   "context": "overlay #7 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[9].text": {
+   "en": "Record one: **W.M1** on D",
+   "context": "overlay #9 (tag) — stage text, slides 29-39 (text)"
+  },
+  "overlays[11].text": {
+   "en": "Record two: **S.M1** on A and B",
+   "context": "overlay #11 (tag) — stage text, slides 29-39 (text)"
+  },
+  "overlays[12].items[0].text": {
+   "en": "Record three: **E.VIA_M2** on V",
+   "context": "overlay #12 (tags) — stage text, slides 29-39 (item 0)"
+  },
+  "overlays[12].items[1].text": {
+   "en": "detail field: **null**",
+   "context": "overlay #12 (tags) — stage text, slides 29-39 (item 1)"
+  },
+  "overlays[13].text": {
+   "en": "Every record: a **non-empty rule id**",
+   "context": "overlay #13 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[13].sub": {
+   "en": "{each id exists in the deck@exists38}",
+   "context": "overlay #13 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "overlays[14].text": {
+   "en": "rule ids: **W.M1 · S.M1 · E.VIA_M2**",
+   "context": "overlay #14 (tag) — stage text, slides 29-39 (text)"
+  },
+  "overlays[15].text": {
+   "en": "The deck also holds a **boolean rule**",
+   "context": "overlay #15 (headline) — stage text, slides 29-39 (text)"
+  },
+  "overlays[15].sub": {
+   "en": "{it hits shape V too@hits39}",
+   "context": "overlay #15 (headline) — stage text, slides 29-39 (sub)"
+  },
+  "questions[0].text": {
+   "en": "The collected list holds exactly three records. Before we read them one by one, which violation do you predict sits first in the list?",
+   "context": "mid-part Pause & Predict checkpoint 0 (question text)"
+  },
+  "questions[0].hint": {
+   "en": "Recall the fixed order the collect step uses.",
+   "context": "mid-part checkpoint 0 (hint)"
+  },
+  "questions[0].options[0].label": {
+   "en": "The width violation on shape D",
+   "context": "checkpoint 0 option 0 (button label — plain text, no markup)"
+  },
+  "questions[0].options[0].reply": {
+   "en": "Right — record one is W.M1 on D. The next slide reads it.",
+   "context": "checkpoint 0 option 0 (reply shown after click)"
+  },
+  "questions[0].options[1].label": {
+   "en": "The space violation on shapes A and B",
+   "context": "checkpoint 0 option 1 (button label — plain text, no markup)"
+  },
+  "questions[0].options[1].reply": {
+   "en": "No — record one is not the A–B pair. The next slide reads record one.",
+   "context": "checkpoint 0 option 1 (reply shown after click)"
+  },
+  "questions[0].options[2].label": {
+   "en": "The enclosure record on shape V",
+   "context": "checkpoint 0 option 2 (button label — plain text, no markup)"
+  },
+  "questions[0].options[2].reply": {
+   "en": "No — record one is not the enclosure record. The next slide reads record one.",
+   "context": "checkpoint 0 option 2 (reply shown after click)"
+  },
+  "questions[1].text": {
+   "en": "Record one is the width record on D and sits first. Which record do you predict sits second in the list?",
+   "context": "mid-part Pause & Predict checkpoint 1 (question text)"
+  },
+  "questions[1].hint": {
+   "en": "Recall the fixed order of rule types in the list.",
+   "context": "mid-part checkpoint 1 (hint)"
+  },
+  "questions[1].options[0].label": {
+   "en": "The space record on shapes A and B",
+   "context": "checkpoint 1 option 0 (button label — plain text, no markup)"
+  },
+  "questions[1].options[0].reply": {
+   "en": "Right — record two is S.M1 on A and B. The next slide reads it.",
+   "context": "checkpoint 1 option 0 (reply shown after click)"
+  },
+  "questions[1].options[1].label": {
+   "en": "The enclosure record on shape V",
+   "context": "checkpoint 1 option 1 (button label — plain text, no markup)"
+  },
+  "questions[1].options[1].reply": {
+   "en": "No — record two is not the enclosure record. The next slide reads record two.",
+   "context": "checkpoint 1 option 1 (reply shown after click)"
+  },
+  "questions[1].options[2].label": {
+   "en": "A second width record",
+   "context": "checkpoint 1 option 2 (button label — plain text, no markup)"
+  },
+  "questions[1].options[2].reply": {
+   "en": "No — this chip has only one width violation. The next slide reads record two.",
+   "context": "checkpoint 1 option 2 (reply shown after click)"
+  },
+  "question.text": {
+   "en": "The deck also holds a boolean rule, and it hits shape V too. Does the count become four?",
+   "context": "closing Pause & Predict question (text)"
+  },
+  "question.hint": {
+   "en": "Think about what the collect step counts.",
+   "context": "closing question (hint)"
+  },
+  "question.options[0].label": {
+   "en": "Yes, four",
+   "context": "closing question option 0 (button label — plain text, no markup)"
+  },
+  "question.options[0].reply": {
+   "en": "No — Part 5 shows why hits stay out.",
+   "context": "closing question option 0 (reply shown after click)"
+  },
+  "question.options[1].label": {
+   "en": "No, three",
+   "context": "closing question option 1 (button label — plain text, no markup)"
+  },
+  "question.options[1].reply": {
+   "en": "Right — boolean hits are not geometry violations. Part 5 proves it.",
+   "context": "closing question option 1 (reply shown after click)"
+  },
+  "question.options[2].label": {
+   "en": "It depends",
+   "context": "closing question option 2 (button label — plain text, no markup)"
+  },
+  "question.options[2].reply": {
+   "en": "On nothing — the collect step excludes hits on purpose. Part 5 shows how.",
+   "context": "closing question option 2 (reply shown after click)"
+  },
+  "chapters[0].title": {
+   "en": "Mixed record kinds",
+   "context": "chapter 0 title (player chapter list)"
+  },
+  "chapters[1].title": {
+   "en": "The enclosure record's fields",
+   "context": "chapter 1 title (player chapter list)"
+  },
+  "chapters[2].title": {
+   "en": "The count",
+   "context": "chapter 2 title (player chapter list)"
+  },
+  "chapters[3].title": {
+   "en": "Record by record",
+   "context": "chapter 3 title (player chapter list)"
+  },
+  "chapters[4].title": {
+   "en": "Every id non-empty",
+   "context": "chapter 4 title (player chapter list)"
+  }
+ }
+}

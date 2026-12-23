@@ -1,0 +1,233 @@
+{
+ "task": "Translate every string below from English to French (fr) and Chinese (zh). Write the result to lessons/part-2/i18n-strings.json as {path: {\"fr\": ..., \"zh\": ...}} with EXACTLY the same paths. Keep any {piece@anchor} markup and **bold** markers intact, translating only the words inside; keep anchor names (@builds, @steps, ...) and rule-type words (width, space, enclosure, deck, collect) as the course uses them. Do not translate the paths.",
+ "strings": {
+  "pageTitle": {
+   "en": "The collect pipeline · Lab 06 DRC · part 2",
+   "context": "browser tab title of the lesson page"
+  },
+  "eyebrow": {
+   "en": "Lab 06 · DRC violations · animated lesson, part 2 of 5",
+   "context": "small line above the lesson title"
+  },
+  "title": {
+   "en": "The collect pipeline",
+   "context": "lesson title (also the player part title)"
+  },
+  "lede": {
+   "en": "Part 1 counted the records of one collected run. This part watches the run build that list, step by step: three steps, one per rule type, each handing over what it found, appended one after another. Measure shapes yourself in the try-it panel under the stage.",
+   "context": "intro paragraph under the title"
+  },
+  "note": {
+   "en": "Data: violation_markers_check.py --json on the canonical tiny_drc instance (chip 24×16, layers M1/M2/VIA, five shapes, eight rules); the engine re-computes every marker and measurement from the shapes and rules. Scene limits (LESSON_PLANS Wishes 1–3): the scene measures width and space only, so this part draws no measurements and no markers — the collected list rides in narration and overlay text; the record walkthrough belongs to Part 4.",
+   "context": "provenance footnote under the player"
+  },
+  "overlays[0].text": {
+   "en": "One run reports **three records**",
+   "context": "headline slide 9 (the answer to part 1)"
+  },
+  "overlays[0].sub": {
+   "en": "{here is how the list is built, step by step@builds}",
+   "context": "headline slide 9 (sub line)"
+  },
+  "overlays[1].text": {
+   "en": "Three steps, **one rule type each**",
+   "context": "headline slide 10 (the three steps)"
+  },
+  "overlays[2].items[0].text": {
+   "en": "1 · width rules",
+   "context": "tags pill 1 (slide 10, width step)"
+  },
+  "overlays[2].items[1].text": {
+   "en": "2 · space rules",
+   "context": "tags pill 2 (slide 10, space step)"
+  },
+  "overlays[2].items[2].text": {
+   "en": "3 · enclosure rules",
+   "context": "tags pill 3 (slide 10, enclosure step)"
+  },
+  "overlays[3].text": {
+   "en": "Same chip, **same deck**",
+   "context": "headline slide 11 (same chip and deck)"
+  },
+  "overlays[3].sub": {
+   "en": "{only the rule type changes@only11}",
+   "context": "headline slide 11 (sub line)"
+  },
+  "overlays[4].text": {
+   "en": "Handed over, **appended one by one**",
+   "context": "headline slide 12 (handover and append)"
+  },
+  "overlays[4].sub": {
+   "en": "{width first, then space, then enclosure@width12}",
+   "context": "headline slide 12 (sub line)"
+  },
+  "overlays[5].text": {
+   "en": "The clerks stack the **forms**",
+   "context": "headline slide 13 (clerks analogy)"
+  },
+  "overlays[5].sub": {
+   "en": "{width forms first, then space, then enclosure@stacks13}",
+   "context": "headline slide 13 (sub line)"
+  },
+  "overlays[7].text": {
+   "en": "Fixed by **rule type**",
+   "context": "headline slide 14 (Q0 reveal: rule type fixes the order)"
+  },
+  "overlays[7].sub": {
+   "en": "{not by the deck's rule order@deck14}",
+   "context": "headline slide 14 (sub line)"
+  },
+  "overlays[8].text": {
+   "en": "Deck order ≠ **list order**",
+   "context": "headline slide 15 (deck order vs list order)"
+  },
+  "overlays[8].sub": {
+   "en": "{this example's list still starts with width@still15}",
+   "context": "headline slide 15 (sub line)"
+  },
+  "overlays[9].text": {
+   "en": "Nothing merged, **nothing re-sorted**",
+   "context": "headline slide 16 (nothing merged or re-sorted)"
+  },
+  "overlays[9].sub": {
+   "en": "{no record dropped, none duplicated@dropped16}",
+   "context": "headline slide 16 (sub line)"
+  },
+  "overlays[10].text": {
+   "en": "A fixed order is **predictable**",
+   "context": "headline slide 17 (predictable report)"
+  },
+  "overlays[10].sub": {
+   "en": "{any tool knows where each type sits@tool17}",
+   "context": "headline slide 17 (sub line)"
+  },
+  "overlays[12].text": {
+   "en": "One record **per violation found**",
+   "context": "headline slide 18 (Q1 reveal: one record per find)"
+  },
+  "overlays[12].sub": {
+   "en": "{a step that finds nothing adds nothing@nothing18}",
+   "context": "headline slide 18 (sub line)"
+  },
+  "overlays[13].text": {
+   "en": "Three records, **three rules**",
+   "context": "headline slide 19 (three records from three rules)"
+  },
+  "overlays[13].sub": {
+   "en": "{what field names the rule behind each record@guess19}",
+   "context": "headline slide 19 (sub line)"
+  },
+  "questions[0].text": {
+   "en": "A teammate says the list order simply follows the deck's rule order. Is that right?",
+   "context": "mid-part checkpoint Q0 text (deck order vs rule type)"
+  },
+  "questions[0].hint": {
+   "en": "Think about what changed from step to step.",
+   "context": "mid-part checkpoint Q0 hint"
+  },
+  "questions[0].options[0].label": {
+   "en": "Yes — deck order decides",
+   "context": "Q0 option 1 (option label)"
+  },
+  "questions[0].options[0].reply": {
+   "en": "No — the next slide says what really fixes the order.",
+   "context": "Q0 option 1 (reply shown after answering)"
+  },
+  "questions[0].options[1].label": {
+   "en": "No — the rule type fixes the order",
+   "context": "Q0 option 2 (correct) (option label)"
+  },
+  "questions[0].options[1].reply": {
+   "en": "Right — type order, not deck order. The next slides prove it with an example.",
+   "context": "Q0 option 2 (correct) (reply shown after answering)"
+  },
+  "questions[0].options[2].label": {
+   "en": "No — the shape names fix the order",
+   "context": "Q0 option 3 (option label)"
+  },
+  "questions[0].options[2].reply": {
+   "en": "No — shapes say what was checked, not the order. The next slide gives the real reason.",
+   "context": "Q0 option 3 (reply shown after answering)"
+  },
+  "questions[1].text": {
+   "en": "On another chip, the space step finds no violation at all. What does that step add to the list?",
+   "context": "mid-part checkpoint Q1 text (empty step adds what?)"
+  },
+  "questions[1].hint": {
+   "en": "Think about what the list would show for a find that never happened.",
+   "context": "mid-part checkpoint Q1 hint"
+  },
+  "questions[1].options[0].label": {
+   "en": "Nothing — the list stays unchanged",
+   "context": "Q1 option 1 (correct) (option label)"
+  },
+  "questions[1].options[0].reply": {
+   "en": "Yes — an empty step adds nothing. The next slide says empty steps are normal.",
+   "context": "Q1 option 1 (correct) (reply shown after answering)"
+  },
+  "questions[1].options[1].label": {
+   "en": "One empty record",
+   "context": "Q1 option 2 (option label)"
+  },
+  "questions[1].options[1].reply": {
+   "en": "No — no record is created for a find that never happened. The next slide explains.",
+   "context": "Q1 option 2 (reply shown after answering)"
+  },
+  "questions[1].options[2].label": {
+   "en": "One record with value zero",
+   "context": "Q1 option 3 (option label)"
+  },
+  "questions[1].options[2].reply": {
+   "en": "No — a zero-valued record would still be a record. The next slide gives the rule.",
+   "context": "Q1 option 3 (reply shown after answering)"
+  },
+  "question.text": {
+   "en": "The three records come from three different rules. What field names the rule that produced each record?",
+   "context": "closing question text (which field names the rule)"
+  },
+  "question.hint": {
+   "en": "Think of the deck the records came from.",
+   "context": "closing question hint"
+  },
+  "question.options[0].label": {
+   "en": "The layer",
+   "context": "closing option 1 (option label)"
+  },
+  "question.options[0].reply": {
+   "en": "No — the layer says where, not which rule. Part 3 names the field.",
+   "context": "closing option 1 (reply shown after answering)"
+  },
+  "question.options[1].label": {
+   "en": "The rule id",
+   "context": "closing option 2 (correct) (option label)"
+  },
+  "question.options[1].reply": {
+   "en": "Yes — every record carries its rule id. Part 3 reads them.",
+   "context": "closing option 2 (correct) (reply shown after answering)"
+  },
+  "question.options[2].label": {
+   "en": "The shape name",
+   "context": "closing option 3 (option label)"
+  },
+  "question.options[2].reply": {
+   "en": "No — shapes say what was checked, not which rule fired. Part 3 names the field.",
+   "context": "closing option 3 (reply shown after answering)"
+  },
+  "chapters[0].title": {
+   "en": "The collect pipeline",
+   "context": "chapter 1 title (part opening)"
+  },
+  "chapters[1].title": {
+   "en": "Handing over the records",
+   "context": "chapter 2 title (slide 12 handover)"
+  },
+  "chapters[2].title": {
+   "en": "One example file",
+   "context": "chapter 3 title (slide 15 example)"
+  },
+  "chapters[3].title": {
+   "en": "A predictable report",
+   "context": "chapter 4 title (slide 17 predictability)"
+  }
+ }
+}
