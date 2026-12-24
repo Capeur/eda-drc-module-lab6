@@ -172,11 +172,39 @@ go-ahead:
   allow-chain, landscape viewport-lock, pseudo-fs shell relay — v5.11.0 shell plumbing, identical on
   EN/FR/ZH, untouched by this patch); zero overflow/clipping failures anywhere.
 
+## v5.11.0 shell plumbing fix (2026-12-24, post-publish, zero TTS)
+
+The published shell predated the lesson-animator v5.11.0 shell plumbing and failed 9/189
+`viewport_audit.py` assertions (iframe allow chain, landscape viewport-lock, pseudo-fs shell relay —
+identical on EN/FR/ZH, proven pre-existing via a pre-patch `git worktree` audit). Fixed at the root
+cause and here:
+
+- **Root cause (skills commit `0e67186c861472d04a223079418f7f6ff09894a5`)**: new canonical
+  `~/.vibe/skills/auto-lab/scripts/patch_shell_v5110.py` (idempotent, both shell lineages); the
+  lessons-only snippet (`lesson-animator/reference/site-integration.md`) and scaffolding rule
+  (`lab-upgrade/reference/site-template.md`) now carry the plumbing by default; the Stage 5 template
+  site `eda-placement-module-lab7` was patched in its sources; `tools/run_lab.sh` gained
+  `viewport_audit.py` as a hard gate (after the Stage 5b part loop on full-part runs, and at Stage 6).
+- **This repo**: patched with the script — `build_site.py` (iframe `allow="autoplay; fullscreen;
+  screen-wake-lock"` + `allowfullscreen`, height auto-sizer pauses during pseudo-fs / landscape
+  theater, `{type:"lesson-pseudo-fs"}` relay listener toggling `html.pseudo-fs` +
+  `.lesson-player.pseudo-fs`), `site_src/page.css` (v5.11.0 block: pseudo-fs position:fixed + body
+  scroll lock, landscape theater media query viewport-locking the player iframe),
+  `tools/test_site.py` (allow-chain assertion). Rebuilt `docs/`.
+- **Zero-TTS proof**: sha256 of all 209 `docs/` files vs the pre-rebuild baseline — only
+  `docs/{,fr/,zh/}index.html` + `docs/page.css` changed; every `.m4a`, timing and lesson part-HTML
+  file byte-identical.
+- **Verification**: `viewport_audit.py` **189 checks, 0 failed, exit 0** (part iframe viewport-locked
+  at 308px via the shell path in landscape; pseudo-fs relay reaches the shell with position:fixed +
+  body scroll lock, and restores cleanly); `tools/test_site.py` 140 checks, 0 failed (allow-chain
+  assertion ok in EN/FR/ZH); `tools/test_lab_site.py` 218 ok, 0 FAIL.
+
 ## Not done here
 
 No commits, no pushes — in neither the teacher clone nor this site repo. To publish: commit on
 `main` here, push, enable GitHub Pages on `main` / `/docs`.
 
 *(Addendum 2026-12-24: the build was since committed and published — `Capeur/eda-drc-module-lab6`,
-Pages on `main`/`/docs`, EN/FR/ZH live — and the ZH parity patch above was committed and pushed on
-`main`. The teacher clone remains uncommitted and read-only.)*
+Pages on `main`/`/docs`, EN/FR/ZH live — and two post-publish patches were committed and pushed on
+`main`: the ZH parity patch above and the v5.11.0 shell plumbing fix. The teacher clone remains
+uncommitted and read-only.)*

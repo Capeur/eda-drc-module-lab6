@@ -46,11 +46,18 @@
         <p>Cinq courtes leçons, dessinées en direct dans le navigateur et racontées par une voix. La suivante démarre toute seule ; faites une pause et devinez quand une question apparaît. La voix suit la langue de cette page, et le menu de sous-titres sous chaque leçon propose aussi les autres langues.</p>
       </div>
       <div class="card lessons-card">
-        <iframe class="lesson-player" src="lessons/index.html" title="Leçon animée" allow="autoplay" style="width:100%;border:0;min-height:700px"></iframe>
+        <iframe class="lesson-player" src="lessons/index.html" title="Leçon animée" allow="autoplay; fullscreen; screen-wake-lock" allowfullscreen style="width:100%;border:0;min-height:700px"></iframe>
       </div>
       <script>
 addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
-  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height") f.style.height = e.data.h + 16 + "px"; });
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height"
+      && !document.documentElement.classList.contains("pseudo-fs")
+      && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches) f.style.height = e.data.h + 16 + "px"; });
+  addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== "lesson-pseudo-fs") return;
+    const on = !!e.data.active;
+    document.documentElement.classList.toggle("pseudo-fs", on);
+    f.classList.toggle("pseudo-fs", on); });
       </script>
     </div>
   </section>

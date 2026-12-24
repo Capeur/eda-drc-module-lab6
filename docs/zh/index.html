@@ -46,11 +46,18 @@
         <p>五个简短课程，在浏览器中实时绘制并由语音讲述。下一个会自动开始；出现问题时暂停并猜一猜。语音跟随本页语言，每个课程下方的字幕菜单也提供其他语言。</p>
       </div>
       <div class="card lessons-card">
-        <iframe class="lesson-player" src="lessons/index.html" title="动画课程" allow="autoplay" style="width:100%;border:0;min-height:700px"></iframe>
+        <iframe class="lesson-player" src="lessons/index.html" title="动画课程" allow="autoplay; fullscreen; screen-wake-lock" allowfullscreen style="width:100%;border:0;min-height:700px"></iframe>
       </div>
       <script>
 addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
-  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height") f.style.height = e.data.h + 16 + "px"; });
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height"
+      && !document.documentElement.classList.contains("pseudo-fs")
+      && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches) f.style.height = e.data.h + 16 + "px"; });
+  addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== "lesson-pseudo-fs") return;
+    const on = !!e.data.active;
+    document.documentElement.classList.toggle("pseudo-fs", on);
+    f.classList.toggle("pseudo-fs", on); });
       </script>
     </div>
   </section>

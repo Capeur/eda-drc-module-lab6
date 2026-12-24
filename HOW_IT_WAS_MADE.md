@@ -148,6 +148,10 @@ Independently re-run by the orchestrator immediately before publish (all exit 0)
 | Section parity (post-patch, 2026-12-24) | `python3 tools/check_section_parity.py docs` | **exit 0** — EN/FR/ZH all carry implement, lab, lessons, quiz, transcript (was exit 1 pre-patch: ZH missing implement+quiz) |
 | Site Playwright (post-patch re-run) | `serve.py docs 8090` + `python3 tools/test_site.py` | **140 checks, 0 failed** (EN 41 · FR 41 · ZH 41 · static 17; ZH quiz 8/8 right / 0/8 wrong, Track A rendered, parity gate wired in) |
 | Zero-TTS proof (post-patch) | sha256 of all 208 `docs/` files vs pre-patch baseline | **only `docs/zh/index.html` modified + `docs/zh/quiz.json` added; 0 `.m4a`/lesson/part-HTML files changed** |
+| Viewport/fullscreen audit (v5.11.0 shell plumbing patch, 2026-12-24) | `python3 ~/.vibe/skills/auto-lab/scripts/viewport_audit.py <repo> --out <dir>` | **189 checks, 0 failed, exit 0** (was 180/189 pre-patch: the 9 shell-plumbing failures — allow chain, landscape viewport-lock, pseudo-fs shell relay, ×3 languages — all fixed; part iframe viewport-locked at 308px via the shell path) |
+| Site Playwright (post-plumbing re-run) | `serve.py docs 8090` + `python3 tools/test_site.py` | **140 checks, 0 failed** (EN 41 · FR 41 · ZH 41 · static 17; iframe allow-chain assertion passes in all three languages) |
+| Lab site Playwright (post-plumbing re-run) | `python3 tools/test_lab_site.py` | **218 ok, 0 FAIL** |
+| Zero-TTS proof (plumbing patch) | sha256 of all 209 `docs/` files vs pre-rebuild baseline | **only `docs/{,fr/,zh/}index.html` + `docs/page.css` changed; 0 `.m4a`/lesson/timing files touched** |
 
 Stage-gate record (runner console log `tools/lab06-notes/logs/20261224_runner_console_drc.log` +
 per-stage logs `logs/20261224-*.log`): 12/12 gates `[OK]`, 0 `GATE FAILED`, 0 `[WARN]`
@@ -200,7 +204,23 @@ test_lab_site (218/0) before hand-off.
    (low thinking; was `mistral-5-0-nano`) after Nano localization needed 38+ Flash repair edits on this
    lab; documented in SKILL.md Model Routing (the agents dir is unversioned, so the SKILL.md entry is
    the versioned record). Stage 6 stays on `mistral-5-0-nano`.
+6. **v5.11.0 shell plumbing root-cause fix (2026-12-24, second skills commit
+   `0e67186c861472d04a223079418f7f6ff09894a5`)** — this repo's shell had been scaffolded from the
+   pre-v5.11.0 snippet and failed 9/189 `viewport_audit.py` assertions (iframe allow chain, landscape
+   viewport-lock, pseudo-fs shell relay — identical on EN/FR/ZH, proven pre-existing via a pre-patch
+   `git worktree` audit). Folded back: new canonical `auto-lab/scripts/patch_shell_v5110.py`
+   (idempotent, generalized to both shell lineages — tmpl-sizeFrame and inline-script); the
+   lessons-only snippet in `lesson-animator/reference/site-integration.md` and the Lessons-only Add
+   list in `lab-upgrade/reference/site-template.md` now carry the plumbing by default; the Stage 5
+   template site `eda-placement-module-lab7` was patched in its sources (local commit `481f93a`, not
+   pushed); `auto-lab/SKILL.md` gained the standing scaffold-default bullet; and `tools/run_lab.sh`
+   now runs `viewport_audit.py` as a **hard gate** after the Stage 5b part loop (full-part runs) and
+   at Stage 6, with prompt instructions in Stages 5/5b/6 (`bash -n` + `check_runner_prompts.py`
+   exit 0). This repo was patched with the script + rebuilt (zero TTS, sha256-proven) and now passes
+   189/189. `lesson-animator/CHANGELOG.md` tooling note added (engine VERSION stays 5.12.0).
 
 Verification before the skills commit: ast.parse (4 py files), `node --check` (engine),
 `check_skill_descriptions.py` exit 0, `bash -n` + `check_runner_prompts.py` exit 0 on `tools/run_lab.sh`,
-end-to-end fixture rebuild 0 errors / 0 warnings.
+end-to-end fixture rebuild 0 errors / 0 warnings. Second commit (item 6): patch script tested on
+scratch copies of both lineages (exit 0, ast.parse OK, idempotent re-run), `check_skill_descriptions.py`
+exit 0, runner dry-run verified (audit note only on the last part, variables expand).
