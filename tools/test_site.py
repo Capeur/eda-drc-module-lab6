@@ -7,11 +7,12 @@
 (Serve docs/ with lesson-animator's serve.py, not `python3 -m http.server`: only serve.py answers Range requests,
 so the audio can jump.) Per language (EN, FR, ZH): no console error, no 404, no request outside the site (0 external
 requests, fonts included); every image loads; one transcript section per slide; the quiz scores n/n when answered
-right and 0/n when answered wrong (EN/FR — the ZH page carries no quiz or Track A section); the EN | FR | 中文
+right and 0/n when answered wrong (EN, FR and ZH — all three carry the Track A guide and the quiz); the EN | FR | 中文
 switcher rewrites the URL language segment and keeps #hash (page and lab); the lab opens in the same language with
 no leftover text of the other languages; downloads (transcript, quiz, the example files the page lists; examples/wrong
 is not offered); the EN, FR and ZH transcripts have the same number of sentences in every slide
-(tools/check_sentences.py); the page has no video, subtitles file, slide deck or PDF; the lab's model and strings
+(to tools/check_sentences.py); the EN, FR and ZH shells carry the same major sections including Track A and the
+quiz (tools/check_section_parity.py); the page has no video, subtitles file, slide deck or PDF; the lab's model and strings
 files are there in all three languages, the FR/ZH strings modules are the i18n copies, and the lab has no tests/
 folder.
 
@@ -59,7 +60,8 @@ N_SECTIONS = {lang: len(re.findall(r"^## Slide ", p.read_text(encoding="utf-8"),
               for lang, p in (("en", MODULE / "transcript.md"), ("fr", FR_MODULE / "transcript.md"),
                               ("zh", ZH_MODULE / "transcript.md"))}
 QUIZ = {lang: json.loads(p.read_text(encoding="utf-8"))
-        for lang, p in (("en", MODULE / "quiz.json"), ("fr", HERE / "i18n/fr/quiz.json"))}
+        for lang, p in (("en", MODULE / "quiz.json"), ("fr", HERE / "i18n/fr/quiz.json"),
+                        ("zh", HERE / "i18n/zh/quiz.json"))}
 TXT = {  # words the page shows per language
     "en": {"prefix": "", "pass": "passed", "fail": "try again", "lab_btn": "Open the lab",
            "theme_btn": "Dark", "theme_btn_other": "Light", "has_quiz": True,
@@ -68,7 +70,7 @@ TXT = {  # words the page shows per language
            "theme_btn": "Sombre", "theme_btn_other": "Clair", "has_quiz": True,
            "title_word": None},
     "zh": {"prefix": "zh/", "pass": None, "fail": None, "lab_btn": None,
-           "theme_btn": "深色", "theme_btn_other": "浅色", "has_quiz": False,
+           "theme_btn": "深色", "theme_btn_other": "浅色", "has_quiz": True,
            "title_word": None},
 }
 for lang in TXT:  # the authoritative words come from the same strings the build used
@@ -240,7 +242,7 @@ def run_lang(b, lang: str, t: dict, dump: dict) -> None:
     check(lang, "the header has the EN | FR | 中文 pill with the current language active",
           labels == ["EN", "FR", "中文"] and langs_attr == ["en", "fr", "zh"] and on == [lang], f"{labels} {langs_attr} {on}")
 
-    # --- downloads: transcript (+ quiz and the example files the page lists, EN/FR)
+    # --- downloads: transcript (+ quiz and the example files the page lists, EN/FR/ZH)
     check(lang, "download transcript.md", pg.request.get(f"{BASE}/{t['prefix']}transcript.md").status == 200)
     if t["has_quiz"]:
         check(lang, "download quiz.json", pg.request.get(f"{BASE}/{t['prefix']}quiz.json").status == 200)
@@ -251,12 +253,8 @@ def run_lang(b, lang: str, t: dict, dump: dict) -> None:
             check(lang, f"download {Path(l).name} (page link)", pg.request.get(l).status == 200, l)
         check(lang, "the Track A guide is rendered (identifiers stay untranslated)",
               pg.locator("#implement .md h2").count() >= 8 and "W.M1" in pg.inner_text("#implement"))
-    else:
-        check(lang, "the ZH page carries no Track A or quiz section (EN/FR only in this stage)",
-              pg.locator("#implement").count() == 0 and pg.locator("#quiz").count() == 0
-              and pg.locator(".toc a[href='#implement']").count() == 0 and pg.locator(".toc a[href='#quiz']").count() == 0)
 
-    # --- quiz: right answers give n/n, wrong ones 0/n (EN/FR)
+    # --- quiz: right answers give n/n, wrong ones 0/n (EN/FR/ZH)
     if t["has_quiz"]:
         quiz = QUIZ[lang]
         items = quiz.get("items") or quiz.get("questions")
@@ -399,6 +397,11 @@ cs_mod = importlib.util.module_from_spec(cs)
 cs.loader.exec_module(cs_mod)
 check("static", "EN, FR and ZH have the same number of sentences in every slide (tools/check_sentences.py)",
       cs_mod.main(["--teacher", str(args.teacher)]) == 0)
+parity = subprocess.run([sys.executable, str(HERE / "tools/check_section_parity.py"), str(DOCS)],
+                        capture_output=True, text=True)
+check("static", "EN, FR and ZH shells carry the same major sections incl. Track A and quiz (tools/check_section_parity.py)",
+      parity.returncode == 0,
+      " | ".join((parity.stdout + parity.stderr).strip().splitlines()[-2:]) if parity.returncode else "")
 
 ext = []
 for f in list(docs.rglob("*.css")) + list(docs.rglob("*.js")) + list(docs.rglob("*.html")):

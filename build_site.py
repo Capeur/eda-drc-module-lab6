@@ -30,8 +30,9 @@ Sources
         i18n/zh/page_strings.py                              Chinese page text (ZH dict)
     Both: i18n/strings.py (assembles LANGS), site_src/img/lab-<lang>.png (the lab screenshot, tools/capture_lab.py)
 
-The ZH page carries the hero, the lessons player, the lab and the ZH transcript; the Track A guide and the quiz
-stay EN/FR (their ZH translations are not part of this stage).
+The ZH page carries the hero, the lessons player, the lab, the ZH transcript, the Track A guide
+(i18n/zh/EXAMPLES.md) and the quiz (i18n/zh/quiz.json) — full EN/FR/ZH section parity, enforced by
+tools/test_site.py via check_section_parity.py.
 
 The EN, FR and ZH transcripts must have the same number of sentences in every slide: tools/check_sentences.py runs
 first and stops the build when they differ.
@@ -376,8 +377,10 @@ def build_language(repo: Path, out: Path, lang: str, base: str) -> dict:
     en_module = repo / MODULE_REL
     transcript = {"en": en_module / "transcript.md", "fr": FR_MODULE / "transcript.md",
                   "zh": ZH_MODULE / "transcript.md"}[lang]
-    examples_md = {"en": en_module / "EXAMPLES.md", "fr": FR_ROOT / "EXAMPLES.md"}.get(lang)
-    quiz_path = {"en": en_module / "quiz.json", "fr": FR_ROOT / "quiz.json"}.get(lang)
+    examples_md = {"en": en_module / "EXAMPLES.md", "fr": FR_ROOT / "EXAMPLES.md",
+                   "zh": ZH_ROOT / "EXAMPLES.md"}.get(lang)
+    quiz_path = {"en": en_module / "quiz.json", "fr": FR_ROOT / "quiz.json",
+                 "zh": ZH_ROOT / "quiz.json"}.get(lang)
 
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(transcript, out / "transcript.md")

@@ -48,10 +48,11 @@ Teacher clone (uncommitted, only the two allowed folders changed):
   (110 PASS).
 
 Site repo (this repo): `build_site.py` (trilingual build, EN/FR/ZH), `i18n/` (FR/ZH transcripts,
-lab strings, page strings), `site_src/` (shell template, light/dark CSS, quiz renderer),
-`tools/` (`check_sentences.py`, `strings_shape.mjs`, `test_site.py`, `test_lab_site.py`,
-`capture_lab.py`), `lessons/part-1..5/` (storyboards + per-part READMEs with full build commands),
-`docs/` (built EN/FR/ZH site with lessons).
+lab strings, page strings; FR/ZH `EXAMPLES.md` + `quiz.json` — ZH added 2026-12-24, see the patch
+section below), `site_src/` (shell template, light/dark CSS, quiz renderer),
+`tools/` (`check_sentences.py`, `check_section_parity.py`, `strings_shape.mjs`, `test_site.py`,
+`test_lab_site.py`, `capture_lab.py`), `lessons/part-1..5/` (storyboards + per-part READMEs with full
+build commands), `docs/` (built EN/FR/ZH site with lessons).
 
 ## Browser lab challenges (9, all behind a learner-action gate)
 
@@ -103,6 +104,10 @@ the engine are listed in `../tools/lab06-notes/LESSON_PLANS.md`.
 ~/eda-venv/bin/python tools/test_site.py       # 127 checks, 0 failed (EN 41, FR 41, ZH 29, static 16)
 ~/eda-venv/bin/python tools/test_lab_site.py   # 218 ok, 0 FAIL (EN 109, FR 109)
 # server stopped afterwards
+# --- post-publish ZH parity patch re-run (2026-12-24), all green:
+~/eda-venv/bin/python tools/check_section_parity.py docs   # exit 0 (was exit 1 pre-patch)
+~/eda-venv/bin/python tools/test_site.py       # 140 checks, 0 failed (EN 41, FR 41, ZH 41, static 17)
+~/eda-venv/bin/python tools/test_lab_site.py   # 218 ok, 0 FAIL
 ```
 
 Clone-side suites (from earlier stages, unchanged): `test_model_vs_checker.py` 302 PASS,
@@ -138,7 +143,40 @@ Clone-side suites (from earlier stages, unchanged): `test_model_vs_checker.py` 3
 - **ZH transcript is machine translation** — a native reader should check it before publishing
   (also flagged in the file's own warning line).
 
+## ZH Track A + quiz parity patch (2026-12-24, post-publish, zero TTS)
+
+The originally published ZH shell carried no Track A (implement) or quiz section (delegation-scope gap
+found in the post-mortem; the new `check_section_parity.py` gate failed on it, exit 1). Patched on user
+go-ahead:
+
+- **Translation delegated to the lab-localizer subagent** (now on `mistral-5-0-flash-fast`): new
+  `i18n/zh/EXAMPLES.md` (Track A guide) and `i18n/zh/quiz.json` (8 questions). Structure verified 1:1
+  against EN before integrating: 15 heading levels identical, 8/8 code fences, 44/44 table lines, quiz
+  `module`/ids/`answer` indices/choice counts and order preserved, numeric choices unchanged, rule ids
+  (W.M1, S.M1, E.VIA_M2, …), file paths, commands and code identifiers left untranslated.
+- **`build_site.py`**: added the `zh` entries to the `examples_md` / `quiz_path` maps (both sections are
+  gated on `quiz_path is not None`) and updated the header comment — the ZH page now builds the same
+  five major sections as EN/FR.
+- **Rebuild + zero-TTS proof**: `build_site.py --repo ../eda-learning-lab06-drc` re-run; sha256 of all
+  208 `docs/` files diffed against the pre-patch baseline — **only `docs/zh/index.html` modified and
+  `docs/zh/quiz.json` added; every `.m4a`, timing and lesson part-HTML file byte-identical**.
+- **Gate wired in**: `tools/check_section_parity.py` vendored (canonical copy in
+  `~/.vibe/skills/auto-lab/scripts/`) and run as a static check inside `tools/test_site.py`; the ZH
+  expectations there flipped to full parity (`has_quiz: True`, ZH quiz added to the scoring checks, the
+  old "ZH carries no Track A/quiz" absence check removed).
+- **Verification**: `check_section_parity.py docs` exit 1 → 0 (EN/FR/ZH all 5 sections: implement, lab,
+  lessons, quiz, transcript); `tools/test_site.py` 140 checks, 0 failed (ZH now runs the same 41 checks
+  as EN/FR, incl. quiz 8/8 right / 0/8 wrong and Track A render); `tools/test_lab_site.py` 218 ok,
+  0 FAIL; `viewport_audit.py` 180/189 — the 9 failures proven **pre-existing** by re-running the audit on
+  a `git worktree` of the pre-patch HEAD (identical failure set and pixel values: shell-iframe
+  allow-chain, landscape viewport-lock, pseudo-fs shell relay — v5.11.0 shell plumbing, identical on
+  EN/FR/ZH, untouched by this patch); zero overflow/clipping failures anywhere.
+
 ## Not done here
 
 No commits, no pushes — in neither the teacher clone nor this site repo. To publish: commit on
 `main` here, push, enable GitHub Pages on `main` / `/docs`.
+
+*(Addendum 2026-12-24: the build was since committed and published — `Capeur/eda-drc-module-lab6`,
+Pages on `main`/`/docs`, EN/FR/ZH live — and the ZH parity patch above was committed and pushed on
+`main`. The teacher clone remains uncommitted and read-only.)*

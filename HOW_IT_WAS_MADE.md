@@ -145,6 +145,9 @@ Independently re-run by the orchestrator immediately before publish (all exit 0)
 | Sentence parity | `python3 tools/check_sentences.py` (site) | **48 slides; EN 132 = FR 132 = ZH 132 sentences, clean** |
 | Site Playwright | `serve.py docs 8090` + `python3 tools/test_site.py` | **127 checks, 0 failed** (EN 41 · FR 41 · ZH 29 · static 16; Part-1 auto-load, theme sync, ZH checks) |
 | Lab site Playwright | `python3 tools/test_lab_site.py` | **218 ok, 0 FAIL** (EN 109 · FR 109) |
+| Section parity (post-patch, 2026-12-24) | `python3 tools/check_section_parity.py docs` | **exit 0** — EN/FR/ZH all carry implement, lab, lessons, quiz, transcript (was exit 1 pre-patch: ZH missing implement+quiz) |
+| Site Playwright (post-patch re-run) | `serve.py docs 8090` + `python3 tools/test_site.py` | **140 checks, 0 failed** (EN 41 · FR 41 · ZH 41 · static 17; ZH quiz 8/8 right / 0/8 wrong, Track A rendered, parity gate wired in) |
+| Zero-TTS proof (post-patch) | sha256 of all 208 `docs/` files vs pre-patch baseline | **only `docs/zh/index.html` modified + `docs/zh/quiz.json` added; 0 `.m4a`/lesson/part-HTML files changed** |
 
 Stage-gate record (runner console log `tools/lab06-notes/logs/20261224_runner_console_drc.log` +
 per-stage logs `logs/20261224-*.log`): 12/12 gates `[OK]`, 0 `GATE FAILED`, 0 `[WARN]`
@@ -177,9 +180,22 @@ test_lab_site (218/0) before hand-off.
    scene-fit note + boolean-pitfall ban row corrected (the two map errors stages flagged).
 4. **Trilingual section-parity gate** — new `auto-lab/scripts/check_section_parity.py` + wiring in
    `lab-upgrade/reference/site-template.md` + the SKILL.md Gate 5 list; validated to FAIL on this repo's
-   current `docs/zh/` shell (missing `implement` + `quiz`, exit 1) per the gate-validation rule.
-   **The ZH Track A/quiz patch itself is deliberately NOT applied yet — awaiting user go-ahead**;
-   `check_section_parity.py docs` therefore still exits 1 on this repo until that patch lands.
+   pre-patch `docs/zh/` shell (missing `implement` + `quiz`, exit 1) per the gate-validation rule.
+   **ZH Track A/quiz patch applied 2026-12-24 on user go-ahead** (zero TTS): `i18n/zh/EXAMPLES.md` +
+   `i18n/zh/quiz.json` translated by the lab-localizer subagent (now `mistral-5-0-flash-fast`; structure
+   verified 1:1 vs EN — 15 heading levels identical, 8/8 code fences, 44/44 table lines, quiz ids/answers/
+   choice order preserved, rule ids and identifiers untranslated), `build_site.py` gained the `zh` mappings
+   for `examples_md`/`quiz_path`, `docs/zh/` rebuilt. Evidence: `check_section_parity.py docs` exit 1 → 0
+   (EN/FR/ZH all 5 sections: implement, lab, lessons, quiz, transcript); sha256 diff of all 208 `docs/`
+   files vs the pre-patch baseline shows **only `docs/zh/index.html` modified + `docs/zh/quiz.json` added —
+   0 media/lesson files touched**; `tools/test_site.py` re-run **140 checks, 0 failed** (EN 41 · FR 41 ·
+   ZH 41 · static 17 — ZH now runs the same quiz 8/8-right/0/8-wrong, Track A render and download checks
+   as EN/FR) with the parity gate wired in as a static check (vendored `tools/check_section_parity.py`);
+   `tools/test_lab_site.py` 218 ok, 0 FAIL; `viewport_audit.py` 180/189 with the 9 failures proven
+   **pre-existing and identical on the pre-patch build** (same failure set, same pixel values, via a
+   `git worktree` audit at HEAD~: shell-iframe allow-chain, landscape viewport-lock and pseudo-fs shell
+   relay — v5.11.0 shell-template plumbing gaps, identical on EN/FR/ZH, untouched by this patch; zero
+   overflow/clipping failures anywhere).
 5. **lab-localizer model switch** — `~/.vibe/agents/lab-localizer.toml` now `mistral-5-0-flash-fast`
    (low thinking; was `mistral-5-0-nano`) after Nano localization needed 38+ Flash repair edits on this
    lab; documented in SKILL.md Model Routing (the agents dir is unversioned, so the SKILL.md entry is

@@ -1,0 +1,101 @@
+{
+  "module": "module02-03-violation-markers",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "在 examples/tiny_drc.json 上，一次收集运行报告多少个违规？",
+      "choices": [
+        "1",
+        "3",
+        "4",
+        "8"
+      ],
+      "answer": 1,
+      "explain": "恰好 3 条记录：W.M1 作用于 D（thin 1 < 3）、S.M1 作用于 [A,B]（gap 1 < 2）、E.VIA_M2 作用于 V（detail null）。V 上的布尔命中不被计入（checker：collect/canonical，quiz/q1 重新计算它）。"
+    },
+    {
+      "id": "q2",
+      "question": "规则类型在收集列表中按什么顺序出现？",
+      "choices": [
+        "deck 列出它们的顺序",
+        "宽度，然后间距，然后包含",
+        "间距，然后宽度，然后包含",
+        "按 rule_id 字母排序"
+      ],
+      "answer": 1,
+      "explain": "collect_violations 是有序连接：宽度违规 ++ 间距违规 ++ 包含违规，顺序固定 —— 不是集合并集，也不是 deck 顺序（checker：collect/canonical、collect/p1_collect_order、quiz/q2）。"
+    },
+    {
+      "id": "q3",
+      "question": "图形 A 和 B 上的间距违规携带哪个 rule_id？",
+      "choices": [
+        "W.M1",
+        "S.M2",
+        "S.M1",
+        "E.VIA_M2"
+      ],
+      "answer": 2,
+      "explain": "对 A-B 在层 M1 上，deck 的 M1 间距规则是 S.M1（limit 2，gap 1），所以记录的 rule_id 是 S.M1（checker：collect/canonical，quiz/q3 从收集列表重新计算它）。"
+    },
+    {
+      "id": "q4",
+      "question": "deck 的布尔规则 B.VIA_M1_not_M2 击中图形 V。收集列表包含该命中吗？",
+      "choices": [
+        "是的，作为第四条记录",
+        "只有当违规计数为偶数时",
+        "不 —— 布尔命中不是几何违规",
+        "是的，但没有 rule_id"
+      ],
+      "answer": 2,
+      "explain": "布尔命中不是几何违规：collect_violations 故意排除 check_boolean，所以计数保持 3，不是 4（checker：func/canonical_boolean 显示 1 次命中，collect/canonical 显示它缺席，quiz/q4）。"
+    },
+    {
+      "id": "q5",
+      "question": "V 上的包含违规（规则 E.VIA_M2）在其 detail 字段中携带什么？",
+      "choices": [
+        "相对于图形 C 测量的边距",
+        "null —— 没有 M2 图形包含 V",
+        "值 1",
+        "W.VIA 的 rule_id"
+      ],
+      "answer": 1,
+      "explain": "detail 是第一个边距失败的 containing 外层，或者当没有任何外层包含 inner 时为 null。没有 M2 图形包含 V（C 位于 y 8-12，V 位于 y 3-5），所以 detail 为 null（checker：collect/canonical、quiz/q5）。"
+    },
+    {
+      "id": "q6",
+      "question": "在 examples/ex_boolean_excluded.json 上布尔规则击中图形 V，但 collect 报告多少个违规？",
+      "choices": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ],
+      "answer": 2,
+      "explain": "零：A 宽度通过（thin 8 >= 3），没有 M1 对，V 位于 A 内边距 2/4/2/4 >= 1。布尔命中存在但被排除，所以 collect 报告 0 条记录（checker：collect/ex_boolean_excluded、quiz/q6）。"
+    },
+    {
+      "id": "q7",
+      "question": "在 examples/ex_collect_order.json 上 deck 把间距规则 S.M1 第一列出。收集列表中哪个违规最先出现？",
+      "choices": [
+        "[P,Q] 上的间距违规",
+        "R 上的包含违规",
+        "R 上的布尔命中",
+        "Q 上的宽度违规"
+      ],
+      "answer": 3,
+      "explain": "Q 上的宽度违规：收集顺序按类型（宽度 ++ 间距 ++ 包含），不是 deck 顺序，且布尔命中被排除（checker：collect/ex_collect_order、quiz/q7）。"
+    },
+    {
+      "id": "q8",
+      "question": "收集列表中的每条记录都携带非空 rule_id 吗？",
+      "choices": [
+        "只有宽度记录",
+        "是的 —— 每条记录都携带产生它的 deck 规则的 id",
+        "不 —— rule_id 是可选的",
+        "只有第一条记录"
+      ],
+      "answer": 1,
+      "explain": "是的：统一标记列表以 rule_id 为键 —— tiny_drc 上的 W.M1、S.M1、E.VIA_M2 —— 且收集后各类型 schema 保持异构（checker：collect/canonical rule_id check、quiz/q8）。"
+    }
+  ]
+}

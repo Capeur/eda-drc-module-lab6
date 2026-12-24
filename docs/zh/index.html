@@ -15,7 +15,8 @@
       <nav class="toc" aria-label="本页内容">
         <a href="#lessons">课程</a>
         <a href="#lab">交互 lab</a>
-        
+        <a href="#implement">实现</a>
+        <a href="#quiz">测验</a>
         <a href="#transcript">文稿</a>
       </nav>
       <div class="controls">
@@ -73,7 +74,404 @@ addEventListener("message", (e) => { const f = document.querySelector(".lesson-p
       </div>
     </section>
 
-    
+    <section id="implement">
+      <h2>实现（Track A）</h2>
+      <p>你自己根据书面规则编写 <code>collect_violations</code>，并用基准答案检查它。下面的命令在 <a href="https://github.com/yongfu-li/eda-learning">课程仓库</a> 中运行，从 <code>courses/learn_drc/module02-03-violation-markers/</code> 开始。</p>
+      <div class="files">
+        <a href="../examples/tiny_drc.json" download><code>tiny_drc.json</code><small>五个图形、三层和八规则 deck（canonical）</small></a>
+<a href="../examples/violation_markers_check.py" download><code>violation_markers_check.py</code><small>基准自检；--impl 检查你的代码，--vs-node 与 JavaScript 比较，--json 输出课程数据</small></a>
+<a href="../examples/ex_boolean_excluded.json" download><code>ex_boolean_excluded.json</code><small>存在布尔命中，零几何违规：收集报告 0</small></a>
+<a href="../examples/ex_collect_order.json" download><code>ex_collect_order.json</code><small>deck 把间距规则列在第一：列表仍以宽度开头</small></a>
+<a href="../examples/ex_equal_limit.json" download><code>ex_equal_limit.json</code><small>三种类型都恰好达到 limit：0 个违规（相等通过）</small></a>
+<a href="../examples/ex_enclosure_detail.json" download><code>ex_enclosure_detail.json</code><small>任意通过优先、第一个失败外层的 detail、null detail</small></a>
+<a href="../examples/ex_touching.json" download><code>ex_touching.json</code><small>x-touching 违规（间隙 0）；y-touching 不形成对</small></a>
+      </div>
+      <div class="card md">
+        <h1>示例 — Lab 06：DRC 违规（violation 标记）</h1>
+<p><strong>目标。</strong> 一次签核 DRC 运行执行整个<strong>规则 deck</strong>并在一个<strong>标记列表</strong>中报告每个违规，
+每条记录都携带产生它的 deck 规则的 <code>rule_id</code>。Lab 05 一次运行一种规则类型；这个 lab 把它们收集起来。每种类型的语义来自 Labs 03–05 —— 宽度 <code>thin = min(w,h) &lt; limit</code>（Lab 03），间距在相对边上 <code>gap &lt; limit</code>
+（Lab 04），包含边距在 containing 外层内部 <code>&gt;= limit</code>（Lab 05）—— 这里每条只用一行提及，从不重新讲解。新的是<strong>编排</strong>：固定的收集顺序、
+以 <code>rule_id</code> 为键的统一列表、计数基准答案，以及布尔排除的陷阱。</p>
+<p>在标准实例（<code>examples/tiny_drc.json</code>，自 Lab 02 起加载）上，收集后的列表
+恰好是 <strong>3 条记录</strong>，顺序为：<strong>W.M1</strong> 作用于 D（thin 1 &lt; 3）、<strong>S.M1</strong> 作用于 [A,B]（gap 1 &lt; 2）、
+<strong>E.VIA_M2</strong> 作用于 V（detail null —— 没有 M2 图形包含 V）。deck 的布尔规则也击中 V，
+但布尔命中<strong>不是</strong>几何违规，从不被收集 —— 计数保持 3，不是 4。</p>
+<p>下面所有内容都由检查程序生成；你自己运行：</p>
+<pre><code class="language-bash">python3 examples/violation_markers_check.py --show        # every table, with full detail
+python3 examples/violation_markers_check.py --vs-node     # + 0-DELTA parity vs the JS core
+</code></pre>
+<h2>API（要实现的内容）</h2>
+<pre><code class="language-python">def collect_violations(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}:
+    &quot;&quot;&quot;The whole deck -&gt; ONE list: width ++ space ++ enclosure, in that order.&quot;&quot;&quot;
+
+# optional (Labs 03-05 functions; checked when present, SKIP otherwise):
+def check_width(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_spacing(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_enclosure(data) -&gt; {&quot;violations&quot;: [...], &quot;count&quot;: int}
+def check_boolean(data) -&gt; {&quot;hits&quot;: [...], &quot;count&quot;: int}
+</code></pre>
+<p><code>data</code> 是实例字典 <code>{"chip", "layers", "shapes", "deck"}</code>：图形是
+<code>{"id", "layer", "x0", "y0", "x1", "y1"}</code>，坐标为<strong>整数</strong>（检查程序拒绝
+非整数输入 —— 保证 Python 和 JS 两个副本值相等的浮点策略），deck
+规则携带 <code>"id"</code>、<code>"type"</code> 及其类型专属键。用
+<code>python3 examples/violation_markers_check.py --impl my_impl.py</code> 检查你的文件；缺失函数报告 <code>SKIP</code>。</p>
+<h2>精确规则</h2>
+<ol>
+<li><strong>有序连接，不是集合并集。</strong> <code>collect_violations(data)</code> = 宽度违规
+   <code>++</code> 间距违规 <code>++</code> 包含违规，<strong>顺序固定</strong>（先宽度，然后间距，最后包含 —— 两个副本一致）。
+   不去重，不重新排序：列表顺序是基准答案的一部分。
+   deck 顺序<strong>不</strong>决定列表顺序（见 <code>ex_collect_order.json</code>）。</li>
+<li><strong>每条记录都携带 <code>rule_id</code></strong> —— 产生它的 deck 规则的 id（<code>W.M1</code>、
+   <code>S.M1</code>、<code>E.VIA_M2</code>，…）。收集后的列表<strong>异构，以 <code>rule_id</code> 为键</strong>：
+   宽度/间距记录有 <code>{rule_id, type, layer, shapes, value, limit}</code>；包含记录
+   改为有 <code>{rule_id, type, shapes, inner, outer_layer, inner_layer, limit, detail}</code> ——
+   没有 <code>value</code>/<code>layer</code> 键。方案差异<strong>在收集后保留</strong>。</li>
+<li><strong>宽度子顺序</strong>（Lab 03，一行）：按<strong>deck 顺序</strong>遍历每个宽度规则，按<strong>输入顺序</strong>遍历该规则层上的每个图形；
+   当 <code>thin = min(w, h) &lt; limit</code> 时违规（严格 ——
+   相等通过）。</li>
+<li><strong>间距子顺序</strong>（Lab 04，一行）：按 deck 顺序遍历每个间距规则，同层对按<strong>输入顺序</strong>
+   （<code>i&lt;j</code>）；y 投影必须<strong>严格</strong>重叠（y-touching 不构成对）；
+   当 <code>gap &lt; limit</code> 时违规（严格 —— 相等通过；x-touching 或 x-overlapping
+   给出 gap 0，当 limit &gt; 0 时<strong>违规</strong>）；标记图形按 x0 排序 <strong>[左, 右]</strong>
+   （x0 相等：第一个输入图形是“左”）。</li>
+<li><strong>包含子顺序</strong>（Lab 05，一行）：按 deck 顺序遍历每个包含规则，按输入顺序遍历每个 inner
+   图形；当任何 containing 外层的四条边距都
+   <code>&gt;= limit</code> 时 inner<strong>通过</strong>（相等通过）；否则每个 inner <strong>一条</strong>违规，<code>detail</code> = 第一个
+   containing 外层（输入顺序）边距失败的 —— 当没有任何外层
+   包含 inner 时为 <strong>null</strong>。</li>
+<li><strong>布尔排除（本 lab 的陷阱）。</strong> 布尔命中（deck 的 <code>and_not</code> 规则 ——
+   Lab 08 负责该规则类型）<strong>不是</strong>几何违规，<strong>从不</strong>被收集。
+   在 tiny_drc 上布尔规则击中 V，然而 <code>violation_count</code> 保持 <strong>3</strong>，不是 4。</li>
+<li><strong>计数基准答案。</strong> 在 tiny_drc 上列表恰好是上面的 3 条记录，每条都有非空 <code>rule_id</code>
+   且存在于 deck 中。</li>
+<li><strong>整数坐标。</strong> 非整数输入从一开始就被拒绝（检查程序的规则 8）。</li>
+</ol>
+<h2>Pseudocode</h2>
+<pre><code class="language-text">collect_violations(data):
+    width_v   = check_width(data)      # Lab 03 semantics, deck order x input order
+    space_v   = check_spacing(data)    # Lab 04 semantics, pairs in input order (i&lt;j)
+    encl_v    = check_enclosure(data)  # Lab 05 semantics, one record per failing inner
+    return width_v ++ space_v ++ encl_v      # ORDERED concatenation — not a union,
+                                             # not deck order; boolean hits excluded
+</code></pre>
+<h2>基准答案表（粘贴自 <code>python3 examples/violation_markers_check.py --show</code>）</h2>
+<p>标准芯片（<code>tiny_drc.json</code>）：A M1 (2,2)-(10,6) · B M1 (11,2)-(15,5) · D M1 (18,2)-(19,8) ·
+C M2 (4,8)-(14,12) · V VIA (5,3)-(7,5)；deck：W.M1/W.M2/W.VIA（宽度 3/3/2）、S.M1/S.M2
+（间距 2/2）、E.VIA_M1/E.VIA_M2（包含 1/1）、B.VIA_M1_not_M2（布尔 and_not）。</p>
+<p>tiny_drc 上的收集列表（检查程序 <code>collect/canonical</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>rule_id</th>
+<th>type</th>
+<th>shapes</th>
+<th>value / detail</th>
+<th>limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>W.M1</code></td>
+<td>width</td>
+<td>[D]</td>
+<td>value 1 (thin = min(1,6))</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>S.M1</code></td>
+<td>space</td>
+<td>[A, B]（按 x0 左优先）</td>
+<td>value 1（gap）</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>E.VIA_M2</code></td>
+<td>enclosure</td>
+<td>[V]</td>
+<td>detail <strong>null</strong>（没有 M2 图形包含 V）</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><code>E.VIA_M1</code> 通过：V 位于 M1 A 内，边距左 3 / 右 3 / 下 1 / 上 1，都
+<code>&gt;= 1</code>（检查程序 <code>func/canonical_enclosure</code>）。布尔规则击中 V（1 次命中，检查程序
+<code>func/canonical_boolean</code>），但<strong>完全不</strong>出现在上面的列表中。</p>
+<p>逐测量跟踪（来自 <code>--json</code> → <code>measurements</code>，每条都由课程引擎重新验证）：</p>
+<table>
+<thead>
+<tr>
+<th>测量</th>
+<th>Value</th>
+<th>Limit</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>width A</td>
+<td>4</td>
+<td>3</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>width B</td>
+<td>3</td>
+<td>3</td>
+<td>通过（相等）</td>
+</tr>
+<tr>
+<td>width D</td>
+<td>1</td>
+<td>3</td>
+<td><strong>违规</strong></td>
+</tr>
+<tr>
+<td>width C（M2）</td>
+<td>4</td>
+<td>3</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>width V（VIA）</td>
+<td>2</td>
+<td>2</td>
+<td>通过（相等）</td>
+</tr>
+<tr>
+<td>space A–B</td>
+<td>1</td>
+<td>2</td>
+<td><strong>违规</strong></td>
+</tr>
+<tr>
+<td>space A–D</td>
+<td>8</td>
+<td>2</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>space B–D</td>
+<td>3</td>
+<td>2</td>
+<td>通过</td>
+</tr>
+</tbody>
+</table>
+<p>所有基准答案表（16 个 collect 表 + 6 个 per-type func 表 + 8 个 quiz 重新计算 ——
+<strong>50 PASS，0 FAIL</strong>；加 <code>--vs-node</code>：在 16 个 collect probe +
+4 个 per-type probe + 3 个 hardcoded-copy guard 上 <strong>73 PASS，0 FAIL，0 DELTA</strong>）：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>预期</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collect/canonical</code></td>
+<td>上面的 3 条记录，按该顺序</td>
+<td>计数基准答案；布尔命中被排除</td>
+</tr>
+<tr>
+<td><code>collect/canonical_reversed</code></td>
+<td>同 3 条记录</td>
+<td>输入反转在这里没有变化（per-shape 规则；唯一的一对仍按 x0 为 [A,B]）</td>
+</tr>
+<tr>
+<td><code>collect/p1_collect_order</code></td>
+<td>[W.M1 作用于 Q，S.M1 作用于 [P,Q]，E.VIA_M2 作用于 R]</td>
+<td>deck 把<strong>间距</strong>规则列在第一 —— 收集顺序按<strong>类型</strong>，R 上的布尔命中被排除</td>
+</tr>
+<tr>
+<td><code>collect/p2_boolean_excluded</code></td>
+<td><code>[]</code>（计数 0）</td>
+<td>布尔命中存在，零几何违规 —— collect 报告 0，不是 1</td>
+</tr>
+<tr>
+<td><code>collect/p3_equal_limit</code></td>
+<td><code>[]</code></td>
+<td>thin 3 == 3，gap 2 == 2，边距 1 == 1：三种类型相等都通过</td>
+</tr>
+<tr>
+<td><code>collect/p4_touching</code></td>
+<td>1 条记录：S.M1 作用于 [T1,T2]，value <strong>0</strong></td>
+<td>x-touching 给出 gap 0 &lt; 2 且<strong>违规</strong>；y-touching 不形成对</td>
+</tr>
+<tr>
+<td><code>collect/p5_enclosure_detail</code></td>
+<td>2 条记录：V2（detail = Oa，边距 1/4/1/4），V3（detail null）</td>
+<td>V1 经第二个外层通过（任意通过优先）；V2 的 detail 是<strong>第一个</strong>失败的外层；V3 没有 containing 外层</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order</code></td>
+<td>[S.M1 [A,B] v1，S.M1 [B,C] v1]</td>
+<td>对按输入顺序形成（i&lt;j）</td>
+</tr>
+<tr>
+<td><code>collect/p6_pair_order_reversed</code></td>
+<td>[S.M1 [B,C] v1，S.M1 [A,B] v1]</td>
+<td>输入反转反转对的顺序 —— 顺序是基准答案的一部分</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie</code></td>
+<td>[S.M1 [T1,T2] v0]</td>
+<td>x0 相等 → <strong>第一个输入</strong>图形是“左”(&lt;=)</td>
+</tr>
+<tr>
+<td><code>collect/p7_equal_x0_tie_reversed</code></td>
+<td>[S.M1 [T2,T1] v0]</td>
+<td>输入反转翻转该平局 —— 固定 &lt;= 规则</td>
+</tr>
+<tr>
+<td><code>collect/ex_*</code>（5 个文件）</td>
+<td>见下表</td>
+<td>每个文件恰好翻转一个概念</td>
+</tr>
+</tbody>
+</table>
+<p>额外示例文件（每个恰好翻转一个概念；都在 <code>examples/</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>概念</th>
+<th>检查程序结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ex_boolean_excluded.json</code></td>
+<td>布尔命中存在，零几何违规</td>
+<td>计数 <strong>0</strong>，不是 1（A 宽度 thin 8 ≥ 3 通过；无 M1 对；V 在 A 内边距 2/4/2/4 ≥ 1；布尔命中 V）</td>
+</tr>
+<tr>
+<td><code>ex_collect_order.json</code></td>
+<td>deck 把 S.M1 <strong>第一</strong>列出</td>
+<td>列表仍是 [宽度 Q，间距 [P,Q]，包含 R] —— 类型顺序胜过 deck 顺序；R 上的布尔命中被排除</td>
+</tr>
+<tr>
+<td><code>ex_equal_limit.json</code></td>
+<td>三种类型都恰好达到 limit（M2/VIA 变体）</td>
+<td>计数 <strong>0</strong>（thin 3 == 3，gap 2 == 2，边距 1 == 1）</td>
+</tr>
+<tr>
+<td><code>ex_enclosure_detail.json</code></td>
+<td>任意通过优先 + 第一个失败的 detail + null</td>
+<td>2 条记录：V2（detail Oa，边距 0/5/0/5），V3（detail null）；V1 经 Ob 通过</td>
+</tr>
+<tr>
+<td><code>ex_touching.json</code></td>
+<td>x-touching 对 y-touching</td>
+<td>1 条记录：S.M1 作用于 [T1,T2]，value <strong>0</strong>；T1–T3 y-touching 不形成对</td>
+</tr>
+</tbody>
+</table>
+<h2>pattern 场景数据（<code>--json</code>）</h2>
+<p><code>python3 examples/violation_markers_check.py --json</code> <strong>exact</strong> 输出 lesson-animator
+pattern-scene 数据 shape（storyboard.md “Pattern scene”）：<code>chip</code>、<code>layers</code>、<code>colors</code>、
+<code>shapes</code>、<code>rules</code>、<code>markers</code>、<code>measurements</code>。<code>rules</code> 映射<strong>从 deck 派生</strong>：
+<code>min_width {M1:3, M2:3, VIA:2}</code>、<code>min_space {M1:2, M2:2}</code>、<code>min_enclosure {VIA_in_M1:1、
+VIA_in_M2:1}</code>（与 <code>pattern-matching-core.js</code> RULES 相同；布尔规则没有场景表示）。<code>markers</code> 按收集顺序列出收集后的<strong>宽度 + 间距</strong>记录，
+映射到场景 schema <code>{type, layer, shapes, value, limit}</code> —— <strong>没有 <code>rule_id</code></strong>（场景
+marker schema 没有）和<strong>没有包含 marker</strong>（场景没有包含 overlay；引擎以两种方式拒绝任何不被图形+rules 隐含的宽度/间距文件 marker）。
+端到端验证：用 <code>--data &lt;该 --json&gt;</code> 构建的 proof 课程通过
+<code>check_lesson.py</code>，<strong>0 错误，0 警告</strong> —— “12 marker(s)/measurement(s) 由引擎重新计算，全部相等”
+，claims 3/3。对故事板的后果：tiny_drc 上引擎可验证的 marker 计数是 <strong>2</strong>
+（<code>{"markers": 2}</code> 通过；<code>{"markers": 3}</code> 失败 —— 实测）；第三条收集的违规（E.VIA_M2 作用于 V）和每个 <code>rule_id</code>
+都在** overlay 文本和 lab UI 标记表**中传递，从不在场景 marker 对象中。</p>
+<h2>试一试</h2>
+<pre><code class="language-bash"># full self-check with every table in detail
+python3 examples/violation_markers_check.py --show
+
+# check your own implementation (SKIP = function not written yet)
+python3 examples/violation_markers_check.py --impl my_impl.py
+
+# 0-DELTA parity with the browser lab's JavaScript core (node required)
+python3 examples/violation_markers_check.py --vs-node
+
+# the lesson-animator pattern-scene data file (Stage 5b --data input)
+python3 examples/violation_markers_check.py --json &gt; /tmp/drc-data.json
+python3 examples/violation_markers_check.py --json --data examples/ex_collect_order.json
+
+# proof the tables bite: each wrong/ file must FAIL (exit code 1)
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_includes_boolean.py
+python3 examples/violation_markers_check.py --impl examples/wrong/wrong_constant_answer.py
+</code></pre>
+<p><code>examples/wrong/</code> 画廊 —— 每个文件恰好破坏一条规则，检查程序捕获它
+（FAIL 计数通过在每个文件上运行 <code>--impl</code> 实测；每个文件 exit 1）：</p>
+<table>
+<thead>
+<tr>
+<th>错误文件</th>
+<th>缺陷</th>
+<th>捕获方式（实测）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_includes_boolean.py</code></td>
+<td>布尔命中追加到收集列表</td>
+<td>10 FAIL：<code>collect/canonical</code>、<code>canonical_reversed</code>、<code>p1</code>、<code>p2</code>、<code>ex_boolean_excluded</code>、<code>ex_collect_order</code> + quiz q1、q2、q4、q6（canonical 计数 4 而不是 3）</td>
+</tr>
+<tr>
+<td><code>wrong_deck_order.py</code></td>
+<td>按 deck 顺序迭代而不是按类型顺序连接</td>
+<td>3 FAIL：<code>collect/p1_collect_order</code>、<code>collect/ex_collect_order</code>、quiz q7 —— <strong>通过 <code>collect/canonical</code>，因为 canonical deck 把宽度规则列在第一；这就是陷阱</strong></td>
+</tr>
+<tr>
+<td><code>wrong_constant_answer.py</code></td>
+<td>记住 canonical 基准答案，忽略输入</td>
+<td>15 FAIL：所有 14 个非 canonical collect 表 + quiz q6 —— <strong>按构造通过 <code>collect/canonical</code>；这就是陷阱</strong></td>
+</tr>
+<tr>
+<td><code>wrong_missing_rule_id.py</code></td>
+<td>记录不携带 <code>rule_id</code></td>
+<td>20 FAIL：12 个有记录的 collect 表 + 全部 6 func 表 + quiz q3、q8</td>
+</tr>
+<tr>
+<td><code>wrong_mutates_input.py</code></td>
+<td>排序调用者的 shapes 并原地重写 deck</td>
+<td>8 FAIL：在每次变异实际上改变其输入的表上进行输入完整性检查 —— 一个改变状态的检查不是检查</td>
+</tr>
+<tr>
+<td><code>wrong_equal_fails.py</code></td>
+<td>宽度/间距用 <code>&lt;=</code>，包含边距用 <code>&gt;</code>（相等失败）</td>
+<td>9 FAIL：<code>collect/canonical</code>、<code>canonical_reversed</code>、<code>p3_equal_limit</code>、<code>ex_equal_limit</code>、<code>func/canonical_width</code>、<code>func/canonical_enclosure</code> + quiz q1、q2、q5</td>
+</tr>
+</tbody>
+</table>
+<h2>起始提示（问 <em>为什么</em>）</h2>
+<ul>
+<li>用一句话解释：为什么 tiny_drc 上的收集列表有 3 条记录，尽管 deck
+  有 8 条规则而且布尔规则也击中 V。</li>
+<li>为什么是收集顺序 宽度 → 间距 → 包含 而不是 deck 顺序？如果你按写好的顺序迭代 deck，<code>ex_collect_order.json</code> 上什么会坏？</li>
+<li>为什么 <code>ex_boolean_excluded.json</code> 报告 0 个违规而它的布尔规则却击中？</li>
+<li>在 <code>ex_enclosure_detail.json</code> 上，为什么 V1 不产生记录尽管外层 Oa 使其失败 ——
+  以及为什么 V2 的 <code>detail</code> 名字是 Oa 而不是 Ob？</li>
+<li>为什么 x-touching（gap 0）违规而 y-touching 完全不形成对？</li>
+<li>如果宽度使用 <code>&lt;=</code> 而不是 <code>&lt;</code>，tiny_drc 上什么会改变？哪些图形会翻转？</li>
+</ul>
+<h2>下一个 lab</h2>
+<p>收集列表混合单层规则（<code>W.M1</code>、<code>S.M1</code>）和跨层规则
+（<code>E.VIA_M2</code>）。deck 中哪些规则真正跨层？<strong>Lab 07 对
+deck 分类。</strong></p>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>测验</h2>
+      <p>8 个关于本 lab 的快速问题。为每个问题选一个答案，然后检查。</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="检查我的答案" data-reset="重置" data-pass="通过"
+           data-fail="再试一次" data-true="正确" data-false="错误"></div>
+      <script type="application/json" id="quiz-data">{"module": "module02-03-violation-markers", "questions": [{"id": "q1", "question": "在 examples/tiny_drc.json 上，一次收集运行报告多少个违规？", "choices": ["1", "3", "4", "8"], "answer": 1, "explain": "恰好 3 条记录：W.M1 作用于 D（thin 1 < 3）、S.M1 作用于 [A,B]（gap 1 < 2）、E.VIA_M2 作用于 V（detail null）。V 上的布尔命中不被计入（checker：collect/canonical，quiz/q1 重新计算它）。"}, {"id": "q2", "question": "规则类型在收集列表中按什么顺序出现？", "choices": ["deck 列出它们的顺序", "宽度，然后间距，然后包含", "间距，然后宽度，然后包含", "按 rule_id 字母排序"], "answer": 1, "explain": "collect_violations 是有序连接：宽度违规 ++ 间距违规 ++ 包含违规，顺序固定 —— 不是集合并集，也不是 deck 顺序（checker：collect/canonical、collect/p1_collect_order、quiz/q2）。"}, {"id": "q3", "question": "图形 A 和 B 上的间距违规携带哪个 rule_id？", "choices": ["W.M1", "S.M2", "S.M1", "E.VIA_M2"], "answer": 2, "explain": "对 A-B 在层 M1 上，deck 的 M1 间距规则是 S.M1（limit 2，gap 1），所以记录的 rule_id 是 S.M1（checker：collect/canonical，quiz/q3 从收集列表重新计算它）。"}, {"id": "q4", "question": "deck 的布尔规则 B.VIA_M1_not_M2 击中图形 V。收集列表包含该命中吗？", "choices": ["是的，作为第四条记录", "只有当违规计数为偶数时", "不 —— 布尔命中不是几何违规", "是的，但没有 rule_id"], "answer": 2, "explain": "布尔命中不是几何违规：collect_violations 故意排除 check_boolean，所以计数保持 3，不是 4（checker：func/canonical_boolean 显示 1 次命中，collect/canonical 显示它缺席，quiz/q4）。"}, {"id": "q5", "question": "V 上的包含违规（规则 E.VIA_M2）在其 detail 字段中携带什么？", "choices": ["相对于图形 C 测量的边距", "null —— 没有 M2 图形包含 V", "值 1", "W.VIA 的 rule_id"], "answer": 1, "explain": "detail 是第一个边距失败的 containing 外层，或者当没有任何外层包含 inner 时为 null。没有 M2 图形包含 V（C 位于 y 8-12，V 位于 y 3-5），所以 detail 为 null（checker：collect/canonical、quiz/q5）。"}, {"id": "q6", "question": "在 examples/ex_boolean_excluded.json 上布尔规则击中图形 V，但 collect 报告多少个违规？", "choices": ["1", "2", "0", "3"], "answer": 2, "explain": "零：A 宽度通过（thin 8 >= 3），没有 M1 对，V 位于 A 内边距 2/4/2/4 >= 1。布尔命中存在但被排除，所以 collect 报告 0 条记录（checker：collect/ex_boolean_excluded、quiz/q6）。"}, {"id": "q7", "question": "在 examples/ex_collect_order.json 上 deck 把间距规则 S.M1 第一列出。收集列表中哪个违规最先出现？", "choices": ["[P,Q] 上的间距违规", "R 上的包含违规", "R 上的布尔命中", "Q 上的宽度违规"], "answer": 3, "explain": "Q 上的宽度违规：收集顺序按类型（宽度 ++ 间距 ++ 包含），不是 deck 顺序，且布尔命中被排除（checker：collect/ex_collect_order、quiz/q7）。"}, {"id": "q8", "question": "收集列表中的每条记录都携带非空 rule_id 吗？", "choices": ["只有宽度记录", "是的 —— 每条记录都携带产生它的 deck 规则的 id", "不 —— rule_id 是可选的", "只有第一条记录"], "answer": 1, "explain": "是的：统一标记列表以 rule_id 为键 —— tiny_drc 上的 W.M1、S.M1、E.VIA_M2 —— 且收集后各类型 schema 保持异构（checker：collect/canonical rule_id check、quiz/q8）。"}]}</script>
+    </section>
 
     <section id="transcript">
       <details class="card transcript">
