@@ -32,7 +32,11 @@ stage 6 `mistral-5-0-nano`; Stage 5/5b Flash sessions delegated FR/ZH localizati
   (zero TTS; all 83 media/timing files sha256-identical). **Currency note 2 (2026-12-27):**
   rebuilt again on **lesson-animator v5.13.1** (zero-bounce camera + gliding safe-zone clamp +
   audio seek/scrub stutter fix + `check_lesson.py` §6 regression gate) under skills commit
-  **`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** — see **§8** (zero TTS; 83/83 files identical).
+  **`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** — see **§8** (zero TTS; 83/83 files identical). **Currency note 3
+  (2026-12-27):** rebuilt on **lesson-animator v5.13.2** (horizontal camera slide fix — center-locked
+  (cx,cy,scale) interpolation + vertical/scale-only safe-zone clamp + destination pre-clamp + A/V label
+  fix + `check_lesson.py` §7 chip-centerX gate) under skills commit
+  **`ca759230ba164ef57a69e3fbd5e4308f92b1242e`** — see **§9** (zero TTS; 83/83 files identical).
 - Voices: Edge TTS `en-US-AndrewMultilingualNeural` / `fr-FR-RemyMultilingualNeural` /
   `zh-CN-YunxiNeural`, all at `--rate=-4%`, word-exact WordBoundary timings (`words=exact`
   verified for all three languages on all five parts), resumable per-sentence cache in the site
@@ -415,3 +419,69 @@ clamp + safety override, snap-on-seek, scrub pause/visuals-only/commit, seekToke
 guard, single-audio), `scripts/check_lesson.py` (§6 gate), `scripts/build_lesson.py` (VERSION
 5.13.1), `CHANGELOG.md` (measured before/after entry), `reference/storyboard.md` + `SKILL.md`
 (v5.13.1 docs). Pre-flight: `check_skill_descriptions.py` exit 0 (862 chars).
+
+## 9. lesson-animator v5.13.2 — horizontal camera slide fix (2026-12-27, zero TTS — orchestrator session)
+
+The v5.13.1 build slid the centered chip **flush-left** on the "The whole deck in one pass" zoom
+(part-1, camera key `chip` at t=4.232) and drifted back right when the headline left. Fixed in
+`~/.vibe/skills/lesson-animator/` (skills commit **`ca759230ba164ef57a69e3fbd5e4308f92b1242e`**,
+`VERSION = "5.13.2"`) and verified here with **zero TTS** (83/83 `.m4a`/`timing-*`/`subs-*` files
+sha256-identical to the baseline; no other repo touched).
+
+**Diagnosis (measured, 1043 samples @ 0.1 s on the v5.13.1 build):** chip screen centerX
+**0.5000 → 0.4148 → 0.3955** during the zoom (viewBox vx 0 → **183.3** vs the natural target
+104.9 = **+78.4 horizontal nudge**), **0.3955 → 0.5000** at the headline gap (t≈28.4), back to
+0.3955 at the next headline; 773/1043 samples rested de-centered at 0.396 (left margin 0.024 vs
+right 0.233). Root cause: after the vertical safe-zone push the chip's left border strip top edge
+lands *exactly* on the headline band edge, and the old `hits()` counted boundary contact as a hit →
+the `dir:"h"` horizontal dodge fired for a **zero-area touch** on every headline-visible frame.
+
+**Fixes (engine `lesson-engine.js`):**
+1. `cx.mixCam` — cameras interpolate in **(cx, cy, scale) with a fixed 16:9 viewBox** (all scene
+   camera tracks; closures because scenes mount before `cx.mixCam` is assigned). With both
+   endpoints centering the chip, the chip's screen centerX is exactly 0.5 at every frame.
+2. `safeCam` is **vertical/scale-only** — the `dir:"h"` dodge is removed and `hits()` is strict
+   positive-area overlap (boundary touch ≠ hit), so the vertical push alone clears the vertical
+   borders; a bounded top-anchored center-x-locked zoom fallback covers the vy=0 case (never
+   triggered on this data).
+3. The render-time offset is computed from the segment **destination** camera (`cx.seg`), so the
+   ease runs straight to an already-safe target — zero mid-flight snap, zero release drift; the
+   v5.13.1 glide + safety override still guard playback frames (§3b stays 0/0).
+4. Contained-shape labels (M1 shape A holding VIA V) move to the **top-left inside corner** — the
+   A/V label overlap is gone.
+5. New exposes `cam`/`camNatural`/`chipProbe` feed the new gate.
+
+**New gate — `check_lesson.py` §7 (chip centerX):** samples the chip's screen centerX every 0.1 s
+via `chipProbe` (final vs pre-clamp natural camera) and asserts (A) no horizontal clamp shift > 2%
+of stage width, (B) no direction reversal inside any camera transition, (C) holds horizontally
+static (≤ 2% range), (D) margin sum vs natural ≤ 6% at rest; right-side-widget beats exempt from
+A/D; legacy engines run B/C from the chip border figure strips. **Validated to FAIL on v5.13.1
+first**: legacy mode 3 errors (part-1 + part-4 hold ranges 0.104); full mode via a `chipProbe` shim
+on the git-archived v5.13.1 docs — **9 errors** (A: 11.5%/10.4% shifts over 785/643 samples; C:
+0.104 hold ranges; D: 0.209/0.192 margin-sum shifts).
+
+**After (same 1043-sample probe on the rebuilt v5.13.2 build):** chip centerX **0.5000 at ALL 1043
+samples**; vx eases 0 → 6.6 → 69.9 → **104.9** (natural target exactly, no nudge); only vy moves
+(61 ↔ 104 — the intended vertical safe-zone push/release). Before/after screenshots of the same
+frames (git-archived v5.13.1 docs vs rebuilt docs, desktop 1280×800 + mobile 390×844, dark):
+mid-zoom t=5.0 and rest t=16.9 — before: chip flush-left with A/V labels overlapping; after: chip
+centered with symmetric margins, A label at A's top-left inside corner, V at its center, headline
+clear of the chip border.
+
+**Verification (all exit 0, final build):**
+
+| Gate | Result |
+|---|---|
+| `check_lesson.py` 15 pages (5 parts × EN/FR/ZH) | **0 errors, 0 warnings** — incl. §3b safe-zone 0/0, §6 audio, §7 chip-center (full mode) on every page; perf p95 ≤ 3.2 ms @ 6× CPU (budget 8 ms) |
+| `tools/test_site.py --base http://127.0.0.1:8090` | **140 checks, 0 failed** |
+| `tools/test_lab_site.py --base http://127.0.0.1:8090` | **333 ok, 0 FAIL** |
+| `check_section_parity.py docs` | **exit 0** (5/5 sections EN=FR=ZH) |
+| `viewport_audit.py . --out /tmp/drc-viewport-audit-v5132 --port 8917` | **189 checks, 0 failed** |
+| Zero-TTS proof | sha256 **83/83 byte-identical** (0 `.m4a`/timing files changed) |
+| Visual inspection | before/after screenshots (above) + mobile frames — chip centered, labels separated, no overlap |
+
+**Skill feedback loop (Step 7):** skills commit **`ca759230ba164ef57a69e3fbd5e4308f92b1242e`** —
+engine `lesson-engine.js` (mixCam, vertical-only safeCam, destination pre-clamp, chipProbe exposes,
+label fix), `scripts/check_lesson.py` (§7 gate), `scripts/build_lesson.py` (VERSION 5.13.2),
+`CHANGELOG.md` (measured entry), `reference/storyboard.md` + `SKILL.md` (v5.13.2 docs).
+Pre-flight: `check_skill_descriptions.py` exit 0.

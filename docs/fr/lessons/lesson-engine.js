@@ -380,9 +380,19 @@
     };
     const mixArr = (a, b, p) => a.map((v, i) => lerp(v, b[i], p));
     cx.mixArr = mixArr;
+    // v5.13.2: cameras interpolate in (cx, cy, scale) with a FIXED 16:9 viewBox aspect, so a zoom
+    // keeps the target's screen position locked (zero sideways sway). For 16:9 keys this equals
+    // the raw (x,y,w,h) lerp component-wise, but it makes the center-locked invariant structural
+    // (the view center is exactly lerp(c0, c1, p) at every frame, never a byproduct of four
+    // independent component lerps that a clamp or scene bound can distort one at a time).
+    const mixCam = (a, b, p) => {
+      const w = lerp(a[2], b[2], p), h = (w * 9) / 16;
+      return [lerp(a[0] + a[2] / 2, b[0] + b[2] / 2, p) - w / 2, lerp(a[1] + a[3] / 2, b[1] + b[3] / 2, p) - h / 2, w, h];
+    };
+    cx.mixCam = mixCam;
     const SPEC = Object.assign({}, scene.tracks);
     // camera and dim are common to every scene; keep the scene's order (it decides the checker's report order)
-    if (!SPEC.camera) SPEC.camera = { init: "full", conv: cam, dur: DUR_CAM, mix: mixArr };
+    if (!SPEC.camera) SPEC.camera = { init: "full", conv: cam, dur: DUR_CAM, mix: mixCam };
     if (!SPEC.dim) SPEC.dim = { init: 1, conv: (v) => +v, dur: DUR_DIM, mix: lerp };
     for (const k of Object.keys(SPEC)) if (SPEC[k].conv === "camera") SPEC[k].conv = cam;
     const init = {};
@@ -525,7 +535,7 @@
     const widgetEls = scene.buildWidgets() || [];
 
     /* ---------------- render ---------------- */
-    let lastCam = FULL;
+    let lastCam = FULL, lastNatural = FULL, lastScaleClamp = false;   // v5.13.2: lastNatural/lastScaleClamp feed the §7 chip-centerX gate
     // v5.13.1: smooth safe-zone camera state — the applied clamp offset (viewBox units) and the last
     // rendered time. v5.13.0 applied the clamp instantly, so the camera SNAPPED up to 87 viewBox
     // units in a single frame whenever a headline window opened/closed (measured on the v5.13.0
@@ -549,11 +559,19 @@
     function render(t, snap) {
       const F = cx.FREE;
       let C = F ? (scene.freeCamera || FULL) : camAt(t);
-      // v5.13.0/v5.13.1 safe-zone (pattern scene, which alone provides clampCamera): flag a zoomed
-      // camera so CSS auto-compacts titles, measure each visible headline's natural height, auto-fit
-      // any that would exceed the band (scale toward its top-left anchor), and let the scene clamp
-      // figures below the lowest actual headline bottom — so titles never intersect a figure in ANY
-      // language. v5.13.1: the clamp OFFSET glides instead of snapping (safeOff state above).
+      // v5.13.2: bounds-clamp the NATURAL camera first and remember it (lastNatural) — the §7 gate
+      // compares the final camera against it to prove the safe-zone clamp never moves the view
+      // horizontally. (The offset is bounds-clamped again after it is applied, below.)
+      if (!F) { const w = clamp(C[2], 1, 960), h = clamp(C[3], 1, 540); C = [clamp(C[0], 0, 960 - w), clamp(C[1], 0, 540 - h), w, h]; }
+      lastNatural = C;
+      // v5.13.0/v5.13.1/v5.13.2 safe-zone (pattern scene, which alone provides clampCamera): flag a
+      // zoomed camera so CSS auto-compacts titles, measure each visible headline's natural height,
+      // auto-fit any that would exceed the band (scale toward its top-left anchor), and let the
+      // scene clamp figures below the lowest actual headline bottom — so titles never intersect a
+      // figure in ANY language. v5.13.1: the clamp OFFSET glides instead of snapping (safeOff
+      // state above). v5.13.2: the offset is computed from the SEGMENT DESTINATION (pre-clamped
+      // before the ease runs) instead of the interpolated camera, so the ease runs straight to an
+      // already-safe destination — zero mid-flight snap and zero release drift.
       const zoomed0 = !(Math.abs(C[0]) < 0.5 && Math.abs(C[1]) < 0.5 && Math.abs(C[2] - 960) < 0.5 && Math.abs(C[3] - 540) < 0.5);
       if (scene.clampCamera) stage.classList.toggle("cam-zoomed", zoomed0 && !F);
       if (!F && scene.clampCamera) {
@@ -583,8 +601,13 @@
           const op = on ? Math.min(clamp((t - o.a) / fadeIn), clamp((o.b - t) / fadeOut)) : 0;
           if (op > 0.9) { vx0 = Math.min(vx0, x0); vx1 = Math.max(vx1, x1); vy0 = Math.min(vy0, y0); vy1 = Math.max(vy1, y1); anyVis = true; }
         }
-        const req = scene.clampCamera(C, anyHead ? { x0: hx0, y0: hy0, x1: hx1, y1: hy1 } : null);
-        const rx = req[0] - C[0], ry = req[1] - C[1];   // required clamp offset this frame
+        // v5.13.2: pre-clamp the DESTINATION — the required offset is computed from the active
+        // segment's destination camera (cx.seg), not from the interpolated frame, so the ease
+        // runs straight to an already-safe target and the offset is constant within a segment
+        // (no mid-flight steps, no release drift when the title leaves).
+        const dest = cx.seg("camera", t).cur;
+        const req = scene.clampCamera(dest, anyHead ? { x0: hx0, y0: hy0, x1: hx1, y1: hy1 } : null);
+        const rx = req[0] - dest[0], ry = req[1] - dest[1];   // required clamp offset this frame
         const dt = safeT == null ? 1 : t - safeT;
         safeT = t;
         if (snap || dt < -0.01 || dt > 0.25) {
@@ -596,22 +619,26 @@
           const ky = 1 - Math.exp(-dt / (Math.abs(ry) > Math.abs(safeOff[1]) ? 0.10 : 0.30));
           safeOff = [safeOff[0] + (rx - safeOff[0]) * kx, safeOff[1] + (ry - safeOff[1]) * ky];
         }
-        // safety override: the glided offset must never under-clear a GATE-VISIBLE headline —
-        // re-clamp the glided camera against the visible rect and snap any short component.
+        // safety override: the glided camera must never under-clear a GATE-VISIBLE headline —
+        // re-clamp the actual camera against the visible rect and snap whatever is short.
         // (Gate samples render through the API, which snaps anyway; this guards real playback
-        // frames, keeping §3b at 0/0 while the camera glides.)
-        if (anyVis && (safeOff[0] !== rx || safeOff[1] !== ry)) {
+        // frames, keeping §3b at 0/0 while the camera glides.) The scale fallback (never triggered
+        // on the Lab 06 data — the vertical push always suffices) adopts the whole cleared camera.
+        let scaleCam = req[2] !== dest[2] ? req : null;
+        if (anyVis && !scaleCam) {
           const test = [C[0] + safeOff[0], C[1] + safeOff[1], C[2], C[3]];
           const back = scene.clampCamera(test, { x0: vx0, y0: vy0, x1: vx1, y1: vy1 });
-          if (back[0] !== test[0]) safeOff[0] = back[0] - C[0];
-          if (back[1] !== test[1]) safeOff[1] = back[1] - C[1];
+          if (back[2] !== test[2]) scaleCam = back;
+          else if (back[0] !== test[0] || back[1] !== test[1]) safeOff = [back[0] - C[0], back[1] - C[1]];
         }
-        C = [C[0] + safeOff[0], C[1] + safeOff[1], C[2], C[3]];
+        if (scaleCam) { safeOff = [scaleCam[0] - C[0], scaleCam[1] - C[1]]; C = scaleCam; }
+        else C = [C[0] + safeOff[0], C[1] + safeOff[1], C[2], C[3]];
       } else {
         safeOff = [0, 0]; safeT = null;   // free mode / scenes without a clamp: no offset state
       }
-      // v5.13.1: clamp the camera to the scene bounds so it never shows past the board.
+      // bounds-clamp again after the offset is applied (it may push past the scene edge).
       if (!F) { const w = clamp(C[2], 1, 960), h = clamp(C[3], 1, 540); C = [clamp(C[0], 0, 960 - w), clamp(C[1], 0, 540 - h), w, h]; }
+      lastScaleClamp = !F && Math.abs(C[2] - lastNatural[2]) > 0.5;   // v5.13.2: scale fallback fired
       lastCam = C;
       svg.setAttribute("viewBox", C.map((v) => v.toFixed(1)).join(" "));
       scene.render(t, F, "scene");
@@ -1324,6 +1351,10 @@
     window.__lesson = {
       render: (t) => render(t, true),   // v5.13.1: API renders (checker, MP4 recording) snap — a pure function of t
       duration: DUR, errors, claims, lang, scene: sceneName,
+      // v5.13.2: camera probes for the check_lesson.py §7 chip-centerX gate — the final camera,
+      // the pre-clamp natural camera, and (pattern scene) the chip's screen-space fractions.
+      cam: () => lastCam.slice(), camNatural: () => lastNatural.slice(), scaleClamped: () => lastScaleClamp,
+      chipProbe: () => (scene.chipProbe ? scene.chipProbe(lastCam, lastNatural, stage.getBoundingClientRect(), lastScaleClamp) : null),
       tracks: Object.fromEntries(Object.entries(tracks).map(([k, v]) => [k, v.map((x) => [x[0], typeof x[2] === "string" ? x[2] : JSON.stringify(x[2])])])),
       moveSeconds: Object.fromEntries(Object.keys(SPEC).map((k) => [k, SPEC[k].checkDur != null ? SPEC[k].checkDur : SPEC[k].dur])),
       overlays: OV.map((o) => ({ a: o.a, b: o.b, label: o.label, type: o.type })),
@@ -1504,7 +1535,7 @@
     const tracks = {
       pose: { init: firstPose, conv: (v) => { if (!POSES[v]) { err(`unknown pose ${v}`); return POSES[firstPose]; } return POSES[v]; }, dur: DUR_POSE, mix: mixPose },
       split: { init: null, conv: (v) => v, dur: DUR_COUNT, mix: null },
-      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p) },
+      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p) }, // v5.13.2: (cx,cy,scale) interpolation (closure: cx.mixCam is assigned after scenes mount)
       shape: { init: "node", conv: (v) => (v === "cell" ? 0 : 1), dur: DUR_SHAPE, mix: lerp },
       wires: { init: false, conv: (v) => (v ? 1 : 0), dur: DUR_WIRES, mix: lerp },
       dim: { init: 1, conv: (v) => +v, dur: 0.6, mix: lerp },
@@ -2174,7 +2205,7 @@
     const tracks = {
       tree: { init: FP.start || Object.keys(NAMED)[0], conv: (v) => v, dur: DUR_TREE, mix: null },
       placed: { init: "all", conv: (v) => v, dur: DUR_PLACE, mix: null, checkDur: STAGGER },
-      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p) },
+      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p) }, // v5.13.2: (cx,cy,scale) interpolation (closure: cx.mixCam is assigned after scenes mount)
       panel: { init: "both", conv: (v) => { if (!PANELS[v]) { err(`floorplan: panel must be both, tree, grid or none, not ${v}`); return PANELS.both; } return PANELS[v]; }, dur: DUR_PANEL, mix: (a, b, p) => cx.mixArr(a, b, p) },
       dim: { init: 1, conv: (v) => +v, dur: 0.6, mix: lerp },
     };
@@ -3079,7 +3110,7 @@
       run: { init: PL.run || Object.keys(NAMED)[0], conv: (v) => v, dur: 0.5, mix: null },
       move: { init: 0, conv: (v) => (v && typeof v === "object" ? v : { to: v }), dur: DUR_STEP, mix: null, checkDur: 1.0 },
       deposit: { init: 0, conv: (v) => (v && typeof v === "object" ? v : { to: v }), dur: 0.6, mix: null, checkDur: 0.5 },
-      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p) },
+      camera: { init: "full", conv: "camera", dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p) }, // v5.13.2: (cx,cy,scale) interpolation (closure: cx.mixCam is assigned after scenes mount)
       side: { init: 1, conv: (v) => +v, dur: DUR_PANEL, mix: lerp },
       walker: { init: "top", conv: (v) => { if (WALK[v] == null) { err(`placement: walker must be top, dip, hill or valley, not ${v}`); return WALK.top; } return WALK[v]; }, dur: 1.5, mix: lerp },
       dim: { init: 1, conv: (v) => +v, dur: 0.6, mix: lerp },
@@ -3949,15 +3980,21 @@
       const h = (w * 9) / 16;
       return [clamp((X0 + X1) / 2 - w / 2, 0, 960 - w), clamp((Y0 + Y1) / 2 - h / 2, 0, 540 - h), w, h];
     }
-    // v5.13.0 top safe-zone: headline/subtitle overlays are HTML and never move with the camera,
+    // v5.13.0/v5.13.2 top safe-zone: headline/subtitle overlays are HTML and never move with the camera,
     // so a zoomed camera used to push the chip border / shapes up into the title band (the
     // "Our chip: five shapes, eight rules" overlap). safeCam nudges the viewBox until no figure
     // (chip border + shape bodies) intersects the headline's rect. `head` is the union of visible
     // headline rects in stage fractions {x0,y0,x1,y1}, measured by the core each frame (null = no
     // title showing -> no clamp, so figures never get shoved into bottom widgets off-title).
-    // Horizontal borders (chip top/bottom) and shape bodies are cleared VERTICALLY (push the view
-    // up so they sit below the title); the chip's vertical left/right borders span the full height,
-    // so they are cleared HORIZONTALLY (nudge vx the minimal amount out of the title's x-range).
+    // v5.13.2: clamping is VERTICAL/SCALE-ONLY — it never nudges viewBox.x horizontally. The
+    // v5.13.0 horizontal "dodge" slid the whole view sideways (measured +78.4 vx on the Lab 06
+    // "whole deck" beat: chip centerX 0.500 -> 0.396, then drifting back when the title left) to
+    // clear a ZERO-AREA boundary touch: after the vertical push the chip's left border strip top
+    // edge lands exactly on the headline band edge and the old hits() counted boundary contact as
+    // a hit. Now hits() is strict (positive-area overlap only) and vertical borders are cleared by
+    // the same vertical push as everything else (their top edge rides below the title). If the
+    // vertical push bottoms out (vy = 0) and a figure still hits, a bounded top-anchored zoom-in
+    // (scale) pushes it down — center-x locked, never a sideways slide.
     function safeCam(cam, head) {
       if (!head) return cam;
       let [vx, vy, vw, vh] = cam;
@@ -3968,31 +4005,33 @@
       const hx0 = head.x0 - padX, hx1 = head.x1 + padX, hy0 = head.y0 - padY, hy1 = head.y1 + padY;
       const cL = sx(+CHIP.x0), cR = sx(+CHIP.x1), cT = sy(+CHIP.y1), cB = sy(+CHIP.y0);
       const figs = [
-        { x0: cL, x1: cR, y0: cT, y1: cT, dir: "v" }, // chip top border (horizontal) -> clear down
-        { x0: cL, x1: cR, y0: cB, y1: cB, dir: "v" }, // chip bottom border -> clear down
-        { x0: cL, x1: cL, y0: cT, y1: cB, dir: "h" }, // chip left border (vertical) -> clear sideways
-        { x0: cR, x1: cR, y0: cT, y1: cB, dir: "h" }, // chip right border -> clear sideways
+        { x0: cL, x1: cR, y0: cT, y1: cT }, // chip top border
+        { x0: cL, x1: cR, y0: cB, y1: cB }, // chip bottom border
+        { x0: cL, x1: cL, y0: cT, y1: cB }, // chip left border (cleared by the vertical push)
+        { x0: cR, x1: cR, y0: cT, y1: cB }, // chip right border
       ];
-      for (const s of SHAPES) figs.push({ x0: sx(s.x0), x1: sx(s.x1), y0: sy(s.y1), y1: sy(s.y0), dir: "v" });
+      for (const s of SHAPES) figs.push({ x0: sx(s.x0), x1: sx(s.x1), y0: sy(s.y1), y1: sy(s.y0) });
+      // v5.13.2: STRICT positive-area overlap — a figure merely touching the band edge (the old
+      // boundary-equality case that triggered the sideways dodge) is NOT a hit.
       const hits = (f) => {
         const fx0 = (f.x0 - vx) / vw, fx1 = (f.x1 - vx) / vw, fy0 = (f.y0 - vy) / vh, fy1 = (f.y1 - vy) / vh;
-        return !(fx1 < hx0 || fx0 > hx1 || fy1 < hy0 || fy0 > hy1);
+        return fx1 > hx0 && fx0 < hx1 && fy1 > hy0 && fy0 < hy1;
       };
       for (let it = 0; it < 40; it++) {
         let moved = false;
         for (const f of figs) {
           if (!hits(f)) continue;
-          if (f.dir === "v") {
-            const nv = Math.max(0, Math.min(vy, f.y0 - hy1 * vh)); // push content down below the title
-            if (nv < vy - 0.01) { vy = nv; moved = true; }
-          } else {
-            const optA = f.x0 - hx0 * vw, optB = f.x0 - hx1 * vw;   // border to left / right of title
-            const nv = Math.abs(optA - vx) < Math.abs(optB - vx) ? optA : optB;
-            const clamped = clamp(nv, 0, 960 - vw);
-            if (Math.abs(clamped - vx) > 0.01) { vx = clamped; moved = true; }
-          }
+          const nv = Math.max(0, Math.min(vy, f.y0 - hy1 * vh)); // push content down below the title
+          if (nv < vy - 0.01) { vy = nv; moved = true; }
         }
         if (!moved) break;
+      }
+      // scale fallback (bounded, top-anchored, center-x locked): only when the vertical push
+      // bottomed out at vy = 0 and a figure still hits — zoom in slightly so the figure rides
+      // down below the band. Never moves the view center sideways.
+      for (let it = 0; it < 8 && vy <= 0.01 && figs.some(hits); it++) {
+        const cx = vx + vw / 2;
+        vh *= 0.95; vw = (vh * 16) / 9; vy = 0; vx = cx - vw / 2;
       }
       vy = clamp(vy, 0, 540 - vh);
       vx = clamp(vx, 0, 960 - vw);
@@ -4027,7 +4066,7 @@
 
     /* ---- tracks ---- */
     const tracks = {
-      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p), ease: cx.easeCam }, // v5.13.1: critically damped (zero-bounce) camera
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p), ease: (p) => cx.easeCam(p) }, // v5.13.2: (cx,cy,scale) + v5.13.1 critically damped ease (closures: assigned after scenes mount)
       focus: { init: "all", conv: (v) => (v == null || v === "all" ? null : (Array.isArray(v) ? v : [v]).map(String)), dur: 0.5, mix: null },
       hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       edges: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
@@ -4043,7 +4082,18 @@
 
     const S = {
       tracks, claims,
-      clampCamera: safeCam, // v5.13.0: re-clamp the interpolated camera every frame (top safe-zone)
+      clampCamera: safeCam, // v5.13.0+: re-clamp the camera every frame (top safe-zone; v5.13.2 vertical/scale-only)
+      // v5.13.2: chip screen-space probe for the check_lesson.py §7 gate — the chip's left/right/
+      // center fractions of the stage width under the FINAL camera and under the pre-clamp NATURAL
+      // camera, so the gate can prove the safe-zone clamp never shifts the chip horizontally.
+      chipProbe(cam, nat, sRect, scaleClamped) {
+        if (!sRect.width) return null;
+        const fx = (c, sceneX) => (sceneX - c[0]) / c[2];   // scene x -> stage fraction
+        const L = fx(cam, sx(+CHIP.x0)), R = fx(cam, sx(+CHIP.x1));
+        const nL = fx(nat, sx(+CHIP.x0)), nR = fx(nat, sx(+CHIP.x1));
+        return { cx: (L + R) / 2, left: L, right: R, ncx: (nL + nR) / 2, nleft: nL, nright: nR,
+          w: cam[2], nw: nat[2], scale: !!scaleClamped };
+      },
       svgLabel: T.ptStage, bannerText: T.ptBench, pausedText: T.ptPaused,
       soundTracks: { focus: "whoosh", hl: "pop", edges: "pop", gap: "grow", width: "grow", enclosure: "grow", markers: "stamp" }, // v5.12.0: enclosure
       ready() { dimAt = cx.track("dim"); },
@@ -4076,7 +4126,13 @@
             const col = COLORS[s.layer] || "#2a6f97";
             const gg = mk("g", { class: "pt-shape", tabindex: 0, role: "button", "aria-label": esc(fill(T.ptShapeAria, { n: s.id })) }, g);
             const r = mk("rect", { x: sx(s.x0), y: sy(s.y1), width: (s.x1 - s.x0) * U, height: (s.y1 - s.y0) * U, fill: col, stroke: col }, gg);
-            const t = mk("text", { x: sx((s.x0 + s.x1) / 2), y: sy((s.y0 + s.y1) / 2) }, gg);
+            // v5.13.2: label placement — a shape that CONTAINS another shape (e.g. M1 shape A holding the
+            // VIA V inside it) draws its label at its top-left inside corner instead of its center,
+            // so the two labels never overlap (previously both sat at their centers and collided).
+            const holdsInner = SHAPES.some((o) => o.id !== s.id && contains(s, o));
+            const t = mk("text", holdsInner
+              ? { x: sx(s.x0) + 0.45 * U, y: sy(s.y1) + 1.05 * U }
+              : { x: sx((s.x0 + s.x1) / 2), y: sy((s.y0 + s.y1) / 2) }, gg);
             t.textContent = s.id;
             gg.addEventListener("click", () => clickShape(s.id));
             gg.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); clickShape(s.id); } });

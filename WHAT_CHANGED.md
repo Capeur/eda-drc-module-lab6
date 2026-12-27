@@ -285,3 +285,36 @@ repo touched. Skills commit `2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`.
 `viewport_audit.py` **189 checks, 0 failed**; desktop + mobile (390×844) light+dark screenshots
 of the lesson frames and the lab visually inspected — headline safe-zone clean, no overlap.
 Full record: `HOW_IT_WAS_MADE.md` §8.
+
+## lesson-animator v5.13.2 horizontal camera slide fix (2026-12-27, zero TTS)
+
+Follows v5.13.1 (record: `HOW_IT_WAS_MADE.md` §8). The v5.13.1 build slid the centered chip
+**flush-left** on the "The whole deck in one pass" zoom and drifted back right when the headline
+left — measured: chip centerX 0.5000 → 0.3955 during the zoom (viewBox vx +78.4 vs the natural
+target), 0.3955 → 0.5000 at the headline gap; 773/1043 samples rested de-centered. Root cause: the
+safe-zone clamp's horizontal "dodge" fired on a **zero-area boundary touch** (the chip's left border
+strip top edge lands exactly on the headline band edge after the vertical push, and the old `hits()`
+counted boundary contact as a hit). Fixed in the skill (commit
+`ca759230ba164ef57a69e3fbd5e4308f92b1242e`), rebuilt here from cached audio/timings — **no `.m4a`
+or timing file changed** (sha256 83/83 byte-identical), no other repo touched.
+
+1. **Center-locked camera interpolation** (`cx.mixCam`): cameras interpolate in (cx, cy, scale)
+   with a fixed 16:9 viewBox — with both endpoints centering the chip, its screen centerX is
+   exactly 0.5 at every frame of the zoom.
+2. **Vertical/scale-only safe-zone clamp**: the horizontal dodge is removed and `hits()` is strict
+   positive-area overlap; the offset is computed from the segment **destination** (pre-clamped
+   before the ease) — zero mid-flight snap, zero release drift. After: centerX **0.5000 at all
+   1043 samples**; vx eases 0 → 6.6 → 69.9 → 104.9 (natural target exactly); only vy moves.
+3. **A/V label overlap fixed**: a shape containing another (M1 A holding VIA V) draws its label at
+   its top-left inside corner.
+4. **New `check_lesson.py` §7 chip-centerX gate** (no horizontal clamp shift > 2%, no reversal
+   within transitions, holds static ≤ 2%, margin sum vs natural ≤ 6%) — **validated to FAIL on
+   v5.13.1 first** (legacy mode 3 errors; full mode via a chipProbe shim on the git-archived
+   v5.13.1 docs: 9 errors incl. 11.5%/10.4% horizontal shifts).
+
+**Verification (all exit 0, final build):** `check_lesson.py` **15/15 pages 0 errors 0 warnings**
+(incl. §3b 0/0 + §6 + §7 full mode on every page); `tools/test_site.py` **140 checks, 0 failed**;
+`tools/test_lab_site.py` **333 ok, 0 FAIL**; `check_section_parity.py docs` exit 0;
+`viewport_audit.py` **189 checks, 0 failed**; before/after screenshots (git-archived v5.13.1 docs
+vs rebuilt, desktop + mobile) visually inspected — chip centered, labels separated. Full record:
+`HOW_IT_WAS_MADE.md` §9.
