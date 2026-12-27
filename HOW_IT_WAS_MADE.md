@@ -408,7 +408,9 @@ part-1 EN) per the gate-validation rule. Final suite on the rebuilt site (all ex
 | Visual inspection | Playwright screenshots desktop 1280×800 + mobile 390×844, light+dark: lesson frames (headline safe-zone clean at t=16.9/4.95/29.5, mid-zoom no overlap) + Dark Silicon lab (HUD/pills/dimension pills/rule deck) — all correct |
 
 **Skill feedback loop (Step 7):** folded into `~/.vibe/skills/` commit
-**`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** — engine `lesson-engine.js` (easeCam, gliding
+**`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** (engine + §6 gate + docs; skills HEAD at publish
+time: **`098b7ae5167c2387fa071208a28afce6e60d7b1f`**, which adds the auto-lab SKILL.md v5.13.1
+currency note) — engine `lesson-engine.js` (easeCam, gliding
 clamp + safety override, snap-on-seek, scrub pause/visuals-only/commit, seekToken, au.seeking
 guard, single-audio), `scripts/check_lesson.py` (§6 gate), `scripts/build_lesson.py` (VERSION
 5.13.1), `CHANGELOG.md` (measured before/after entry), `reference/storyboard.md` + `SKILL.md`
