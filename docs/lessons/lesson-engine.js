@@ -237,10 +237,12 @@
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, p) => a + (b - a) * p;
   const ease = (p) => { p = clamp(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
-  // v5.13.0: spring easing for camera moves — a fast push-in with a soft overshoot-and-settle
-  // (mild easeOutBack). Monotonic-safe: the core clamps the interpolated camera to the scene
-  // bounds, so the overshoot never shows past the board. Reduced-motion uses D≈0 (instant).
-  const easeSpring = (p) => { p = clamp(p); const c = 1.70158 * 0.55; const q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
+  // v5.13.1: critically damped camera ease — smootherstep (6p^5 - 15p^4 + 10p^3): zero velocity
+  // AND zero acceleration at both ends, strictly monotonic (NO overshoot). Replaces the v5.13.0
+  // easeOutBack "easeSpring", which measurably drove the camera 6.7 viewBox units PAST its target
+  // (w 750.2 -> 743.5) and bounced back (+1.2/+2.3/+2.2/+1.0 per frame) before settling — the
+  // visible bounce in every zoom. Reduced-motion uses D≈0 (instant).
+  const easeCam = (p) => { p = clamp(p); return p * p * p * (p * (p * 6 - 15) + 10); };
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // v5.4: keep Han characters, so Chinese anchors ("站点", "规则一", "lambda#2" …) can be matched
@@ -359,7 +361,7 @@
      *   freeCamera                       camera used while the learner tries (default FULL)
      *   leaveFree()                      called when the lesson resumes
      * } */
-    const cx = { sb, lang, T, L, err, resolve, md, esc, fill, D, reduce, lerp, ease, easeSpring, clamp, FULL, FREE: null };
+    const cx = { sb, lang, T, L, err, resolve, md, esc, fill, D, reduce, lerp, ease, easeCam, clamp, FULL, FREE: null };
     if (!SCENES[sceneName]) { err(`unknown scene "${sceneName}"`); }
     const scene = (SCENES[sceneName] || SCENES.graph)(cx);
     /* v5.7: scene micro-animation hook for adaptive question reactions — scene.react(anim, {correct, qi});
@@ -524,6 +526,13 @@
 
     /* ---------------- render ---------------- */
     let lastCam = FULL;
+    // v5.13.1: smooth safe-zone camera state — the applied clamp offset (viewBox units) and the last
+    // rendered time. v5.13.0 applied the clamp instantly, so the camera SNAPPED up to 87 viewBox
+    // units in a single frame whenever a headline window opened/closed (measured on the v5.13.0
+    // build: part-1 t=28.45/30.62 d=78.4, part-4 t=26.91 d=87.0 — over 100 screen px on a 1000px
+    // stage). Now the offset glides exponentially during continuous playback and snaps only on
+    // seeks/scrubs/API renders (where an instant jump is correct) — see render(t, snap) below.
+    let safeOff = [0, 0], safeT = null;
     const setOp = (el, v) => { el.style.opacity = v; };
     const fadeIn = reduce ? 0.01 : 0.35, fadeOut = reduce ? 0.01 : 0.25;
     // v5.13.0: ovStyle takes an optional fit scale (0..1) for headline auto-fit — combined with the
@@ -537,20 +546,25 @@
       return on;
     }
     Object.assign(cx, { setOp, ovStyle });
-    function render(t) {
+    function render(t, snap) {
       const F = cx.FREE;
       let C = F ? (scene.freeCamera || FULL) : camAt(t);
-      // v5.13.0 safe-zone (pattern scene, which alone provides clampCamera): flag a zoomed camera so
-      // CSS auto-compacts titles, measure each visible headline's natural height, auto-fit any that
-      // would exceed the band (scale toward its top-left anchor), and let the scene clamp figures
-      // below the lowest actual headline bottom — so titles never intersect a figure in ANY language.
+      // v5.13.0/v5.13.1 safe-zone (pattern scene, which alone provides clampCamera): flag a zoomed
+      // camera so CSS auto-compacts titles, measure each visible headline's natural height, auto-fit
+      // any that would exceed the band (scale toward its top-left anchor), and let the scene clamp
+      // figures below the lowest actual headline bottom — so titles never intersect a figure in ANY
+      // language. v5.13.1: the clamp OFFSET glides instead of snapping (safeOff state above).
       const zoomed0 = !(Math.abs(C[0]) < 0.5 && Math.abs(C[1]) < 0.5 && Math.abs(C[2] - 960) < 0.5 && Math.abs(C[3] - 540) < 0.5);
       if (scene.clampCamera) stage.classList.toggle("cam-zoomed", zoomed0 && !F);
       if (!F && scene.clampCamera) {
         const sRect = stage.getBoundingClientRect();
         const maxBotPx = 0.20 * sRect.height;   // headline bottom never exceeds 20% of the stage
-        // union of visible headline rects, in stage fractions {x0,y0,x1,y1}; null when no title shows
+        // Union of headline rects in the extended window (±0.4 s — the clamp LEADS the title so the
+        // camera is already clear when it fades in, and HOLDS it after it leaves), in stage
+        // fractions; plus the union of GATE-VISIBLE headlines (opacity > 0.9 — the exact population
+        // check_lesson.py §3b measures) for the safety override below. null when no title shows.
         let hx0 = 1, hy0 = 1, hx1 = 0, hy1 = 0, anyHead = false;
+        let vx0 = 1, vy0 = 1, vx1 = 0, vy1 = 0, anyVis = false;
         for (const o of OV) {
           if (o.type !== "headline") continue;
           const active = t >= o.a - 0.4 && t < o.b + 0.4;
@@ -564,11 +578,39 @@
           const y0 = topPx / sRect.height, y1 = (topPx + natH * fit) / sRect.height;
           hx0 = Math.min(hx0, x0); hx1 = Math.max(hx1, x1); hy0 = Math.min(hy0, y0); hy1 = Math.max(hy1, y1);
           anyHead = true;
+          // same fade math as ovStyle: "fully shown" (opacity > 0.9) only — boxes() measures exactly these
+          const on = t >= o.a && t < o.b;
+          const op = on ? Math.min(clamp((t - o.a) / fadeIn), clamp((o.b - t) / fadeOut)) : 0;
+          if (op > 0.9) { vx0 = Math.min(vx0, x0); vx1 = Math.max(vx1, x1); vy0 = Math.min(vy0, y0); vy1 = Math.max(vy1, y1); anyVis = true; }
         }
-        C = scene.clampCamera(C, anyHead ? { x0: hx0, y0: hy0, x1: hx1, y1: hy1 } : null);
+        const req = scene.clampCamera(C, anyHead ? { x0: hx0, y0: hy0, x1: hx1, y1: hy1 } : null);
+        const rx = req[0] - C[0], ry = req[1] - C[1];   // required clamp offset this frame
+        const dt = safeT == null ? 1 : t - safeT;
+        safeT = t;
+        if (snap || dt < -0.01 || dt > 0.25) {
+          safeOff = [rx, ry];   // seek / scrub / API render / first frame / tab resume: instant
+        } else if (dt > 0) {
+          // exponential glide — attack (clearance growing) leads the title's fade-in, release
+          // (pull-back) is slower, so the camera never lurches when a headline appears or leaves
+          const kx = 1 - Math.exp(-dt / (Math.abs(rx) > Math.abs(safeOff[0]) ? 0.10 : 0.30));
+          const ky = 1 - Math.exp(-dt / (Math.abs(ry) > Math.abs(safeOff[1]) ? 0.10 : 0.30));
+          safeOff = [safeOff[0] + (rx - safeOff[0]) * kx, safeOff[1] + (ry - safeOff[1]) * ky];
+        }
+        // safety override: the glided offset must never under-clear a GATE-VISIBLE headline —
+        // re-clamp the glided camera against the visible rect and snap any short component.
+        // (Gate samples render through the API, which snaps anyway; this guards real playback
+        // frames, keeping §3b at 0/0 while the camera glides.)
+        if (anyVis && (safeOff[0] !== rx || safeOff[1] !== ry)) {
+          const test = [C[0] + safeOff[0], C[1] + safeOff[1], C[2], C[3]];
+          const back = scene.clampCamera(test, { x0: vx0, y0: vy0, x1: vx1, y1: vy1 });
+          if (back[0] !== test[0]) safeOff[0] = back[0] - C[0];
+          if (back[1] !== test[1]) safeOff[1] = back[1] - C[1];
+        }
+        C = [C[0] + safeOff[0], C[1] + safeOff[1], C[2], C[3]];
+      } else {
+        safeOff = [0, 0]; safeT = null;   // free mode / scenes without a clamp: no offset state
       }
-      // v5.13.0: clamp the (possibly spring-over-shot) camera to the scene bounds so the
-      // overshoot never shows past the board.
+      // v5.13.1: clamp the camera to the scene bounds so it never shows past the board.
       if (!F) { const w = clamp(C[2], 1, 960), h = clamp(C[3], 1, 540); C = [clamp(C[0], 0, 960 - w), clamp(C[1], 0, 540 - h), w, h]; }
       lastCam = C;
       svg.setAttribute("viewBox", C.map((v) => v.toFixed(1)).join(" "));
@@ -599,7 +641,7 @@
       renderCaptions(t);
       renderTransport(t);
     }
-    cx.render = (t) => render(t == null ? au.currentTime : t);
+    cx.render = (t) => render(t == null ? au.currentTime : t, true);   // v5.13.1: user-action renders snap the camera
 
     /* ---------------- captions ---------------- */
     const capEl = $(".captions");
@@ -644,7 +686,7 @@
     // v5.3: every question (mid-part checkpoints + the final one) has its own pause time
     const QTS = QDEFS.map((d, i) => resolve(d.at || "end", `(question #${i})`));
     const asked = QDEFS.map(() => false);
-    let askIdx = -1, raf = 0;
+    let askIdx = -1, raf = 0, seekToken = 0;   // v5.13.1: seekToken — monotonic, invalidates stale async seek/resume callbacks
     const QT = QTS.length ? QTS[QTS.length - 1] : null;   // legacy diagnostic: the last question's pause
 
     /* ---------------- v5.6: Questions on/off toggle (persisted, synced across parts) ---------------- */
@@ -781,6 +823,9 @@
     SND.bind();
     cx.sfx = (type, force = true, arg) => { SND.unlock(); SND.fire(type, force, arg); };
     function loop() {
+      // v5.13.1: never render/tick a half-finished seek — while the media element is seeking,
+      // currentTime still reads the old position and SND.tick would fire stale cues
+      if (au.seeking) { if (!au.paused) raf = requestAnimationFrame(loop); return; }
       // v5.3: pause at the first not-yet-asked question whose time has come (mid-part checkpoints included)
       // v5.6: the Questions toggle switches checkpoints off; while OFF nothing is marked asked, so they
       // still fire if the toggle is switched back on
@@ -855,12 +900,14 @@
       if (url) {
         try {
           stopReaction();
+          if (!au.paused) au.pause();          // v5.13.1: exactly ONE audio element ever plays at a time
+          const token = seekToken;             // v5.13.1: a seek supersedes this reaction's callbacks
           reax.src = url;
           VOL.connectMedia(reax);            // same GainNode / mute / log-volume chain as the lesson audio
           reax.onended = () => armResume(qi, 600);
           reax.onerror = () => armResume(qi, 2500);
           const p = reax.play();
-          if (p && p.catch) p.catch(() => armResume(qi, 2500));
+          if (p && p.catch) p.catch(() => { if (token === seekToken) armResume(qi, 2500); });
           armResume(qi, 9000);                  // safety: never leave the card stuck if "ended" never fires
         } catch (e) { armResume(qi, 2500); }
       } else {
@@ -875,8 +922,10 @@
     }
     function armResume(qi, ms) {
       if (resumeTimers[qi]) clearTimeout(resumeTimers[qi]);
+      const token = seekToken;   // v5.13.1: a seek after this timer was armed supersedes the auto-resume
       resumeTimers[qi] = setTimeout(() => {
         resumeTimers[qi] = 0;
+        if (token !== seekToken) return;   // stale timer — never re-trigger playback after a seek
         // v5.9.1: automatic resumes pass fromTimer=true so play() never restarts the part or skips past EOF
         if (stage.classList.contains("asking") && askIdx === qi) play(true);
       }, ms);
@@ -910,6 +959,8 @@
       if (au.ended && fromTimer) { dismissAsk(); return; }
       if (!fromTimer && (au.ended || au.currentTime >= DUR - 0.05)) { au.currentTime = 0; resetAsk(0); }
       dismissAsk();   // v5.4: a resume (Play / Space / Continue / Skip / player order) dismisses the card at once
+      // v5.13.1: dismissAsk() -> stopReaction() pauses + unloads the reaction Audio element FIRST, so the
+      // main audio and a reaction clip can never play simultaneously (one audio element at a time)
       const p = au.play(); if (p && p.catch) p.catch(() => {});
     }
     let pendT = null;
@@ -917,14 +968,15 @@
     function seek(t) {
       if (cx.FREE) cx.leaveFree();
       const tt = clamp(t, 0, DUR);
+      const token = ++seekToken;   // v5.13.1: monotonic — stale loadedmetadata/seeked/resume callbacks no-op
       // v5.5 bugfix: a seek dismisses any open Pause & Guess card at once (before, seeking forward from an open
       // card left "asking" pinned and the scrubber appeared stuck on the card), re-arms only the checkpoints
       // strictly after the new time, syncs the render clock (pendT until the metadata is in) and re-renders
       dismissAsk();
       au.currentTime = tt;
       // before the audio's metadata is there, the browser may not take the new time yet: set it again when it can
-      if (au.readyState < 1) { pendT = tt; au.addEventListener("loadedmetadata", () => { au.currentTime = tt; pendT = null; }, { once: true }); }
-      resetAsk(tt); render(clock());
+      if (au.readyState < 1) { pendT = tt; au.addEventListener("loadedmetadata", () => { if (token !== seekToken) return; au.currentTime = tt; pendT = null; }, { once: true }); }
+      resetAsk(tt); render(clock(), true);   // v5.13.1: snap the camera on a seek — no slow glide
     }
     playBtn.addEventListener("click", () => (au.paused ? play() : au.pause()));
     // v5.10: fullscreen toggle on the .player card (stage + captions + transport together)
@@ -1024,17 +1076,42 @@
     au.addEventListener("pause", () => { playBtn.textContent = "▶"; playBtn.setAttribute("aria-label", T.play); render(clock()); });
     au.addEventListener("seeked", () => render(clock()));
     au.addEventListener("ended", () => { const b = $(".bench"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
-    // v5.5 bugfix: the scrubber seeks through the same path as every other seek — dismiss any open Pause &
-    // Guess card, set audio.currentTime (pendT until the metadata is in), re-arm only the checkpoints strictly
-    // after the new time, sync the render clock and move thumb/fill + the M:SS readout, while playing AND while
-    // paused. "input" fires continuously while dragging, "change" on release; while the pointer is down on the
-    // slider the browser owns the thumb (renderTransport skips it), on release it follows playback again.
-    let scrubbing = false;
-    scrub.addEventListener("pointerdown", () => { scrubbing = true; });
-    scrub.addEventListener("pointerup", () => { scrubbing = false; });
-    scrub.addEventListener("blur", () => { scrubbing = false; });
-    scrub.addEventListener("input", () => seek(+scrub.value));
-    scrub.addEventListener("change", () => { scrubbing = false; seek(+scrub.value); });
+    // v5.13.1: scrub WITHOUT the audio stutter. Measured on the v5.13.0 build: a drag while playing set
+    // au.currentTime 6 times (ALL while playing — every set flushes the audio pipeline: the audible
+    // stutter) and a single track click set it TWICE to the same value ("input" + "change" — the second
+    // seek aborts the first mid-flight: the quick double-playback). Now: pointerdown PAUSES the audio
+    // (remembering whether it was playing), "input" events move the VISUALS only (render + transport —
+    // never au.currentTime), and the commit (pointerup / change / blur — whichever fires first, guarded
+    // so the pair commits once) performs ONE clean seek and resumes only if the lesson was playing
+    // when the drag began. While the pointer is down the browser owns the thumb (renderTransport skips
+    // it); on release it follows playback again.
+    let scrubbing = false, scrubWasPlaying = false, scrubPending = null;
+    function commitScrub() {
+      if (!scrubbing && scrubPending == null) return;   // already committed (pointerup AND change both fire)
+      const t = scrubPending != null ? scrubPending : +scrub.value;
+      const resume = scrubWasPlaying;
+      scrubbing = false; scrubWasPlaying = false; scrubPending = null;
+      seek(t);                                            // ONE clean seek, performed while paused
+      if (resume && au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); }
+    }
+    scrub.addEventListener("pointerdown", () => {
+      scrubbing = true;
+      scrubWasPlaying = !au.paused;
+      if (scrubWasPlaying) au.pause();                    // no mid-drag re-seeks: the pipeline stays flushed
+      scrubPending = +scrub.value;
+    });
+    scrub.addEventListener("input", () => {
+      if (!scrubbing) {                                   // keyboard arrows on the focused slider: mini-drag
+        scrubbing = true; scrubWasPlaying = !au.paused;
+        if (scrubWasPlaying) au.pause();
+      }
+      scrubPending = +scrub.value;
+      render(scrubPending, true);                         // visuals only — snaps the camera to the scrubbed frame
+    });
+    scrub.addEventListener("pointerup", commitScrub);
+    scrub.addEventListener("pointercancel", commitScrub);
+    scrub.addEventListener("change", commitScrub);
+    scrub.addEventListener("blur", commitScrub);
     document.addEventListener("keydown", (e) => {
       const a = document.activeElement;
       // v5.4: while a question card is up, Space ALWAYS dismisses it and resumes — even when a card button
@@ -1245,7 +1322,8 @@
       return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
     }
     window.__lesson = {
-      render, duration: DUR, errors, claims, lang, scene: sceneName,
+      render: (t) => render(t, true),   // v5.13.1: API renders (checker, MP4 recording) snap — a pure function of t
+      duration: DUR, errors, claims, lang, scene: sceneName,
       tracks: Object.fromEntries(Object.entries(tracks).map(([k, v]) => [k, v.map((x) => [x[0], typeof x[2] === "string" ? x[2] : JSON.stringify(x[2])])])),
       moveSeconds: Object.fromEntries(Object.keys(SPEC).map((k) => [k, SPEC[k].checkDur != null ? SPEC[k].checkDur : SPEC[k].dur])),
       overlays: OV.map((o) => ({ a: o.a, b: o.b, label: o.label, type: o.type })),
@@ -3949,7 +4027,7 @@
 
     /* ---- tracks ---- */
     const tracks = {
-      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p), ease: cx.easeSpring }, // v5.13.0: spring camera
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p), ease: cx.easeCam }, // v5.13.1: critically damped (zero-bounce) camera
       focus: { init: "all", conv: (v) => (v == null || v === "all" ? null : (Array.isArray(v) ? v : [v]).map(String)), dur: 0.5, mix: null },
       hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       edges: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },

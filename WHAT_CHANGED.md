@@ -258,3 +258,30 @@ touch); `tools/test_site.py` **140 checks, 0 failed**; `tools/check_section_pari
 **Zero-TTS proof**: sha256 of all 144 files under `docs/{,fr/,zh/}lessons/` + all 15 media files
 (`.m4a`/`.mp3`) byte-identical to the pre-upgrade baseline across every rebuild. Lab screenshots
 (`site_src/img/lab-*.png`) recaptured with the v2 UI.
+
+## lesson-animator v5.13.1 playback-regression fixes (2026-12-27, zero TTS)
+
+Follows the v5.13.0 "Dark Silicon CAD" upgrade (full record: `HOW_IT_WAS_MADE.md` §7). Two
+playback regressions on the v5.13.0 build, fixed in the skill and rebuilt here from cached
+audio/timings — **no `.m4a` or timing file changed** (sha256 83/83 byte-identical), no other
+repo touched. Skills commit `2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`.
+
+1. **Smooth camera** (`engine/lesson-engine.js`): `easeSpring` (easeOutBack — measured 6.7
+   viewBox units of overshoot + bounce per zoom) replaced by `cx.easeCam` smootherstep (zero
+   bounce, 0 direction reversals after); the safe-zone clamp offset now **glides** during
+   playback (worst per-frame snap at headline window edges **78.4 → 12.0 units**) with a safety
+   override keeping the §3b headline-vs-figure gate at 0/0; seeks/scrubs/API renders snap
+   instantly.
+2. **Audio seek/scrub stutter eliminated**: scrub drag now pauses the audio and moves visuals
+   only, with ONE guarded commit seek on release that resumes only if it was playing (was:
+   6 `currentTime` sets all while playing on a drag, 2 to the same value on a single click);
+   monotonic `seekToken` + `au.seeking` guards; one audio element ever plays at a time.
+   New `check_lesson.py` **§6** real-mouse regression gate — validated to FAIL on v5.13.0
+   (6 errors) before passing.
+
+**Verification (all exit 0, final build):** `check_lesson.py` **15/15 pages 0 errors 0 warnings**
+(incl. §3b 0/0 + §6 on every page); `tools/test_site.py` **140 checks, 0 failed**;
+`tools/test_lab_site.py` **333 ok, 0 FAIL**; `check_section_parity.py docs` exit 0;
+`viewport_audit.py` **189 checks, 0 failed**; desktop + mobile (390×844) light+dark screenshots
+of the lesson frames and the lab visually inspected — headline safe-zone clean, no overlap.
+Full record: `HOW_IT_WAS_MADE.md` §8.

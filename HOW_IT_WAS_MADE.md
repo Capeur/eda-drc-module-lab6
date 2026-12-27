@@ -29,7 +29,10 @@ stage 6 `mistral-5-0-nano`; Stage 5/5b Flash sessions delegated FR/ZH localizati
   **Currency note (2026-12-27):** the lessons and lab were since rebuilt on **lesson-animator
   v5.13.0** ("Dark Silicon CAD" design system + headline safe-zone gate) under skills commit
   **`acfd91ecaa8af2282180250619f9e87aa3a04daa`** — see **§7** for the full upgrade record
-  (zero TTS; all 83 media/timing files sha256-identical).
+  (zero TTS; all 83 media/timing files sha256-identical). **Currency note 2 (2026-12-27):**
+  rebuilt again on **lesson-animator v5.13.1** (zero-bounce camera + gliding safe-zone clamp +
+  audio seek/scrub stutter fix + `check_lesson.py` §6 regression gate) under skills commit
+  **`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** — see **§8** (zero TTS; 83/83 files identical).
 - Voices: Edge TTS `en-US-AndrewMultilingualNeural` / `fr-FR-RemyMultilingualNeural` /
   `zh-CN-YunxiNeural`, all at `--rate=-4%`, word-exact WordBoundary timings (`words=exact`
   verified for all three languages on all five parts), resumable per-sentence cache in the site
@@ -350,3 +353,63 @@ warnings on all 15 lessons** post-fix.
 `CHANGELOG.md` + `reference/storyboard.md` (v5.13.0 docs); `auto-lab/SKILL.md` new standing rule **5**
 ("Dark Silicon CAD" shared design system + headline safe-zone, binding on pattern-scene/DRC labs).
 Pre-flight: `check_skill_descriptions.py` exit 0.
+
+## 8. lesson-animator v5.13.1 — playback-regression fixes (2026-12-27, zero TTS — orchestrator session)
+
+Two regressions reported on the v5.13.0 build, both fixed in `~/.vibe/skills/lesson-animator/`
+(skills commit **`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`**, `VERSION = "5.13.1"`) and verified
+on this repo with **zero TTS** (all 83 `.m4a`/`timing-*`/`subs-*` files sha256-identical to the
+pre-rebuild baseline `/tmp/drc_v5131_baseline.sha256`; no other repo touched).
+
+**1. Smooth, natural camera zoom** (`engine/lesson-engine.js`):
+- Root causes measured on the v5.13.0 build: (a) `easeSpring` = easeOutBack drove the camera
+  **6.7 viewBox units past its target** (w 750.2 → 743.5) and bounced back (+1.2/+2.3/+2.2/+1.0
+  per frame); (b) the render-time safe-zone clamp was applied instantly, so the camera **snapped
+  78.4 units in ONE frame** at headline window edges (part-1 t=28.45/30.62; part-4 worst **87.0**).
+- Fix: `cx.easeCam` = smootherstep (zero velocity+acceleration at both ends, strictly monotonic —
+  after: w never leaves [750.2, 960], **0 direction reversals**); the clamp offset now **glides
+  exponentially** during continuous playback (attack τ=0.10 s / release τ=0.30 s; worst per-frame
+  delta at headline boundaries **78.4 → 12.0 units**, decaying smoothly over ~0.3–0.5 s), with a
+  **safety override** that instantly snaps any component under-clearing a fully-shown
+  (opacity > 0.9 — the exact `boxes()` population) headline, so §3b stays 0/0; seeks, scrub drags
+  and API renders snap instantly (pure function of `t` — checker/MP4 unaffected); dt backstop
+  snaps after tab-switches. Residual documented honestly: mid-zoom figure-into-visible-headline
+  clearance emergencies still snap (55.3 vs 85.6 units before) — the alternative is a visible
+  overlap, which §3b forbids.
+
+**2. Audio repetition stutter on seek/scrub** (`engine/lesson-engine.js`):
+- Root cause measured: the scrub `input` handler called `seek()` per drag event — **6
+  `currentTime` sets, all 6 while playing** on one drag (every set flushes the audio pipeline),
+  and a single track click set it **2× to the same value** (input + change — the second seek
+  aborts the first mid-flight = the double-playback).
+- Fix: `pointerdown` pauses (remembering was-playing), `input` moves **visuals only**, one
+  guarded commit (`pointerup`/`change`/`blur`/`pointercancel`) performs **ONE** clean seek while
+  paused and resumes only if it was playing; monotonic `seekToken` invalidates stale
+  `loadedmetadata`/`armResume`/reaction-promise callbacks; the rAF `loop()` returns early while
+  `au.seeking`; `playReaction()` pauses the main audio first and `play()`→`dismissAsk()`→
+  `stopReaction()` unloads the reaction element first — one audio element ever plays at a time.
+  After: drag **1 set, 0 while playing**, events exactly `pause → seeking → play → seeked →
+  playing`; click **1 set**; max concurrent audio **1**.
+
+**3. New gate + verification:** `check_lesson.py` **§6** instrumented real-mouse seek/scrub
+regression gate (drag/click/paused-click/3 programmatic seeks; asserts zero sets-while-playing,
+≤1 commit per gesture, ≤1 play/playing trigger per seek, never 2 concurrent audio elements,
+resume-only-if-was-playing) — **validated to FAIL on the v5.13.0 build first** (6 errors on
+part-1 EN) per the gate-validation rule. Final suite on the rebuilt site (all exit 0):
+
+| Gate | Result |
+|---|---|
+| `check_lesson.py` 15 pages (5 parts × EN/FR/ZH) | **0 errors, 0 warnings** (incl. §3b safe-zone 0/0 and §6 on every page; perf p95 ≤ 2.2 ms @ 6× CPU, budget 8 ms) |
+| `tools/test_site.py --base http://127.0.0.1:8090` | **140 checks, 0 failed** |
+| `tools/test_lab_site.py --base http://127.0.0.1:8090` | **333 ok, 0 FAIL** |
+| `check_section_parity.py docs` | **exit 0** (5/5 sections EN=FR=ZH) |
+| `viewport_audit.py . --out /tmp/drc-viewport-audit-v5131 --port 8917` | **189 checks, 0 failed** |
+| Zero-TTS proof | sha256 **83/83 byte-identical** (0 `.m4a`/timing files changed) |
+| Visual inspection | Playwright screenshots desktop 1280×800 + mobile 390×844, light+dark: lesson frames (headline safe-zone clean at t=16.9/4.95/29.5, mid-zoom no overlap) + Dark Silicon lab (HUD/pills/dimension pills/rule deck) — all correct |
+
+**Skill feedback loop (Step 7):** folded into `~/.vibe/skills/` commit
+**`2b4a8544cc7f9d0d2690d2de038a7e6a1597e52b`** — engine `lesson-engine.js` (easeCam, gliding
+clamp + safety override, snap-on-seek, scrub pause/visuals-only/commit, seekToken, au.seeking
+guard, single-audio), `scripts/check_lesson.py` (§6 gate), `scripts/build_lesson.py` (VERSION
+5.13.1), `CHANGELOG.md` (measured before/after entry), `reference/storyboard.md` + `SKILL.md`
+(v5.13.1 docs). Pre-flight: `check_skill_descriptions.py` exit 0 (862 chars).
