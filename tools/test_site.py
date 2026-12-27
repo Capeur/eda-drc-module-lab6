@@ -325,8 +325,9 @@ def run_lang(b, lang: str, t: dict, dump: dict) -> None:
           f"html={pg.get_attribute('html', 'lang')} lab={pg.evaluate('() => window.__lab.lang')}")
     check(lang, "the lab hero title comes from its own strings module",
           pg.inner_text("#lab-title") == dump[lang]["hero"][lang], pg.inner_text("#lab-title"))
-    n_opts = pg.locator("#chal-sel option").count()
-    check(lang, "9 challenges listed", n_opts == 9, str(n_opts))
+    n_steps = pg.locator("#step-bar .step[data-step]").count()
+    check(lang, "5 challenge steps on the difficulty bar + the Sandbox toggle (UX v2)",
+          n_steps == 5 and pg.locator("#sandbox-toggle").count() == 1, str(n_steps))
     # leftover-language scan: multi-word EN phrases that the target language does not use must not appear
     text = pg.inner_text("body")
     own_vals = set(dump[lang][lang])
@@ -376,9 +377,11 @@ for prefix in ("", "fr/", "zh/"):
 en_js = (docs / f"tools/{TOOL}/violation-markers-strings.js").read_text(encoding="utf-8")
 fr_js = (docs / f"fr/tools/{TOOL}/violation-markers-strings.js").read_text(encoding="utf-8")
 zh_js = (docs / f"zh/tools/{TOOL}/violation-markers-strings.js").read_text(encoding="utf-8")
-clone_js = (args.teacher / "platform/tools/violation-markers/violation-markers-strings.js").read_text(encoding="utf-8")
-check("static", "the EN lab uses the clone's original strings module (DEFAULT_LANG=en)",
-      en_js == clone_js and 'DEFAULT_LANG = "en"' in en_js)
+# UX v2 (2026-12-27): the lab source of truth is lab-src/ in this repo (vendored from the clone,
+# which stays read-only); build_site.py prefers it over the clone's tool directory.
+lab_src_js = (HERE / "lab-src/violation-markers-strings.js").read_text(encoding="utf-8")
+check("static", "the EN lab uses the lab-src strings module (DEFAULT_LANG=en)",
+      en_js == lab_src_js and 'DEFAULT_LANG = "en"' in en_js)
 check("static", "the FR lab uses the i18n/fr strings copy (DEFAULT_LANG=fr)",
       fr_js == (HERE / "i18n/fr/violation-markers-strings.js").read_text(encoding="utf-8") and 'DEFAULT_LANG = "fr"' in fr_js)
 check("static", "the ZH lab uses the i18n/zh strings copy (DEFAULT_LANG=zh, STRINGS.zh present)",

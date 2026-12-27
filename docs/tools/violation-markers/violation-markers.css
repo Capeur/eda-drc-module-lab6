@@ -1,17 +1,71 @@
-/* violation-markers.css — Lab 06 "DRC violations" browser lab layout.
-   Loaded after the shared stylesheets; lab-specific rules only. */
+/* violation-markers.css — Lab 06 "DRC violations" browser lab layout, UX v2 (2026-12-27).
+   Loaded after the shared stylesheets; lab-specific rules only.
+   UX v2: minimal chrome — a clickable 5-step difficulty bar + Sandbox toggle, one goal line,
+   3 visible action controls (Collect / Reset / Hint; presets + Study reveal inside Sandbox),
+   and a directly manipulable board (click select, pointer-drag move, handle resize, keys). */
 
-/* ---- action row ---- */
-.lab-actions { margin: 0.75rem 0 1rem; align-items: center; }
-.action-group {
-  display: inline-flex;
+/* ---- step bar (5 progressive challenges + Sandbox toggle) ---- */
+[hidden] { display: none !important; } /* .btn/.step set display, which would otherwise beat the UA [hidden] rule */
+.step-bar {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.55rem;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+.step {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.4rem 0.75rem;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, #d5cdc0);
+  background: var(--surface, #fff);
+  color: var(--muted, #5c675f);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.step:hover { border-color: var(--accent, #0f6b5c); color: var(--accent, #0f6b5c); }
+.step.on {
+  background: var(--accent, #0f6b5c);
+  border-color: var(--accent, #0f6b5c);
+  color: #fff;
+}
+.step.done { border-color: var(--ok, #1f7a4c); color: var(--ok, #1f7a4c); }
+.step.done.on { background: var(--accent, #0f6b5c); border-color: var(--accent, #0f6b5c); color: #fff; }
+.sandbox-toggle { margin-left: auto; border-style: dashed; }
+
+/* ---- goal row: one short goal line + progress + status ---- */
+.goal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--line, #d5cdc0);
+  border-left: 4px solid var(--accent, #0f6b5c);
   border-radius: 8px;
   background: var(--surface, #fff);
+}
+.goal-line { flex: 1 1 16rem; margin: 0; font-size: 0.92rem; color: var(--ink, #1c2421); }
+.chal-progress { font-family: var(--mono, ui-monospace, monospace); font-size: 0.8rem; color: var(--muted, #5c675f); white-space: nowrap; }
+
+/* ---- action row: Collect / Reset / Hint (+ Sandbox extras) ---- */
+.action-row { margin: 0 0 0.9rem; align-items: center; }
+.sandbox-extras { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.sandbox-extras[hidden] { display: none; }
+#preset-select {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.4rem 0.5rem;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #d5cdc0);
+  background: var(--surface, #fff);
+  color: var(--ink, #1c2421);
+  max-width: 100%;
 }
 .action-label {
   font-size: 0.75rem;
@@ -19,15 +73,14 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted, #5c675f);
-  margin-right: 0.15rem;
-}
-.btn-sel {
-  outline: 2px solid var(--accent, #0f6b5c);
-  outline-offset: 1px;
-  font-weight: 700;
 }
 
-/* ---- board canvas ---- */
+/* ---- board canvas: the direct-manipulation surface ---- */
+.board-row { margin-bottom: 0.9rem; }
+@media (min-width: 981px) {
+  /* give the marker list enough width that the canonical 7-column table fits without scrolling */
+  .tool-layout.split-wide.board-row { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+}
 #board {
   width: 100%;
   height: auto;
@@ -35,11 +88,14 @@
   display: block;
   border: 1px solid var(--line, #d5cdc0);
   border-radius: 8px;
-  touch-action: manipulation;
-  cursor: pointer;
+  touch-action: none; /* drag surface: pointer drags must not scroll the page */
+  cursor: default;
 }
+#board:focus-visible { outline: 2px solid var(--accent, #0f6b5c); outline-offset: 2px; }
+.board-hint { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--muted, #5c675f); }
 
-/* ---- metrics ---- */
+/* ---- metrics (compact) ---- */
+.metrics-panel { margin-bottom: 0.9rem; }
 .metrics-pre {
   margin: 0;
   font-family: var(--mono, ui-monospace, monospace);
@@ -47,11 +103,10 @@
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--ink, #22301f);
+  color: var(--ink, #1c2421);
 }
 
 /* ---- marker table + count badge (Lab 06 owned widgets) ---- */
-.marker-panel { margin-top: 1rem; }
 .count-badge {
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 0.85rem;
@@ -72,7 +127,7 @@
 }
 .marker-table th, .marker-table td {
   border-bottom: 1px solid var(--line, #d5cdc0);
-  padding: 0.3rem 0.6rem;
+  padding: 0.25rem 0.45rem;
   text-align: left;
   white-space: nowrap;
 }
@@ -119,7 +174,7 @@
   border-radius: 999px;
   border: 1.5px solid var(--line, #d5cdc0);
   background: var(--surface, #fff);
-  color: var(--ink, #22301f);
+  color: var(--ink, #1c2421);
   font-size: 0.78rem;
   cursor: pointer;
 }
@@ -143,21 +198,16 @@
 .t-enclosure { border-color: #9b2226; color: #9b2226; }
 .t-total { border-color: var(--accent, #0f6b5c); color: var(--accent, #0f6b5c); }
 
-/* ---- challenge head (shared chrome look) ---- */
-.chal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.chal-progress { font-family: var(--mono, ui-monospace, monospace); font-size: 0.8rem; color: var(--muted, #5c675f); }
-.chal-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
-.chal-pick select { font-size: 0.9rem; padding: 0.25rem 0.4rem; max-width: 100%; }
-.starter-btns { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-
 /* ---- responsive (standing rules: stack at <=980px, 44px targets at <=640px) ---- */
 @media (max-width: 980px) {
   .tool-layout.split-wide { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .btn { min-height: 44px; padding: 0.5rem 0.8rem; }
-  .lab-actions { gap: 0.5rem; }
-  .action-group { width: 100%; }
+  .step { min-height: 44px; padding: 0.5rem 0.8rem; }
+  #preset-select { min-height: 44px; }
+  .sandbox-toggle { margin-left: 0; }
+  .action-row .btn { flex: 1 1 auto; justify-content: center; }
   .lab-widgets { grid-template-columns: minmax(0, 1fr); }
   .marker-table { font-size: 0.78rem; }
 }

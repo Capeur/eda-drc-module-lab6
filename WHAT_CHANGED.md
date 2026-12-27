@@ -208,3 +208,53 @@ No commits, no pushes — in neither the teacher clone nor this site repo. To pu
 Pages on `main`/`/docs`, EN/FR/ZH live — and two post-publish patches were committed and pushed on
 `main`: the ZH parity patch above and the v5.11.0 shell plumbing fix. The teacher clone remains
 uncommitted and read-only.)*
+
+## Interactive Lab UX v2 (2026-12-27, zero TTS — codified as the auto-lab Stage 4 standard)
+
+The interactive browser lab was redesigned to **UX v2** (the new "Interactive Lab UX v2" standing rule in
+`~/.vibe/skills/auto-lab/SKILL.md`, skills commit `ee97caf23fe9d26a794ba589176ab6d75a84a590`). The teacher
+clone stayed read-only: the lab source of truth is now vendored in this repo at **`lab-src/`** (build_site.py
+prefers it over the clone's tool directory; the site test's static strings check points at `lab-src/`).
+
+**Direct canvas manipulation** replaces the 13 SELECT SHAPE / MOVE / RESIZE buttons: click/tap a shape to
+select, pointer-drag to move (integer grid snap, clamped to the chip), drag the 8 edge/corner handles to
+resize (adaptive hit radius so tiny shapes stay draggable on small canvases), Arrow keys nudge, Shift+Arrow
+resizes. The DOM skeleton is built once and render() updates only dynamic regions, so pointer capture
+survives mid-drag.
+
+**A clickable 5-step difficulty bar + Sandbox toggle** replaces the 9-item dropdown and the
+Start/Check/Next ceremony. Clicking a step loads its starting chip immediately; pressing **Collect** both
+runs the collect pipeline and evaluates the active challenge. The 5 challenges align to the lesson parts:
+1) **Warm-up** — Collect the canonical tiny chip → exactly 3 markers (W.M1, S.M1, E.VIA_M2);
+2) **Guided** — clear exactly one violation without creating another (count drops to 2, all records still
+golden); 3) **Edge case** — the equal-limit example: push a shape past the limit (a width/space rule fires),
+bring it back to exactly the limit, Collect 0 — equal is legal (strict `<`); 4) **Multi-rule** — clear the
+E.VIA_M2 enclosure marker cleanly (V must stay inside its M1 enclosure — moving V into C fails, moving C
+around V passes); 5) **Sign-off** — resolve every violation on the canonical chip to 0 markers.
+
+**Minimal chrome**: Collect / Reset / Hint are the only visible action controls; the presets dropdown and
+the Study reveal live inside Sandbox mode only; one short goal line per challenge replaces the old text
+walls; the pipeline stepper / record inspector / type tally widgets remain as pure views below the fold.
+
+**Anti-gaming invariants preserved and re-asserted**: 0/5 auto-pass on load / step click / Reset / Sandbox /
+preset / Study reveal; edit-after-collect cancels the run AND downgrades a shown PASS back to idle; no
+GOLDENS import (all expectations computed by running the pipeline); checks are pure readers; the N+1/N-1
+button-label ban scan updated to the v2 label set; a new no-GOLDENS-import static scan.
+
+**Localization**: FR/ZH strings produced by the lab-localizer subagent (mistral-5-0-flash-fast), same-shape
+checked (`tools/strings_shape.mjs` exit 0 both), en/fr blocks byte-identical across the three strings
+modules; landing-page `lab_items`/`lab_outro` updated in EN/FR/ZH to describe the v2 UX.
+
+**Fixes found during the upgrade**: dark-mode `.panel-head` kept the shared light `rgba(255,255,255,.55)`
+background (white-on-light-gray, measured 1.23:1) — fixed in build_site.py's LAB_THEME (12.7:1 after);
+`[hidden]{display:none!important}` added (`.btn{display:inline-flex}` beat the UA rule); marker-table column
+widths rebalanced so the canonical 7-column table fits without scrolling; new WCAG ≥ 4.5:1 contrast probes
+in BOTH themes incl. state-driven pass/fail badges, validated to FAIL on the known-bad pattern first.
+
+**Verification (all exit 0, final build)**: `tools/test_lab_site.py` **333 ok, 0 FAIL** (111 per language ×
+EN/FR/ZH — drag/handle/keyboard positives, negatives, anti-gaming, widgets, ban scans, contrast, 390×844
+touch); `tools/test_site.py` **140 checks, 0 failed**; `tools/check_section_parity.py docs` exit 0;
+`viewport_audit.py` **189 checks, 0 failed** (390×844 + 844×390 + 1280×800, light+dark, EN/FR/ZH).
+**Zero-TTS proof**: sha256 of all 144 files under `docs/{,fr/,zh/}lessons/` + all 15 media files
+(`.m4a`/`.mp3`) byte-identical to the pre-upgrade baseline across every rebuild. Lab screenshots
+(`site_src/img/lab-*.png`) recaptured with the v2 UI.

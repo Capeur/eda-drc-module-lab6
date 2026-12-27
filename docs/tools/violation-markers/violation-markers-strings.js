@@ -1,11 +1,16 @@
 /**
- * violation-markers-strings.js — ALL user-facing text of the Lab 06 "DRC violations" lab.
+ * violation-markers-strings.js — ALL user-facing text of the Lab 06 "DRC violations" lab (UX v2).
  * Pure data (no DOM, no logic): violation-markers.js composes the UI from these templates and
  * fills the {placeholders} with values taken from violation-markers-lab-model.js, so every
  * number on screen comes from running code, never from a string. tests read this file too
- * (node dump) to click the exact button labels and to check that "en" and "fr" have the same
- * shape (same keys, same {placeholders} per key). The UI picks the language with ?lang=fr.
+ * (node dump) to click the exact button labels and to check that the language blocks have the
+ * same shape (same keys, same {placeholders} per key). The UI picks the language with ?lang=…,
+ * falling back to DEFAULT_LANG (each built copy — EN, FR, ZH — carries its own DEFAULT_LANG).
  * Rule ids, field names, layer names and shape ids are API identifiers and stay untranslated.
+ *
+ * UX v2 (2026-12-27): 5 progressive challenges on a clickable step bar + Sandbox toggle;
+ * one short goal line per challenge; Collect / Reset / Hint as the only visible actions
+ * (presets + Study reveal inside Sandbox only); direct canvas manipulation hint line.
  */
 
 export const DEFAULT_LANG = "en";
@@ -14,46 +19,43 @@ export const STRINGS = {
   en: {
     hero: {
       title: "DRC violations",
-      lead: "Collect the whole deck into one marker list: press Collect, read the marker table row by row, and watch the count badge. Nine challenges — nothing passes on load, from a preset or from the study reveal until you build the run yourself.",
+      lead: "Five progressive challenges on the tiny chip: collect the marker list, then clear the violations by hand.",
     },
-    starterButton: "Reset workspace",
-    idlePrompt:
-      "Pick a challenge and click <strong>Start</strong>. Then build the run yourself: load an example, edit shapes, and press <strong>Collect</strong> — then <strong>Check</strong>. On load, on Start, from a preset or from the study reveal, no challenge passes.",
-    starterNote:
-      "<p><strong>Your job:</strong> run the collect pipeline on the tiny DRC layout — chip {chipW}×{chipH}, {nShapes} shapes on {nLayers} layers, an {nRules}-rule deck. Labs 02–05 built the deck and the single-type checkers; this lab only collects their records into one marker list, each carrying its rule id. Select a shape, move or resize it, or load an example, then press <strong>Collect</strong>: the marker table fills row by row and the count badge shows the list length. Challenges check <em>your</em> run — presets and the study reveal never count, and an edit after a run cancels it.</p>",
     chrome: {
-      challenges: "Challenges",
-      pickOne: "Pick one",
       board: "Layout board",
-      runMetrics: "Run / metrics",
       markerList: "Marker list",
-      actions: "Actions",
+      metrics: "Run / metrics",
       widgets: "Explore the pipeline",
     },
+    steps: {
+      label: "Challenges",
+      sandbox: "Sandbox",
+      names: {
+        "warm-up": "Warm-up",
+        "guided": "Guided",
+        "edge-case": "Edge case",
+        "multi-rule": "Multi-rule",
+        "sign-off": "Sign-off",
+      },
+    },
+    goal: {
+      sandbox: "Sandbox: free play — pick a preset, drag shapes, press Collect to see the marker list. No challenge is evaluated here.",
+    },
     status: {
-      idle: "Idle — pick a challenge and press Start",
-      armed: "Challenge armed — build the run, then Check",
+      idle: "Press Collect to run and check",
       pass: "PASS",
-      fail: "Not yet — try again or show the hint",
-      needStart: "Press Start first",
+      fail: "Not yet — edit the shapes and Collect again",
+      sandbox: "Sandbox — no challenge evaluated",
+      sandboxRun: "Sandbox run recorded — pick a step to be checked",
       cleared: "{n} / {total} cleared",
     },
     buttons: {
       collect: "Collect",
-      reset: "Reset workspace",
-      reveal: "Reveal reference list (study)",
-      start: "Start",
-      restart: "Restart",
-      check: "Check",
-      hint: "Show hint",
+      reset: "Reset",
+      hint: "Hint",
       hideHint: "Hide hint",
-      next: "Next challenge",
-      selectShape: "Select shape",
-      moveLabel: "Move",
-      move: { left: "←", right: "→", up: "↑", down: "↓" },
-      resizeLabel: "Resize",
-      resize: { wider: "Wider", narrower: "Narrower", taller: "Taller", shorter: "Shorter" },
-      examplesLabel: "Load example",
+      reveal: "Study reveal",
+      presetsLabel: "Preset",
       examples: {
         canonical: "Tiny chip (canonical)",
         ex_collect_order: "Collect-order example",
@@ -63,10 +65,11 @@ export const STRINGS = {
         ex_enclosure_detail: "Enclosure-detail example",
       },
     },
+    boardHint: "Click a shape to select · drag it to move · drag a square handle to resize · Arrow keys nudge · Shift+Arrow resizes",
     view: {
       idle: "view: no run yet — press Collect",
       yours: "view: your collected run",
-      revealed: "view: reference list (study) — Reset workspace to clear",
+      revealed: "view: reference list (study) — Reset to clear",
       cancelled: "view: run cancelled by an edit — press Collect again",
     },
     metrics: {
@@ -77,7 +80,6 @@ export const STRINGS = {
       touchedNone: "(none yet)",
       collected: "collected: {n} record(s)",
       notCollected: "collected: not yet — press Collect",
-      tip: "tip: click a shape to select it · arrows move it · Wider/Narrower/Taller/Shorter resize it · Collect runs the whole deck",
     },
     metricText: "chip {chipW}×{chipH} · {nShapes} shapes · deck {nRules} rules",
     table: {
@@ -131,59 +133,30 @@ export const STRINGS = {
       },
     },
     challenges: {
-      "collect-run": {
-        title: "Run the collect",
-        prompt:
-          "Press <strong>Collect</strong> on the tiny chip, then Check. The run must be yours: on load, on Start and after a Reset the list is empty and nothing passes.",
-        hint: "The Collect button sits in the action row under the challenge box.",
+      "warm-up": {
+        title: "Collect the tiny chip",
+        goal: "Press Collect on the tiny chip: your run must list exactly 3 markers — W.M1, S.M1, E.VIA_M2, in that order.",
+        hint: "The Collect button sits right under the goal line. Nothing else to do for this warm-up.",
       },
-      "marker-order": {
-        title: "Width first, then space, then enclosure",
-        prompt:
-          "Press Collect, then read the rule_id column top to bottom: it must read W.M1, S.M1, E.VIA_M2 — width records first, then space, then enclosure.",
-        hint: "The order is fixed by rule type, not by the order of the rules in the deck.",
+      "guided": {
+        title: "Clear one violation cleanly",
+        goal: "Clear exactly one violation without creating another: widen D or nudge B, then Collect — the count drops to 2.",
+        hint: "D is the thin M1 shape on the right (W.M1): drag its right handle two units out. Or select B and press ArrowRight once (S.M1).",
       },
-      "marker-schemas": {
-        title: "One list, different record kinds",
-        prompt:
-          "Press Collect and inspect the three rows: the width and space rows carry value, limit and layer; the enclosure row carries inner, outer_layer, inner_layer and detail — and no value field. The difference survives collection.",
-        hint: "Click a row to open the record inspector and compare the field lists.",
+      "edge-case": {
+        title: "Exactly at the limit",
+        goal: "Every measurement here equals its limit exactly. Push one shape past the limit, Collect, then bring it back to exactly the limit and Collect again — equal is legal (strict <).",
+        hint: "Select E and press Shift+ArrowLeft once (width 2 < 3 fires W.M2), Collect, then Shift+ArrowRight to return to exactly 3 and Collect again.",
       },
-      "boolean-stays-out": {
-        title: "The count stays three",
-        prompt:
-          "The deck's boolean rule also hits shape V on this chip. Press Collect: the count must stay 3 — boolean hits are not geometry violations and never join the marker list.",
-        hint: "Look at the type column: no row may say boolean.",
+      "multi-rule": {
+        title: "Clear the enclosure marker cleanly",
+        goal: "Clear the E.VIA_M2 marker without new ones: bring an M2 shape around V while V stays inside its M1 enclosure.",
+        hint: "V must stay inside A. Select C and press ArrowDown six times — C wraps V with margin at least 1 on every side — then Collect.",
       },
-      "deck-order-trap": {
-        title: "Type order beats deck order",
-        prompt:
-          "Load the <strong>Collect-order example</strong> (its deck lists the space rule first), then press Collect. The first row must still be the width record.",
-        hint: "Use the example buttons in the action row, then Collect.",
-      },
-      "boolean-excluded": {
-        title: "A hit-only layout collects nothing",
-        prompt:
-          "Load the <strong>Boolean-excluded example</strong> — its only finding is a boolean hit — then press Collect. The marker list must stay empty: count 0.",
-        hint: "An empty list is a valid result.",
-      },
-      "fix-width-by-hand": {
-        title: "Edit, then re-collect",
-        prompt:
-          "On the tiny chip, select shape D and press <strong>Wider</strong> until the W.M1 row disappears, then press Collect: the count drops to 2 and the list holds only the S.M1 and E.VIA_M2 rows.",
-        hint: "D is the thin M1 shape on the right. Two Wider clicks are enough. An edit after a run cancels it — collect again.",
-      },
-      "fix-two-by-hand": {
-        title: "Drop the count to one",
-        prompt:
-          "Make the collected list hold exactly one row — E.VIA_M2 on V — by hand: widen D and move B (one step right is enough), then press Collect.",
-        hint: "Select D, Wider twice; select B, arrow right once; then Collect.",
-      },
-      "recollect-after-edit": {
-        title: "An edit cancels the run",
-        prompt:
-          "Press Collect, then move any shape: the run is cancelled and the table clears. Press Collect again — the table must show the new list for your edited layout.",
-        hint: "Collect, nudge a shape with an arrow, Collect again, then Check.",
+      "sign-off": {
+        title: "Sign-off: zero markers",
+        goal: "Resolve every violation on the tiny chip by hand until Collect reports 0 markers.",
+        hint: "Widen D to 3, move B one unit right, and move C down around V — then Collect.",
       },
     },
   },
@@ -191,46 +164,43 @@ export const STRINGS = {
   fr: {
     hero: {
       title: "Violations DRC",
-      lead: "Collectez tout le deck en une seule liste de marqueurs : appuyez sur Collect, lisez la table des marqueurs ligne par ligne et surveillez le badge de compte. Neuf défis — rien ne passe au chargement, depuis un préréglage ou depuis la révélation d'étude tant que vous n'avez pas construit le run vous-même.",
+      lead: "Cinq défis progressifs sur la petite puce : collectez la liste de marqueurs, puis effacez les violations à la main.",
     },
-    starterButton: "Réinitialiser l'espace de travail",
-    idlePrompt:
-      "Choisissez un défi et cliquez sur <strong>Start</strong>. Construisez ensuite le run vous-même : chargez un exemple, modifiez des formes, puis appuyez sur <strong>Collect</strong> — et enfin sur <strong>Check</strong>. Au chargement, au Start, depuis un préréglage ou depuis la révélation d'étude, aucun défi ne passe.",
-    starterNote:
-      "<p><strong>Votre mission :</strong> exécuter le pipeline de collecte sur le petit layout DRC — puce {chipW}×{chipH}, {nShapes} formes sur {nLayers} couches, un deck de {nRules} règles. Les labs 02–05 ont construit le deck et les vérificateurs par type ; ce lab ne fait que collecter leurs enregistrements dans une seule liste de marqueurs, chacun portant son rule id. Sélectionnez une forme, déplacez-la ou redimensionnez-la, ou chargez un exemple, puis appuyez sur <strong>Collect</strong> : la table des marqueurs se remplit ligne par ligne et le badge de compte montre la longueur de la liste. Les défis vérifient <em>votre</em> run — les préréglages et la révélation d'étude ne comptent jamais, et une modification après un run l'annule.</p>",
     chrome: {
-      challenges: "Défis",
-      pickOne: "Choisissez",
       board: "Plateau du layout",
-      runMetrics: "Run / mesures",
       markerList: "Liste de marqueurs",
-      actions: "Actions",
+      metrics: "Run / mesures",
       widgets: "Explorer le pipeline",
     },
+    steps: {
+      label: "Défis",
+      sandbox: "Bac à sable",
+      names: {
+        "warm-up": "Échauffement",
+        "guided": "Guidé",
+        "edge-case": "Cas limite",
+        "multi-rule": "Multi-règles",
+        "sign-off": "Sign-off",
+      },
+    },
+    goal: {
+      sandbox: "Bac à sable : jeu libre — choisissez un préréglage, faites glisser des formes, appuyez sur Collect pour voir la liste de marqueurs. Aucun défi n'est évalué ici.",
+    },
     status: {
-      idle: "Inactif — choisissez un défi et appuyez sur Start",
-      armed: "Défi armé — construisez le run, puis Check",
+      idle: "Appuyez sur Collect pour exécuter et vérifier",
       pass: "PASS",
-      fail: "Pas encore — réessayez ou affichez l'indice",
-      needStart: "Appuyez d'abord sur Start",
+      fail: "Pas encore — modifiez les formes et collectez à nouveau",
+      sandbox: "Bac à sable — aucun défi évalué",
+      sandboxRun: "Run bac à sable enregistré — choisissez une étape pour être vérifié",
       cleared: "{n} / {total} réussis",
     },
     buttons: {
       collect: "Collect",
-      reset: "Réinitialiser l'espace de travail",
-      reveal: "Révéler la liste de référence (étude)",
-      start: "Start",
-      restart: "Recommencer",
-      check: "Check",
+      reset: "Réinitialiser",
       hint: "Afficher l'indice",
       hideHint: "Masquer l'indice",
-      next: "Défi suivant",
-      selectShape: "Sélectionner une forme",
-      moveLabel: "Déplacer",
-      move: { left: "←", right: "→", up: "↑", down: "↓" },
-      resizeLabel: "Redimensionner",
-      resize: { wider: "Plus large", narrower: "Plus étroit", taller: "Plus haut", shorter: "Plus bas" },
-      examplesLabel: "Charger un exemple",
+      reveal: "Révélation d'étude",
+      presetsLabel: "Préréglage",
       examples: {
         canonical: "Petite puce (canonique)",
         ex_collect_order: "Exemple ordre de collecte",
@@ -240,6 +210,7 @@ export const STRINGS = {
         ex_enclosure_detail: "Exemple détail d'encadrement",
       },
     },
+    boardHint: "Cliquez une forme pour la sélectionner · faites-la glisser pour la déplacer · faites glisser une poignée carrée pour la redimensionner · les flèches la déplacent · Maj+Flèche la redimensionne",
     view: {
       idle: "vue : aucun run — appuyez sur Collect",
       yours: "vue : votre run collecté",
@@ -254,7 +225,6 @@ export const STRINGS = {
       touchedNone: "(rien pour l'instant)",
       collected: "collecté : {n} enregistrement(s)",
       notCollected: "collecté : pas encore — appuyez sur Collect",
-      tip: "astuce : cliquez une forme pour la sélectionner · les flèches la déplacent · Plus large/Plus étroit/Plus haut/Plus bas la redimensionnent · Collect exécute tout le deck",
     },
     metricText: "puce {chipW}×{chipH} · {nShapes} formes · deck {nRules} règles",
     table: {
@@ -308,59 +278,30 @@ export const STRINGS = {
       },
     },
     challenges: {
-      "collect-run": {
-        title: "Lancer la collecte",
-        prompt:
-          "Appuyez sur <strong>Collect</strong> sur la petite puce, puis sur Check. Le run doit être le vôtre : au chargement, au Start et après une Réinitialisation, la liste est vide et rien ne passe.",
-        hint: "Le bouton Collect se trouve dans la rangée d'actions sous la boîte de défi.",
+      "warm-up": {
+        title: "Collecter la petite puce",
+        goal: "Appuyez sur Collect sur la petite puce : votre run doit lister exactement 3 marqueurs — W.M1, S.M1, E.VIA_M2, dans cet ordre.",
+        hint: "Le bouton Collect se trouve juste sous la ligne d'objectif. Rien d'autre à faire pour cet échauffement.",
       },
-      "marker-order": {
-        title: "Width d'abord, puis space, puis enclosure",
-        prompt:
-          "Appuyez sur Collect, puis lisez la colonne rule_id de haut en bas : elle doit lire W.M1, S.M1, E.VIA_M2 — les enregistrements width d'abord, puis space, puis enclosure.",
-        hint: "L'ordre est fixé par le type de règle, pas par l'ordre des règles dans le deck.",
+      "guided": {
+        title: "Effacer une violation proprement",
+        goal: "Effacez exactement une violation sans en créer une autre : élargissez D ou poussez B, puis Collect — le compte descend à 2.",
+        hint: "D est la forme M1 fine à droite (W.M1) : faites glisser sa poignée droite de deux unités vers l'extérieur. Ou sélectionnez B et appuyez une fois sur Flèche droite (S.M1).",
       },
-      "marker-schemas": {
-        title: "Une liste, des kinds d'enregistrements différents",
-        prompt:
-          "Appuyez sur Collect et inspectez les trois lignes : les lignes width et space portent value, limit et layer ; la ligne enclosure porte inner, outer_layer, inner_layer et detail — et aucun champ value. La différence survit à la collecte.",
-        hint: "Cliquez une ligne pour ouvrir l'inspecteur et comparer les listes de champs.",
+      "edge-case": {
+        title: "Exactement à la limite",
+        goal: "Chaque mesure ici est exactement égale à sa limite. Poussez une forme au-delà de la limite, Collect, puis ramenez-la exactement à la limite et Collect à nouveau — l'égalité est légale (strict <).",
+        hint: "Sélectionnez E et appuyez une fois sur Maj+Flèche gauche (largeur 2 < 3 déclenche W.M2), Collect, puis Maj+Flèche droite pour revenir exactement à 3 et Collect à nouveau.",
       },
-      "boolean-stays-out": {
-        title: "Le compte reste trois",
-        prompt:
-          "La règle booléenne du deck touche aussi la forme V sur cette puce. Appuyez sur Collect : le compte doit rester 3 — les hits booléens ne sont pas des violations géométriques et n'entrent jamais dans la liste de marqueurs.",
-        hint: "Regardez la colonne type : aucune ligne ne doit dire boolean.",
+      "multi-rule": {
+        title: "Effacer le marqueur enclosure proprement",
+        goal: "Effacez le marqueur E.VIA_M2 sans en créer de nouveaux : amenez une forme M2 autour de V pendant que V reste dans son enclosure M1.",
+        hint: "V doit rester dans A. Sélectionnez C et appuyez six fois sur Flèche bas — C entoure V avec une marge d'au moins 1 de chaque côté — puis Collect.",
       },
-      "deck-order-trap": {
-        title: "L'ordre des types bat l'ordre du deck",
-        prompt:
-          "Chargez l'<strong>Exemple ordre de collecte</strong> (son deck liste la règle space en premier), puis appuyez sur Collect. La première ligne doit encore être l'enregistrement width.",
-        hint: "Utilisez les boutons d'exemples dans la rangée d'actions, puis Collect.",
-      },
-      "boolean-excluded": {
-        title: "Un layout à hit seul ne collecte rien",
-        prompt:
-          "Chargez l'<strong>Exemple booléen exclu</strong> — sa seule découverte est un hit booléen — puis appuyez sur Collect. La liste de marqueurs doit rester vide : compte 0.",
-        hint: "Une liste vide est un résultat valide.",
-      },
-      "fix-width-by-hand": {
-        title: "Modifier, puis re-collecter",
-        prompt:
-          "Sur la petite puce, sélectionnez la forme D et appuyez sur <strong>Plus large</strong> jusqu'à ce que la ligne W.M1 disparaisse, puis appuyez sur Collect : le compte descend à 2 et la liste ne garde que les lignes S.M1 et E.VIA_M2.",
-        hint: "D est la forme M1 fine à droite. Deux clics Plus large suffisent. Une modification après un run l'annule — collectez à nouveau.",
-      },
-      "fix-two-by-hand": {
-        title: "Faire descendre le compte à un",
-        prompt:
-          "Faites en sorte que la liste collectée ne contienne qu'une seule ligne — E.VIA_M2 sur V — à la main : élargissez D et déplacez B (un pas à droite suffit), puis appuyez sur Collect.",
-        hint: "Sélectionnez D, Plus large deux fois ; sélectionnez B, flèche droite une fois ; puis Collect.",
-      },
-      "recollect-after-edit": {
-        title: "Une modification annule le run",
-        prompt:
-          "Appuyez sur Collect, puis déplacez une forme quelconque : le run est annulé et la table se vide. Appuyez à nouveau sur Collect — la table doit montrer la nouvelle liste de votre layout modifié.",
-        hint: "Collect, poussez une forme avec une flèche, Collect à nouveau, puis Check.",
+      "sign-off": {
+        title: "Sign-off : zéro marqueur",
+        goal: "Résolvez chaque violation de la petite puce à la main jusqu'à ce que Collect rapporte 0 marqueur.",
+        hint: "Élargissez D à 3, déplacez B d'une unité à droite et descendez C autour de V — puis Collect.",
       },
     },
   },

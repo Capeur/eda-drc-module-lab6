@@ -24,6 +24,6 @@ STRINGS = [
     (LAB + "index.html", '<div class="eyebrow">Interactive tool</div>', '<div class="eyebrow">交互工具</div>'),
     (LAB + "index.html", '<h1 id="lab-title">DRC violations</h1>', '<h1 id="lab-title">DRC 违规</h1>'),
     (LAB + "index.html",
-     '<p class="lead" id="lab-lead">Collect the whole deck into one marker list.</p>',
-     '<p class="lead" id="lab-lead">把整个规则 deck 收集成一个标记列表。</p>'),
+     '<p class="lead" id="lab-lead">Five progressive challenges on the tiny chip: collect the marker list, then clear the violations by hand.</p>',
+     '<p class="lead" id="lab-lead">小芯片上的五个渐进挑战：收集标记列表，然后手动清除违规。</p>'),
 ]

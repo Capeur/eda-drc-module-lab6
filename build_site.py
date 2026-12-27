@@ -14,6 +14,10 @@ Sources
     English: your eda-learning clone (with the Lab 06 upgrade applied)
         courses/learn_drc/module02-03-violation-markers/   transcript, EXAMPLES.md, quiz.json, examples/
         platform/tools/violation-markers/                  interactive browser lab (tests/ is not copied)
+    Lab source of truth: lab-src/ in THIS repo (vendored from platform/tools/violation-markers/ and upgraded
+    to the Interactive Lab UX v2 — direct canvas manipulation + 5-step challenge bar). When lab-src/ exists
+    it wins over the clone's tool directory; the clone stays read-only and still provides the shared assets
+    (platform/assets/) and the English transcript/EXAMPLES/quiz.
     French: this repo
         i18n/fr/module02-03-violation-markers/transcript.md  French narration (same sentences as the English one)
         i18n/fr/EXAMPLES.md, quiz.json                       Track A guide and quiz
@@ -199,16 +203,26 @@ LAB_THEME = """<style>
 :root[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
 :root[data-theme="dark"] .site-header, :root[data-theme="dark"] .panel, :root[data-theme="dark"] .starter-note,
 :root[data-theme="dark"] .challenge, :root[data-theme="dark"] .metrics-pre, :root[data-theme="dark"] .site-footer,
-:root[data-theme="dark"] .action-group, :root[data-theme="dark"] .chip, :root[data-theme="dark"] .tally-badge { background: var(--surface); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .action-group, :root[data-theme="dark"] .chip, :root[data-theme="dark"] .tally-badge,
+:root[data-theme="dark"] .step-bar, :root[data-theme="dark"] .goal-row, :root[data-theme="dark"] .board-hint {
+  background: var(--surface); color: var(--ink); border-color: var(--line); }
 :root[data-theme="dark"] .btn { background: var(--surface2); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .panel-head { background: var(--surface2); border-bottom-color: var(--line); }
+:root[data-theme="dark"] .panel-head h2 { color: var(--ink); }
 :root[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #10201c; }
+:root[data-theme="dark"] .step { background: var(--surface2); color: var(--muted); border-color: var(--line); }
+:root[data-theme="dark"] .step.on { background: var(--accent); border-color: var(--accent); color: #10201c; }
+:root[data-theme="dark"] .step.done { border-color: var(--ok); color: var(--ok); }
+:root[data-theme="dark"] .step.done.on { background: var(--accent); color: #10201c; }
 :root[data-theme="dark"] input, :root[data-theme="dark"] select { background: var(--surface2); color: var(--ink); border-color: var(--line); }
 :root[data-theme="dark"] .challenge-status.pass { color: var(--ok); }
 :root[data-theme="dark"] .challenge-status.fail { color: var(--err); }
+:root[data-theme="dark"] .goal-line { color: var(--ink); }
 :root[data-theme="dark"] .marker-table th, :root[data-theme="dark"] .marker-table td,
 :root[data-theme="dark"] .inspector-table td { border-color: var(--line); color: var(--ink); }
 :root[data-theme="dark"] .marker-table thead th, :root[data-theme="dark"] .table-empty,
-:root[data-theme="dark"] .chal-progress, :root[data-theme="dark"] .action-label, :root[data-theme="dark"] .dim { color: var(--muted); }
+:root[data-theme="dark"] .chal-progress, :root[data-theme="dark"] .action-label, :root[data-theme="dark"] .dim,
+:root[data-theme="dark"] .board-hint { color: var(--muted); }
 :root[data-theme="dark"] .marker-table tbody tr:hover { background: var(--surface2); }
 :root[data-theme="dark"] .marker-table tbody tr.inspected, :root[data-theme="dark"] .chip-inspected { background: var(--warn-bg); outline-color: var(--signal); }
 :root[data-theme="dark"] .study-banner, :root[data-theme="dark"] .wline.note { background: var(--warn-bg); border-color: var(--signal); color: var(--ink); }
@@ -252,7 +266,10 @@ LAB_THEME = """<style>
 
 def copy_lab_files(repo: Path, out: Path, lang: str) -> None:
     """Copy the lab's files and the shared assets it imports into docs/<lang>/."""
-    tool, assets = repo / TOOL_REL, repo / ASSET_REL
+    # UX v2 (2026-12-27): the lab source of truth is lab-src/ in this repo when present (the teacher
+    # clone stays read-only); otherwise fall back to the clone's tool directory.
+    tool = HERE / "lab-src" if (HERE / "lab-src" / "index.html").is_file() else repo / TOOL_REL
+    assets = repo / ASSET_REL
     dest_tool, dest_assets = out / "tools" / TOOL, out / "assets"
     dest_tool.mkdir(parents=True, exist_ok=True)
     dest_assets.mkdir(parents=True, exist_ok=True)
@@ -462,7 +479,8 @@ def main() -> int:
     ap.add_argument("--out", default=HERE / "docs", type=Path, help="output folder (default: docs/)")
     args = ap.parse_args()
     repo = args.repo.expanduser().resolve()
-    if not (repo / MODULE_REL / "transcript.md").is_file() or not (repo / TOOL_REL / "index.html").is_file():
+    tool_src = HERE / "lab-src" if (HERE / "lab-src" / "index.html").is_file() else repo / TOOL_REL
+    if not (repo / MODULE_REL / "transcript.md").is_file() or not (tool_src / "index.html").is_file():
         die(f"{repo} does not look like eda-learning with the Lab 06 upgrade applied")
     check_sentences(repo)
 

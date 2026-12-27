@@ -224,3 +224,60 @@ Verification before the skills commit: ast.parse (4 py files), `node --check` (e
 end-to-end fixture rebuild 0 errors / 0 warnings. Second commit (item 6): patch script tested on
 scratch copies of both lineages (exit 0, ast.parse OK, idempotent re-run), `check_skill_descriptions.py`
 exit 0, runner dry-run verified (audit note only on the last part, variables expand).
+
+---
+
+## 6. Interactive Lab UX v2 upgrade (2026-12-27, zero TTS — orchestrator session)
+
+The browser lab was redesigned to **UX v2** and the pattern was codified as the new Stage 4 standard
+("Interactive Lab UX v2" standing rule in `~/.vibe/skills/auto-lab/SKILL.md`). The teacher clone
+(`eda-learning-lab06-drc`) stayed read-only throughout: the lab source of truth is vendored at
+**`lab-src/`** in this repo (5 files), `build_site.py` prefers it over the clone's tool directory, and
+`tools/test_site.py`'s static strings-module equality check now points at `lab-src/`.
+
+**What changed (lab)**: direct canvas manipulation (click/tap select, pointer-drag move with integer grid
+snap, 8 edge/corner resize handles with adaptive hit radius, Arrow/Shift+Arrow keyboard nudging) replaces
+the 13 SELECT/MOVE/RESIZE buttons; a clickable 5-step difficulty bar (1 Warm-up → 5 Sign-off) + Sandbox
+toggle replaces the 9-item dropdown + Start/Check/Next ceremony — clicking a step loads its starting chip,
+pressing Collect runs the pipeline AND evaluates the active challenge; Collect/Reset/Hint are the only
+visible actions (presets dropdown + Study reveal inside Sandbox only); one short goal line per challenge.
+The 5 challenges align to the lesson parts (warm-up = part 1's one-run-one-list; guided/multi-rule = part
+4's records; edge-case = the equal-limit example's strict `<`; sign-off = the whole-list reading). Model
+additions: `moveShapeTo`/`resizeShapeTo` (absolute drag edits through the same `learnerEdit` gate),
+`seenRules` (union of rule ids across collects — proves the edge-case boundary was crossed), `atLimit`
+(data-driven exact-equal-limit check). Anti-gaming invariants preserved and re-asserted: 0/5 on load /
+step click / Reset / Sandbox / preset / Study reveal; edit-after-collect cancels the run and downgrades a
+shown PASS to idle; no GOLDENS import; pure checks; N+1/N-1 label scan updated to the v2 set + new
+no-GOLDENS-import static scan. FR/ZH localization via the lab-localizer subagent (mistral-5-0-flash-fast),
+same-shape checked, en/fr blocks byte-identical across the three strings modules; landing-page
+`lab_items`/`lab_outro` updated in EN/FR/ZH.
+
+**Bugs found and fixed during the upgrade**: (a) dark-mode `.panel-head` kept the shared stylesheet's light
+`rgba(255,255,255,.55)` background — measured **1.23:1** white-on-light-gray (found by visual inspection of
+the dark screenshot); fixed in `build_site.py` LAB_THEME → **12.7:1**; (b) `[hidden]` lost to
+`.btn{display:inline-flex}` — added `[hidden]{display:none!important}`; (c) the canonical 7-column marker
+table overflowed its panel by 46px — grid rebalanced + cell padding tightened (fits exactly now);
+(d) one flaky FR mobile drag — test now scrolls the canvas into view before computing points (language
+text lengths shift scroll positions).
+
+**Verification evidence (final build, all exit 0)**:
+
+| Check | Command | Result |
+|---|---|---|
+| Lab Playwright (UX v2 suite) | `serve.py docs 8090` + `python3 tools/test_lab_site.py --lang all` | **333 ok, 0 FAIL** (111 × EN/FR/ZH: drag/handle/keyboard positives, negatives, anti-gaming, edit-cancel + status downgrade, check purity, widgets, ban scans, no-GOLDENS-import scan, WCAG contrast both themes, 390×844 touch) |
+| Contrast gate validation | simulated pre-fix `.panel-head` pattern vs fixed build | **1.23:1 (fails) vs 12.7:1 (passes)** — gate observed failing on the known-bad pattern first |
+| Site Playwright | `python3 tools/test_site.py` | **140 checks, 0 failed** (EN 41 · FR 41 · ZH 41 · static 17; step-bar check + lab-src static check updated) |
+| Section parity | `python3 tools/check_section_parity.py docs` | **exit 0** |
+| Viewport audit | `python3 ~/.vibe/skills/auto-lab/scripts/viewport_audit.py <repo> --out <dir>` | **189 checks, 0 failed** (390×844 + 844×390 + 1280×800, light+dark, EN/FR/ZH; lab surfaces 0 h-overflow everywhere) |
+| Strings shape | `node tools/strings_shape.mjs i18n/{fr,zh}/violation-markers-strings.js …` | **exit 0 both** (en==fr, en==zh; DEFAULT_LANG fr/zh) |
+| Zero-TTS proof | sha256 of all 144 `docs/{,fr/,zh/}lessons/` files + all 15 media files vs pre-upgrade baseline, after every rebuild | **byte-identical** (0 `.m4a`/timing/lesson-HTML files changed) |
+| Visual inspection | Playwright screenshots desktop 1280×800 light+dark, mobile 390×844 light, EN/FR/ZH | minimal chrome confirmed, handles visible, full 7-column table fits, dark panel-heads readable, FR/ZH fully localized |
+
+**Skill feedback loop (Step 7) — skills commit `ee97caf23fe9d26a794ba589176ab6d75a84a590`**
+(`git -C ~/.vibe/skills rev-parse HEAD`): new standing section **"Interactive Lab UX v2"** in
+`auto-lab/SKILL.md` (8 binding rules: direct manipulation first, ≤5 video-aligned challenges, clickable
+step bar, minimal chrome, re-asserted anti-gaming invariants, the verification set incl. both-theme
+state-driven WCAG contrast probes validated to fail first, zero-TTS sha256 proof, vendored lab-src
+pattern); pointer added to standing UI requirements item 1 and Gate 2; `lab-upgrade/SKILL.md` Stage 4
+updated; `lesson-animator/CHANGELOG.md` tooling note (engine VERSION stays 5.12.0). Pre-flight:
+`check_skill_descriptions.py` exit 0, `check_runner_prompts.py` exit 0.

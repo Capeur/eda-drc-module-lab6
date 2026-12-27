@@ -1,0 +1,213 @@
+/* violation-markers.css — Lab 06 "DRC violations" browser lab layout, UX v2 (2026-12-27).
+   Loaded after the shared stylesheets; lab-specific rules only.
+   UX v2: minimal chrome — a clickable 5-step difficulty bar + Sandbox toggle, one goal line,
+   3 visible action controls (Collect / Reset / Hint; presets + Study reveal inside Sandbox),
+   and a directly manipulable board (click select, pointer-drag move, handle resize, keys). */
+
+/* ---- step bar (5 progressive challenges + Sandbox toggle) ---- */
+[hidden] { display: none !important; } /* .btn/.step set display, which would otherwise beat the UA [hidden] rule */
+.step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+.step {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.4rem 0.75rem;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, #d5cdc0);
+  background: var(--surface, #fff);
+  color: var(--muted, #5c675f);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.step:hover { border-color: var(--accent, #0f6b5c); color: var(--accent, #0f6b5c); }
+.step.on {
+  background: var(--accent, #0f6b5c);
+  border-color: var(--accent, #0f6b5c);
+  color: #fff;
+}
+.step.done { border-color: var(--ok, #1f7a4c); color: var(--ok, #1f7a4c); }
+.step.done.on { background: var(--accent, #0f6b5c); border-color: var(--accent, #0f6b5c); color: #fff; }
+.sandbox-toggle { margin-left: auto; border-style: dashed; }
+
+/* ---- goal row: one short goal line + progress + status ---- */
+.goal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line, #d5cdc0);
+  border-left: 4px solid var(--accent, #0f6b5c);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+}
+.goal-line { flex: 1 1 16rem; margin: 0; font-size: 0.92rem; color: var(--ink, #1c2421); }
+.chal-progress { font-family: var(--mono, ui-monospace, monospace); font-size: 0.8rem; color: var(--muted, #5c675f); white-space: nowrap; }
+
+/* ---- action row: Collect / Reset / Hint (+ Sandbox extras) ---- */
+.action-row { margin: 0 0 0.9rem; align-items: center; }
+.sandbox-extras { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.sandbox-extras[hidden] { display: none; }
+#preset-select {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.4rem 0.5rem;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #d5cdc0);
+  background: var(--surface, #fff);
+  color: var(--ink, #1c2421);
+  max-width: 100%;
+}
+.action-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #5c675f);
+}
+
+/* ---- board canvas: the direct-manipulation surface ---- */
+.board-row { margin-bottom: 0.9rem; }
+@media (min-width: 981px) {
+  /* give the marker list enough width that the canonical 7-column table fits without scrolling */
+  .tool-layout.split-wide.board-row { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+}
+#board {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  display: block;
+  border: 1px solid var(--line, #d5cdc0);
+  border-radius: 8px;
+  touch-action: none; /* drag surface: pointer drags must not scroll the page */
+  cursor: default;
+}
+#board:focus-visible { outline: 2px solid var(--accent, #0f6b5c); outline-offset: 2px; }
+.board-hint { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--muted, #5c675f); }
+
+/* ---- metrics (compact) ---- */
+.metrics-panel { margin-bottom: 0.9rem; }
+.metrics-pre {
+  margin: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink, #1c2421);
+}
+
+/* ---- marker table + count badge (Lab 06 owned widgets) ---- */
+.count-badge {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  border: 2px solid var(--accent, #0f6b5c);
+  color: var(--accent, #0f6b5c);
+  background: var(--surface, #fff);
+  white-space: nowrap;
+}
+.marker-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.86rem;
+  display: block;
+  overflow-x: auto;
+}
+.marker-table th, .marker-table td {
+  border-bottom: 1px solid var(--line, #d5cdc0);
+  padding: 0.25rem 0.45rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.marker-table thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #5c675f);
+}
+.marker-table tbody tr { cursor: pointer; }
+.marker-table tbody tr:hover { background: var(--surface2, #f0ece4); }
+.marker-table tbody tr.inspected { background: var(--warn-bg, #fdf0d5); outline: 2px solid var(--signal, #b45309); }
+.mono { font-family: var(--mono, ui-monospace, monospace); }
+.table-empty { color: var(--muted, #5c675f); font-size: 0.9rem; margin: 0.25rem 0; }
+.study-banner {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--signal, #b45309);
+  background: var(--warn-bg, #fdf0d5);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---- widgets ---- */
+.widgets-title { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
+.lab-widgets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+.lab-widgets .widget { min-width: 0; }
+.lab-widgets .panel-body { padding: 10px 12px; }
+.wline { margin: 6px 0 0; font-size: 0.9rem; }
+.wline.dim, .dim { color: var(--muted, #5c675f); }
+.wline.note {
+  border-left: 3px solid var(--signal, #b45309);
+  padding-left: 0.5rem;
+  font-size: 0.84rem;
+}
+.chip {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, #d5cdc0);
+  background: var(--surface, #fff);
+  color: var(--ink, #1c2421);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent, #0f6b5c); }
+.chip-inspected { border-color: var(--signal, #b45309); background: var(--warn-bg, #fdf0d5); font-weight: 700; }
+.chip-empty { color: var(--muted, #5c675f); font-size: 0.85rem; }
+.inspector-table { border-collapse: collapse; width: 100%; font-size: 0.82rem; margin-top: 6px; }
+.inspector-table td { border-bottom: 1px solid var(--line, #d5cdc0); padding: 2px 8px 2px 0; vertical-align: top; }
+.tally-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.tally-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, #d5cdc0);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.tally-badge b { font-size: 0.95rem; }
+.t-width { border-color: #2a6f97; color: #2a6f97; }
+.t-space { border-color: #b45309; color: #b45309; }
+.t-enclosure { border-color: #9b2226; color: #9b2226; }
+.t-total { border-color: var(--accent, #0f6b5c); color: var(--accent, #0f6b5c); }
+
+/* ---- responsive (standing rules: stack at <=980px, 44px targets at <=640px) ---- */
+@media (max-width: 980px) {
+  .tool-layout.split-wide { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .btn { min-height: 44px; padding: 0.5rem 0.8rem; }
+  .step { min-height: 44px; padding: 0.5rem 0.8rem; }
+  #preset-select { min-height: 44px; }
+  .sandbox-toggle { margin-left: 0; }
+  .action-row .btn { flex: 1 1 auto; justify-content: center; }
+  .lab-widgets { grid-template-columns: minmax(0, 1fr); }
+  .marker-table { font-size: 0.78rem; }
+}
