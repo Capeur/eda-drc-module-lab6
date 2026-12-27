@@ -26,6 +26,7 @@ export const STRINGS = {
       markerList: "Marker list",
       metrics: "Run / metrics",
       widgets: "Explore the pipeline",
+      ruleDeck: "Rule deck cheat sheet",
     },
     steps: {
       label: "Challenges",
@@ -56,6 +57,8 @@ export const STRINGS = {
       hideHint: "Hide hint",
       reveal: "Study reveal",
       presetsLabel: "Preset",
+      spaceKey: "Space",
+      spaceHint: "Press Space anywhere to Collect",
       examples: {
         canonical: "Tiny chip (canonical)",
         ex_collect_order: "Collect-order example",
@@ -90,6 +93,7 @@ export const STRINGS = {
       colValue: "value",
       colDetail: "detail",
       colLimit: "limit",
+      colLayer: "layer",
       empty: "No records — the list is empty.",
       noRun: "Press Collect to fill the marker table.",
       countBadge: "count: {n}",
@@ -171,6 +175,7 @@ export const STRINGS = {
       markerList: "Liste de marqueurs",
       metrics: "Run / mesures",
       widgets: "Explorer le pipeline",
+      ruleDeck: "Aide-mémoire du deck de règles",
     },
     steps: {
       label: "Défis",
@@ -201,6 +206,8 @@ export const STRINGS = {
       hideHint: "Masquer l'indice",
       reveal: "Révélation d'étude",
       presetsLabel: "Préréglage",
+      spaceKey: "Espace",
+      spaceHint: "Appuyez sur Espace pour collecter",
       examples: {
         canonical: "Petite puce (canonique)",
         ex_collect_order: "Exemple ordre de collecte",
@@ -235,6 +242,7 @@ export const STRINGS = {
       colValue: "value",
       colDetail: "detail",
       colLimit: "limit",
+      colLayer: "couche",
       empty: "Aucun enregistrement — la liste est vide.",
       noRun: "Appuyez sur Collect pour remplir la table des marqueurs.",
       countBadge: "compte : {n}",
@@ -316,6 +324,7 @@ export const STRINGS = {
       markerList: "标记列表",
       metrics: "运行 / 指标",
       widgets: "探索流程",
+      ruleDeck: "规则库速查表",
     },
     steps: {
       label: "挑战",
@@ -346,6 +355,8 @@ export const STRINGS = {
       hideHint: "隐藏提示",
       reveal: "学习揭示",
       presetsLabel: "预设",
+      spaceKey: "空格",
+      spaceHint: "按空格键即可收集",
       examples: {
         canonical: "小芯片（canonical）",
         ex_collect_order: "收集顺序示例",
@@ -380,6 +391,7 @@ export const STRINGS = {
       colValue: "value",
       colDetail: "detail",
       colLimit: "limit",
+      colLayer: "层",
       empty: "无记录 — 列表为空。",
       noRun: "按下收集以填充标记表。",
       countBadge: "计数：{n}",

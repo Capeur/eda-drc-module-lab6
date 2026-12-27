@@ -145,6 +145,10 @@
       ptNoPair: "no facing edge pair: the shapes must share a layer and overlap in y",
       ptDiffLayer: "different layers: no space rule between them",
       ptShapeAria: "Shape {n}: click to measure it",
+      // pattern scene (v5.12.0): enclosure measurement/marker + marker rule_id
+      ptEncMode: "Enclosure", ptEncLine: "margin {v} · min enclosure {l}", ptMarkEnc: "enclosure {v} < {l}",
+      ptNoOuter: "no {layer} shape contains {id}", ptNoEncRule: "no enclosure rule for layer {layer}",
+      ptPickInner: "Enclosure mode: click the inner shape.",
     },
     fr: {
       play: "Lecture", pause: "Pause", position: "Position dans la leçon", speed: "Vitesse de lecture", captions: "ST",
@@ -189,6 +193,10 @@
       ptNoPair: "pas de arêtes face à face : les formes doivent partager une couche et se chevaucher en y",
       ptDiffLayer: "couches différentes : pas de règle d'espace entre elles",
       ptShapeAria: "Forme {n} : cliquez pour la mesurer",
+      // pattern scene (v5.12.0)
+      ptEncMode: "Enclosure", ptEncLine: "marge {v} · enclosure min {l}", ptMarkEnc: "enclosure {v} < {l}",
+      ptNoOuter: "aucune forme {layer} ne contient {id}", ptNoEncRule: "pas de règle d'enclosure pour la couche {layer}",
+      ptPickInner: "Mode enclosure : cliquez sur la forme interne.",
     },
     zh: {   // v5.4: Chinese voice + slide texts (missing keys fall back to en, see T below)
       play: "播放", pause: "暂停", position: "课程中的位置", speed: "播放速度", captions: "字幕",
@@ -219,12 +227,20 @@
       ptNoPair: "没有相对的边：两个图形必须在同一层且在 y 方向重叠",
       ptDiffLayer: "不同层：之间没有间距规则",
       ptShapeAria: "图形 {n}：点击进行测量",
+      // pattern scene (v5.12.0)
+      ptEncMode: "包围", ptEncLine: "边距 {v} · 最小包围 {l}", ptMarkEnc: "包围 {v} < {l}",
+      ptNoOuter: "没有 {layer} 层图形包含 {id}", ptNoEncRule: "{layer} 层没有包围规则",
+      ptPickInner: "包围模式：点击内部图形。",
     },
   };
 
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, p) => a + (b - a) * p;
   const ease = (p) => { p = clamp(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+  // v5.13.0: spring easing for camera moves — a fast push-in with a soft overshoot-and-settle
+  // (mild easeOutBack). Monotonic-safe: the core clamps the interpolated camera to the scene
+  // bounds, so the overshoot never shows past the board. Reduced-motion uses D≈0 (instant).
+  const easeSpring = (p) => { p = clamp(p); const c = 1.70158 * 0.55; const q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // v5.4: keep Han characters, so Chinese anchors ("站点", "规则一", "lambda#2" …) can be matched
@@ -343,7 +359,7 @@
      *   freeCamera                       camera used while the learner tries (default FULL)
      *   leaveFree()                      called when the lesson resumes
      * } */
-    const cx = { sb, lang, T, L, err, resolve, md, esc, fill, D, reduce, lerp, ease, clamp, FULL, FREE: null };
+    const cx = { sb, lang, T, L, err, resolve, md, esc, fill, D, reduce, lerp, ease, easeSpring, clamp, FULL, FREE: null };
     if (!SCENES[sceneName]) { err(`unknown scene "${sceneName}"`); }
     const scene = (SCENES[sceneName] || SCENES.graph)(cx);
     /* v5.7: scene micro-animation hook for adaptive question reactions — scene.react(anim, {correct, qi});
@@ -382,21 +398,22 @@
     for (const k of Object.keys(tracks)) tracks[k].sort((a, b) => a[0] - b[0]);
 
     const memo = new Map();
-    function sampler(name, dur, mix) {
+    function sampler(name, dur, mix, ez) {
       if (memo.has(name)) return memo.get(name);
+      const E = ez || ease;
       const list = tracks[name], startVal = [];
       const valAt = (t) => {
         let i = -1;
         for (let k = 0; k < list.length; k++) { if (list[k][0] <= t) i = k; else break; }
         if (i <= 0) return list[0][1];
         if (startVal[i] === undefined) startVal[i] = valAt(list[i][0] - 1e-6);
-        return mix(startVal[i], list[i][1], ease((t - list[i][0]) / (dur * D)));
+        return mix(startVal[i], list[i][1], E((t - list[i][0]) / (dur * D)));
       };
       memo.set(name, valAt);
       return valAt;
     }
     /** A track's value at t (interpolated), or for step tracks the segment { cur, prev, t0, i }. */
-    cx.track = (name) => sampler(name, SPEC[name].dur, SPEC[name].mix);
+    cx.track = (name) => sampler(name, SPEC[name].dur, SPEC[name].mix, SPEC[name].ease);
     cx.seg = (name, t) => {
       const list = tracks[name]; let i = 0;
       for (let k = 0; k < list.length; k++) if (list[k][0] <= t) i = k;
@@ -509,16 +526,50 @@
     let lastCam = FULL;
     const setOp = (el, v) => { el.style.opacity = v; };
     const fadeIn = reduce ? 0.01 : 0.35, fadeOut = reduce ? 0.01 : 0.25;
-    function ovStyle(el, t, a, b) {
+    // v5.13.0: ovStyle takes an optional fit scale (0..1) for headline auto-fit — combined with the
+    // fade-rise translateY so an over-tall headline shrinks toward its top-left anchor.
+    function ovStyle(el, t, a, b, fit) {
       const on = t >= a && t < b, o = on ? Math.min(clamp((t - a) / fadeIn), clamp((b - t) / fadeOut)) : 0;
       el.style.opacity = o;
-      el.style.transform = on && !reduce ? `translateY(${((1 - ease((t - a) / 0.5)) * 0.8).toFixed(3)}cqw)` : "none";
+      const sc = fit && fit < 0.999 ? ` scale(${fit.toFixed(3)})` : "";
+      const rise = on && !reduce ? (1 - ease((t - a) / 0.5)) * 0.8 : 0;
+      el.style.transform = (on || sc) ? `translateY(${rise.toFixed(3)}cqw)${sc}` : "none";
       return on;
     }
     Object.assign(cx, { setOp, ovStyle });
     function render(t) {
       const F = cx.FREE;
-      const C = F ? (scene.freeCamera || FULL) : camAt(t);
+      let C = F ? (scene.freeCamera || FULL) : camAt(t);
+      // v5.13.0 safe-zone (pattern scene, which alone provides clampCamera): flag a zoomed camera so
+      // CSS auto-compacts titles, measure each visible headline's natural height, auto-fit any that
+      // would exceed the band (scale toward its top-left anchor), and let the scene clamp figures
+      // below the lowest actual headline bottom — so titles never intersect a figure in ANY language.
+      const zoomed0 = !(Math.abs(C[0]) < 0.5 && Math.abs(C[1]) < 0.5 && Math.abs(C[2] - 960) < 0.5 && Math.abs(C[3] - 540) < 0.5);
+      if (scene.clampCamera) stage.classList.toggle("cam-zoomed", zoomed0 && !F);
+      if (!F && scene.clampCamera) {
+        const sRect = stage.getBoundingClientRect();
+        const maxBotPx = 0.20 * sRect.height;   // headline bottom never exceeds 20% of the stage
+        // union of visible headline rects, in stage fractions {x0,y0,x1,y1}; null when no title shows
+        let hx0 = 1, hy0 = 1, hx1 = 0, hy1 = 0, anyHead = false;
+        for (const o of OV) {
+          if (o.type !== "headline") continue;
+          const active = t >= o.a - 0.4 && t < o.b + 0.4;
+          if (!active) { o._fit = 1; continue; }
+          const topPx = o.d.offsetTop, leftPx = o.d.offsetLeft, natH = o.d.offsetHeight, natW = o.d.offsetWidth;
+          const availH = maxBotPx - topPx;
+          let fit = 1;
+          if (natH > availH && availH > 0) fit = Math.max(0.42, availH / natH);
+          o._fit = fit;
+          const x0 = leftPx / sRect.width, x1 = (leftPx + natW * fit) / sRect.width;
+          const y0 = topPx / sRect.height, y1 = (topPx + natH * fit) / sRect.height;
+          hx0 = Math.min(hx0, x0); hx1 = Math.max(hx1, x1); hy0 = Math.min(hy0, y0); hy1 = Math.max(hy1, y1);
+          anyHead = true;
+        }
+        C = scene.clampCamera(C, anyHead ? { x0: hx0, y0: hy0, x1: hx1, y1: hy1 } : null);
+      }
+      // v5.13.0: clamp the (possibly spring-over-shot) camera to the scene bounds so the
+      // overshoot never shows past the board.
+      if (!F) { const w = clamp(C[2], 1, 960), h = clamp(C[3], 1, 540); C = [clamp(C[0], 0, 960 - w), clamp(C[1], 0, 540 - h), w, h]; }
       lastCam = C;
       svg.setAttribute("viewBox", C.map((v) => v.toFixed(1)).join(" "));
       scene.render(t, F, "scene");
@@ -529,7 +580,7 @@
         // pinned one and ate its clicks (no highlight/feedback) while getting marked themselves (a red/green
         // option in a later checkpoint before any click)
         if (o.type === "question") o.d.classList.toggle("live", !F && !o.gone && stage.classList.contains("asking") && o.qi === askIdx);
-        const on = !F && ovStyle(o.d, t, o.a, o.b);
+        const on = !F && ovStyle(o.d, t, o.a, o.b, o.type === "headline" ? (o._fit || 1) : 1);
         if (F) { o.d.style.opacity = 0; }
         // v5.4: a dismissed question card (answered, or resumed over) stays hidden while the lesson plays —
         // the box must never sit on screen during playback
@@ -1224,9 +1275,16 @@
           if (b.x + b.w < 0 || b.y + b.h < 0 || b.x > s.width || b.y > s.height) continue;
           out.push(b);
         }
-        [...OV.map((o) => ({ d: o.d, label: o.label })), ...widgetEls].forEach((o) => {
-          // fully shown text only, not mid-fade
-          if (+o.d.style.opacity > 0.9) { const r = stageRect(o.d.firstElementChild || o.d); out.push({ kind: "overlay", label: o.label, x: r.x, y: r.y, w: r.w, h: r.h }); }
+        [...OV.map((o) => ({ d: o.d, label: o.label, type: o.type })), ...widgetEls].forEach((o) => {
+          // fully shown text only, not mid-fade. v5.13.0: measure the whole overlay container for
+          // non-question overlays so a headline's .sub subtitle is inside the same box (the
+          // safe-zone gate checks headlines AND subtitles); question cards keep the .qcard child
+          // (their .ov-question container spans the whole stage by design).
+          if (+o.d.style.opacity > 0.9) {
+            const target = o.type === "question" ? (o.d.firstElementChild || o.d) : o.d;
+            const r = stageRect(target);
+            out.push({ kind: "overlay", type: o.type || "widget", label: o.label, x: r.x, y: r.y, w: r.w, h: r.h });
+          }
         });
         return { stage: { w: s.width, h: s.height }, boxes: out };
       },
@@ -3603,18 +3661,30 @@
    *   { "chip": {"x0":0,"y0":0,"x1":24,"y1":16}, "layers": ["M1","M2","VIA"],
    *     "colors": {"M1":"#2a6f97","M2":"#bc4749","VIA":"#6a994e"},
    *     "shapes": [{"id":"A","layer":"M1","x0":2,"y0":2,"x1":10,"y1":6}, ...],
-   *     "rules": {"min_width": {"M1":3,...}, "min_space": {"M1":2,...}, "min_enclosure": {...}},
-   *     "markers": [{"type":"space","layer":"M1","shapes":["A","B"],"value":1,"limit":2}, ...],
+   *     "rules": {"min_width": {"M1":3,...}, "min_space": {"M1":2,...}, "min_enclosure": {"VIA_in_M1":1,...}},
+   *     "markers": [{"type":"space","layer":"M1","shapes":["A","B"],"value":1,"limit":2,"rule_id":"S.M1"}, ...],
    *     "measurements": [{"type":"space","shapes":["A","B"],"value":1,"limit":2}, ...] }   (optional)
+   * v5.12.0 (additive, opt-in): markers may also be {"type":"enclosure","shapes":["V"],"value":null|min-margin,
+   *   "limit":1,"inner":"V","inner_layer":"VIA","outer_layer":"M2","rule_id":"E.VIA_M2"} and every marker may
+   *   carry "rule_id" (deck rule id, shown on the badge, claimable). Enclosure implication activates only when
+   *   the data opts in — "enclosure": true in the pattern block, or any enclosure marker/measurement in the
+   *   file; without the opt-in the engine implies exactly the v5.11.0 width+space markers. Enclosure semantics
+   *   (course core): the inner passes when ANY containing outer has all four margins >= the rule's limit;
+   *   the marker value is the best containing outer's minimum margin (null when no outer contains the inner).
    * Timeline keys: camera ("full" | "chip" | a shape id | "A,B" | [cx,cy,w] | a sb.cameras name),
    *   focus (a layer name, [layers] or "all": the other layers dim), hl (shape ids to ring),
    *   edges (["A:bottom","A:top",...] or "A" = all four edges), gap (["A","B"]: the edge-pair
    *   measurement overlay with its verdict badge), width ("D": the w x h measurement overlay),
+   *   enclosure ("V" or {"inner":"V","outer_layer":"M2"}: the margin measurement overlay, v5.12.0),
    *   markers (0..n, "all" or [indices]: the violation badges + the counter) + the common dim.
    * Show windows: "highlight" (ids: rings while open), "counter" (the marker-count widget; it also
    *   shows by itself whenever markers are on screen).
-   * Bench: "pair" mode (click two shapes -> gap + verdict) and "width" mode (click one shape ->
-   *   w x h + verdict), like the other scenes' try-it boxes.
+   * Bench: "pair" mode (click two shapes -> gap + verdict), "width" mode (click one shape ->
+   *   w x h + verdict) and "enclosure" mode (click the inner shape -> margins + verdict, v5.12.0),
+   *   like the other scenes' try-it boxes.
+   * Claims: {"space":[a,b],...}, {"width":id,...}, {"markers":n}, and v5.12.0 {"enclosure":id,"outer_layer":L,...}
+   *   + {"rule_id":"W.M1",...}. A "markers" claim must not exceed the markers the engine implies from the
+   *   data (pre-5.12.0 data without the enclosure opt-in implies width+space only).
    * react() kinds (v5.7 reactions): shake / flash / pulse on a shape id, pop on "marker:<i>".
    * ===================================================================================================== */
   SCENES.pattern = function (cx) {
@@ -3625,6 +3695,17 @@
     const CW = +CHIP.x1 - +CHIP.x0, CH = +CHIP.y1 - +CHIP.y0;
     const RULES = P.rules || {};
     const MW = RULES.min_width || {}, MS = RULES.min_space || {};
+    // v5.12.0: min_enclosure rules, keyed "<inner_layer>_in_<outer_layer>" (carried since v5.9, unused until now)
+    const ME = RULES.min_enclosure || {};
+    // v5.12.0: enclosure implication is OPT-IN — data files without enclosure markers/measurements and
+    // without "enclosure": true imply exactly the width+space markers they implied on v5.11.0 (additive).
+    const ENC_ON = P.enclosure === true
+      || (Array.isArray(P.markers) && P.markers.some((m) => m && m.type === "enclosure"))
+      || (Array.isArray(P.measurements) && P.measurements.some((m) => m && m.type === "enclosure"));
+    const ENC_RULES = Object.entries(ME).map((kv) => {
+      const m = /^([A-Za-z0-9]+)_in_([A-Za-z0-9]+)$/.exec(kv[0]);
+      return m ? { inner: m[1], outer: m[2], limit: +kv[1] } : null;
+    }).filter(Boolean);
     const SHAPES = P.shapes.map((s) => ({ id: String(s.id), layer: String(s.layer), x0: +s.x0, y0: +s.y0, x1: +s.x1, y1: +s.y1 }));
     const BY = Object.fromEntries(SHAPES.map((s) => [s.id, s]));
     const IDS = SHAPES.map((s) => s.id);
@@ -3642,6 +3723,22 @@
       return 0;
     }
     const minSide = (s) => Math.min(s.x1 - s.x0, s.y1 - s.y0);
+    // v5.12.0: enclosure geometry (the course core's contains / enclosure_margin semantics)
+    const contains = (o, i) => o.x0 <= i.x0 && o.y0 <= i.y0 && o.x1 >= i.x1 && o.y1 >= i.y1;
+    const marginsOf = (o, i) => (contains(o, i)
+      ? { left: i.x0 - o.x0, right: o.x1 - i.x1, bottom: i.y0 - o.y0, top: o.y1 - i.y1 } : null);
+    /** The containing outer with the largest minimum margin (order-independent), or null when none contains. */
+    function bestOuter(inn, outerLayer) {
+      let best = null;
+      for (const o of SHAPES) {
+        if (o.layer !== outerLayer || o.id === inn.id) continue;
+        const m = marginsOf(o, inn);
+        if (!m) continue;
+        const mm = Math.min(m.left, m.right, m.bottom, m.top);
+        if (!best || mm > best.minMargin) best = { outer: o, margins: m, minMargin: mm };
+      }
+      return best;
+    }
     /** Every violation the rules imply (the course's emitMarkers: matchWidth + matchSpace per layer). */
     function computeMarkers() {
       const out = [];
@@ -3658,18 +3755,34 @@
           out.push({ type: "space", layer, shapes: [left.id, left === ls[i] ? ls[j].id : ls[i].id], value: gap, limit: ms });
         }
       }
+      if (ENC_ON) {                                     // v5.12.0: enclosure violations (opt-in only)
+        for (const r of ENC_RULES) {
+          for (const inn of SHAPES) {
+            if (inn.layer !== r.inner) continue;
+            const best = bestOuter(inn, r.outer);
+            // course semantics: the inner passes when ANY containing outer has all margins >= limit
+            if (best && best.minMargin >= r.limit) continue;
+            out.push({ type: "enclosure", layer: inn.layer, shapes: [inn.id], value: best ? best.minMargin : null,
+              limit: r.limit, inner: inn.id, inner_layer: r.inner, outer_layer: r.outer });
+          }
+        }
+      }
       return out;
     }
     const RECOMPUTED = computeMarkers();
     const sameMarker = (a, b) => a.type === b.type && a.layer === b.layer && a.value === b.value && a.limit === b.limit
-      && [...a.shapes].sort().join("|") === [...b.shapes].sort().join("|");
+      && [...a.shapes].sort().join("|") === [...b.shapes].sort().join("|")
+      && (a.type !== "enclosure" || (a.outer_layer === b.outer_layer && a.inner_layer === b.inner_layer)); // v5.12.0
     let dataChecked = 0, dataDiffer = 0;
     let MARKERS = RECOMPUTED;                       // without --data markers, the engine derives them itself
     if (Array.isArray(P.markers)) {
-      MARKERS = P.markers.map((m) => ({ type: m.type, layer: m.layer, shapes: (m.shapes || []).map(String), value: +m.value, limit: +m.limit }));
+      MARKERS = P.markers.map((m) => ({ type: m.type, layer: m.layer, shapes: (m.shapes || []).map(String),
+        value: m.value === null || m.value === undefined ? null : +m.value, limit: +m.limit,
+        rule_id: m.rule_id != null ? String(m.rule_id) : null,       // v5.12.0: optional deck rule id (display metadata)
+        inner: m.inner != null ? String(m.inner) : null, inner_layer: m.inner_layer || null, outer_layer: m.outer_layer || null }));
       for (const m of MARKERS) {
         dataChecked++;
-        if ((m.type !== "space" && m.type !== "width") || !RECOMPUTED.some((r) => sameMarker(r, m))) {
+        if ((m.type !== "space" && m.type !== "width" && m.type !== "enclosure") || !RECOMPUTED.some((r) => sameMarker(r, m))) { // v5.12.0: enclosure allowed (opt-in)
           dataDiffer++;
           err(`pattern: marker ${JSON.stringify(m)} is not implied by the shapes and rules`);
         }
@@ -3681,10 +3794,20 @@
     }
     for (const m of P.measurements || []) {         // optional precomputed measurements, verified too
       dataChecked++;
-      let got = null;
+      let got = null, noRule = false;
       if (m.type === "space" && (m.shapes || []).length === 2 && BY[m.shapes[0]] && BY[m.shapes[1]]) got = horizGap(BY[m.shapes[0]], BY[m.shapes[1]]);
       else if (m.type === "width" && BY[(m.shapes || [m.shape])[0]]) got = minSide(BY[(m.shapes || [m.shape])[0]]);
-      if (got == null || (m.value != null && got !== +m.value)) { dataDiffer++; err(`pattern: measurement ${JSON.stringify(m)} does not match the shapes (recomputed ${got})`); }
+      else if (m.type === "enclosure") {             // v5.12.0: null-safe (value null = no containing outer)
+        const inn = BY[(m.shapes || [m.inner])[0]];
+        const r = inn ? ENC_RULES.find((r) => r.inner === inn.layer && (!m.outer_layer || r.outer === m.outer_layer)) : null;
+        if (!r) noRule = true;
+        else { const best = bestOuter(inn, r.outer); got = best ? best.minMargin : null; }
+      }
+      if (m.type === "enclosure") {
+        const want = m.value === undefined ? undefined : (m.value === null ? null : +m.value);
+        if (noRule) { dataDiffer++; err(`pattern: measurement ${JSON.stringify(m)} has no matching min_enclosure rule`); }
+        else if (want !== undefined && (want === null ? got !== null : got !== want)) { dataDiffer++; err(`pattern: measurement ${JSON.stringify(m)} does not match the shapes (recomputed ${got})`); }
+      } else if (got == null || (m.value != null && got !== +m.value)) { dataDiffer++; err(`pattern: measurement ${JSON.stringify(m)} does not match the shapes (recomputed ${got})`); }
     }
 
     /* claims: every number the narration or a text states, recomputed with the canonical rules */
@@ -3711,6 +3834,25 @@
       } else if (c.markers != null) {
         got = { markers: MARKERS.length };
         if (MARKERS.length !== +c.markers) ok = false;
+      } else if (c.enclosure) {                       // v5.12.0: enclosure claim (inner shape, optional outer_layer)
+        const inn = BY[typeof c.enclosure === "string" ? c.enclosure : c.enclosure.inner];
+        const r = inn ? ENC_RULES.find((r) => r.inner === inn.layer && (!c.outer_layer || r.outer === c.outer_layer)) : null;
+        if (!inn || !r) ok = false;
+        else {
+          const best = bestOuter(inn, r.outer);
+          got = { margin: best ? best.minMargin : null, limit: r.limit, outer: best ? best.outer.id : null };
+          if (c.value === null && got.margin !== null) ok = false;
+          else if (c.value != null && (got.margin === null || got.margin !== +c.value)) ok = false;
+          if (c.limit != null && got.limit !== +c.limit) ok = false;
+        }
+      } else if (c.rule_id) {                         // v5.12.0: a shown marker carries this deck rule id
+        const m = MARKERS.find((m) => m.rule_id === String(c.rule_id));
+        got = m ? { rule_id: m.rule_id, type: m.type, value: m.value, limit: m.limit } : null;
+        if (!m) ok = false;
+        else {
+          if (c.value != null && m.value !== +c.value) ok = false;
+          if (c.limit != null && m.limit !== +c.limit) ok = false;
+        }
       } else ok = false;
       claims.push({ claim: c, got, ok });
       if (!ok) err(`claim failed: ${JSON.stringify(c)} -> ${JSON.stringify(got)}`);
@@ -3729,7 +3871,56 @@
       const h = (w * 9) / 16;
       return [clamp((X0 + X1) / 2 - w / 2, 0, 960 - w), clamp((Y0 + Y1) / 2 - h / 2, 0, 540 - h), w, h];
     }
-    function camOf(v) {
+    // v5.13.0 top safe-zone: headline/subtitle overlays are HTML and never move with the camera,
+    // so a zoomed camera used to push the chip border / shapes up into the title band (the
+    // "Our chip: five shapes, eight rules" overlap). safeCam nudges the viewBox until no figure
+    // (chip border + shape bodies) intersects the headline's rect. `head` is the union of visible
+    // headline rects in stage fractions {x0,y0,x1,y1}, measured by the core each frame (null = no
+    // title showing -> no clamp, so figures never get shoved into bottom widgets off-title).
+    // Horizontal borders (chip top/bottom) and shape bodies are cleared VERTICALLY (push the view
+    // up so they sit below the title); the chip's vertical left/right borders span the full height,
+    // so they are cleared HORIZONTALLY (nudge vx the minimal amount out of the title's x-range).
+    function safeCam(cam, head) {
+      if (!head) return cam;
+      let [vx, vy, vw, vh] = cam;
+      // padY covers the headline's fade-in translateY rise (up to 0.8cqw ≈ 1.5% of stage height)
+      // plus rounding — the clamp measures layout (offsetTop) but the gate measures the transformed
+      // rect, so the vertical margin must absorb the rise or a 1px boundary overlap is reported.
+      const padY = 0.02, padX = 0.004;
+      const hx0 = head.x0 - padX, hx1 = head.x1 + padX, hy0 = head.y0 - padY, hy1 = head.y1 + padY;
+      const cL = sx(+CHIP.x0), cR = sx(+CHIP.x1), cT = sy(+CHIP.y1), cB = sy(+CHIP.y0);
+      const figs = [
+        { x0: cL, x1: cR, y0: cT, y1: cT, dir: "v" }, // chip top border (horizontal) -> clear down
+        { x0: cL, x1: cR, y0: cB, y1: cB, dir: "v" }, // chip bottom border -> clear down
+        { x0: cL, x1: cL, y0: cT, y1: cB, dir: "h" }, // chip left border (vertical) -> clear sideways
+        { x0: cR, x1: cR, y0: cT, y1: cB, dir: "h" }, // chip right border -> clear sideways
+      ];
+      for (const s of SHAPES) figs.push({ x0: sx(s.x0), x1: sx(s.x1), y0: sy(s.y1), y1: sy(s.y0), dir: "v" });
+      const hits = (f) => {
+        const fx0 = (f.x0 - vx) / vw, fx1 = (f.x1 - vx) / vw, fy0 = (f.y0 - vy) / vh, fy1 = (f.y1 - vy) / vh;
+        return !(fx1 < hx0 || fx0 > hx1 || fy1 < hy0 || fy0 > hy1);
+      };
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        for (const f of figs) {
+          if (!hits(f)) continue;
+          if (f.dir === "v") {
+            const nv = Math.max(0, Math.min(vy, f.y0 - hy1 * vh)); // push content down below the title
+            if (nv < vy - 0.01) { vy = nv; moved = true; }
+          } else {
+            const optA = f.x0 - hx0 * vw, optB = f.x0 - hx1 * vw;   // border to left / right of title
+            const nv = Math.abs(optA - vx) < Math.abs(optB - vx) ? optA : optB;
+            const clamped = clamp(nv, 0, 960 - vw);
+            if (Math.abs(clamped - vx) > 0.01) { vx = clamped; moved = true; }
+          }
+        }
+        if (!moved) break;
+      }
+      vy = clamp(vy, 0, 540 - vh);
+      vx = clamp(vx, 0, 960 - vw);
+      return [vx, vy, vw, vh];
+    }
+    function camOfRaw(v) {
       if (v == null || v === "full") return FULL;
       if (typeof v === "string") {
         if (v === "chip") return shotOf(sx(+CHIP.x0), sy(+CHIP.y1), sx(+CHIP.x1), sy(+CHIP.y0), 26);
@@ -3740,7 +3931,7 @@
           return shotOf(Math.min(...rs.map((r) => sx(r.x0))), Math.min(...rs.map((r) => sy(r.y1))),
             Math.max(...rs.map((r) => sx(r.x1))), Math.max(...rs.map((r) => sy(r.y0))), 80);
         }
-        if (sb.cameras && sb.cameras[v] != null) return camOf(sb.cameras[v]);
+        if (sb.cameras && sb.cameras[v] != null) return camOfRaw(sb.cameras[v]);
         err(`pattern: unknown camera "${v}" (use "full", "chip", a shape id, "A,B", [cx,cy,w] or a cameras name)`);
         return FULL;
       }
@@ -3751,15 +3942,20 @@
       err(`pattern: bad camera ${JSON.stringify(v)}`);
       return FULL;
     }
+    // v5.13.0: keys stay NATURAL here; the safe-zone clamp is applied every frame at render time
+    // (scene.clampCamera) and only while a headline/subtitle is actually on screen — clamping the
+    // keys themselves would shift content down into bottom widgets even when no title is shown.
+    function camOf(v) { return camOfRaw(v); }
 
     /* ---- tracks ---- */
     const tracks = {
-      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p) },
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixArr(a, b, p), ease: cx.easeSpring }, // v5.13.0: spring camera
       focus: { init: "all", conv: (v) => (v == null || v === "all" ? null : (Array.isArray(v) ? v : [v]).map(String)), dur: 0.5, mix: null },
       hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       edges: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       gap: { init: null, conv: (v) => (v == null || v === "none" ? null : Array.isArray(v) ? v.map(String) : [String(v.a), String(v.b)]), dur: 0.5, mix: null },
       width: { init: null, conv: (v) => (v == null || v === "none" ? null : String(v)), dur: 0.5, mix: null },
+      enclosure: { init: null, conv: (v) => (v == null || v === "none" ? null : typeof v === "string" ? { inner: String(v), outer_layer: null } : { inner: String(v.inner), outer_layer: v.outer_layer ? String(v.outer_layer) : null }), dur: 0.5, mix: null }, // v5.12.0
       markers: { init: 0, conv: (v) => (v === "all" ? MARKERS.map((m, i) => i) : Array.isArray(v) ? v.map((x) => +x) : Array.from({ length: Math.max(0, +v || 0) }, (_, i) => i)), dur: 0.5, mix: null },
       dim: { init: 1, conv: (v) => +v, dur: 0.6, mix: lerp },
     };
@@ -3769,16 +3965,27 @@
 
     const S = {
       tracks, claims,
+      clampCamera: safeCam, // v5.13.0: re-clamp the interpolated camera every frame (top safe-zone)
       svgLabel: T.ptStage, bannerText: T.ptBench, pausedText: T.ptPaused,
-      soundTracks: { focus: "whoosh", hl: "pop", edges: "pop", gap: "grow", width: "grow", markers: "stamp" },
+      soundTracks: { focus: "whoosh", hl: "pop", edges: "pop", gap: "grow", width: "grow", enclosure: "grow", markers: "stamp" }, // v5.12.0: enclosure
       ready() { dimAt = cx.track("dim"); },
       benchHtml() {
-        return `<div class="row pt-modes"><button class="btn" type="button" data-pt-mode="pair" aria-pressed="true">${esc(T.ptPair)}</button><button class="btn" type="button" data-pt-mode="width" aria-pressed="false">${esc(T.ptWidthMode)}</button></div>
+        return `<div class="row pt-modes"><button class="btn" type="button" data-pt-mode="pair" aria-pressed="true">${esc(T.ptPair)}</button><button class="btn" type="button" data-pt-mode="width" aria-pressed="false">${esc(T.ptWidthMode)}</button><button class="btn" type="button" data-pt-mode="enclosure" aria-pressed="false">${esc(T.ptEncMode)}</button></div>
       <p>${esc(T.ptClickHint)}</p>
       <div class="readout">${esc(T.ptPickTwo)}</div>`;
       },
       buildSvg() {
         const { mk } = cx;
+        // v5.13.0 "Dark Silicon CAD": diagonal-hatch (M2) + crosshair (VIA) pattern defs.
+        // The layer rects reference these by url(#…); the swatch colours come from the shared
+        // --ds-* CSS tokens (see lesson.css), so the hatch/crosshair follow the theme.
+        const defs = mk("defs", {});
+        const patM2 = mk("pattern", { id: "pt-hatch-m2", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+        mk("rect", { class: "pt-hatch-bg", width: 8, height: 8 }, patM2);
+        mk("line", { class: "pt-hatch-line", x1: 0, y1: 0, x2: 0, y2: 8 }, patM2);
+        const patVia = mk("pattern", { id: "pt-cross-via", width: 10, height: 10, patternUnits: "userSpaceOnUse" }, defs);
+        mk("rect", { class: "pt-via-bg", width: 10, height: 10 }, patVia);
+        mk("path", { class: "pt-via-cross", d: "M5,0 V10 M0,5 H10" }, patVia);
         gChip = mk("g", { class: "pt-chipg" });
         mk("rect", { class: "pt-chip", x: sx(+CHIP.x0), y: sy(+CHIP.y1), width: CW * U, height: CH * U }, gChip);
         const gl = mk("g", { class: "pt-grid" }, gChip);
@@ -3846,7 +4053,16 @@
         // highlight rings: the hl track + the "highlight" show windows
         const hlSeg = cx.seg("hl", t);
         const hlIds = new Set([...(F ? [] : hlSeg.cur || []), ...cx.wins("highlight", t).flatMap((w) => w.ids || [])]);
-        for (const id of IDS) shapeEls[id].g.classList.toggle("hl", !F && hlIds.has(id));
+        for (const id of IDS) {
+          const isHl = !F && hlIds.has(id);
+          shapeEls[id].g.classList.toggle("hl", isHl);
+          // v5.13.0: 3D lift & focus — a highlighted shape rises slightly off the board (the CSS
+          // drop-shadow casts the shadow) while unfocused layers dim; skipped under reduced-motion
+          // and never fights a reaction shake (drawReact owns the transform while reacting).
+          if (isHl && !cx.reduce && !(REACT && REACT.anim && REACT.anim.target === id)) {
+            shapeEls[id].g.setAttribute("transform", "translate(0 -3)");
+          }
+        }
         // edges (step track): "A" = all four, "A:left" = one edge
         const eOn = new Set(F ? [] : cx.seg("edges", t).cur || []);
         for (const id of IDS) {
@@ -3857,10 +4073,12 @@
         // measurement overlays, markers and reactions: rebuilt every frame
         gOver.querySelectorAll("*").forEach((e) => e.remove());
         gReax.querySelectorAll("*").forEach((e) => e.remove());
-        const gSeg = cx.seg("gap", t), wSeg = cx.seg("width", t);
+        const gSeg = cx.seg("gap", t), wSeg = cx.seg("width", t), eSeg = cx.seg("enclosure", t); // v5.12.0: eSeg
         const gapPair = F ? F.gap : gSeg.cur, widthId = F ? F.width : wSeg.cur;
+        const encV = F ? (F.enclosure ? { inner: F.enclosure, outer_layer: null } : null) : eSeg.cur; // v5.12.0
         if (gapPair && gapPair.length === 2) drawGap(gapPair[0], gapPair[1], F ? 1 : clamp((t - gSeg.t0) / (0.45 * D)));
         if (widthId && BY[widthId]) drawWidth(widthId, F ? 1 : clamp((t - wSeg.t0) / (0.45 * D)));
+        if (encV && BY[encV.inner]) drawEnclosure(encV, F ? 1 : clamp((t - eSeg.t0) / (0.45 * D))); // v5.12.0
         const mSeg = cx.seg("markers", t);
         const mIdx = F ? freeMarkers() : shownMarkers(t);
         mIdx.forEach((i, k) => drawMarker(MARKERS[i], i, F ? 1 : clamp((t - mSeg.t0 - k * 0.15) / (0.4 * D))));
@@ -3869,6 +4087,16 @@
       react(anim, meta) { REACT = anim ? { anim, meta, t0: performance.now() } : null; },
       boxes(s, kx, ky, cam) {
         const out = [];
+        // v5.13.0: the chip frame as four thin border strips (kind "figure"), so the safe-zone
+        // gate can assert headlines/subtitles never cross the chip BORDER (the empty board
+        // interior is fine to overlap). Strip thickness ~ the 3px stroke, in stage px.
+        const bx0 = (sx(+CHIP.x0) - cam[0]) * kx, bx1 = (sx(+CHIP.x1) - cam[0]) * kx;
+        const byT = (sy(+CHIP.y1) - cam[1]) * ky, byB = (sy(+CHIP.y0) - cam[1]) * ky;
+        const bt = Math.max(2, 3 * kx);
+        out.push({ kind: "figure", label: "chip-top", x: bx0, y: byT - bt / 2, w: bx1 - bx0, h: bt });
+        out.push({ kind: "figure", label: "chip-bottom", x: bx0, y: byB - bt / 2, w: bx1 - bx0, h: bt });
+        out.push({ kind: "figure", label: "chip-left", x: bx0 - bt / 2, y: byT, w: bt, h: byB - byT });
+        out.push({ kind: "figure", label: "chip-right", x: bx1 - bt / 2, y: byT, w: bt, h: byB - byT });
         for (const id of IDS) {
           const el = shapeEls[id]; if (!el) continue;
           if ((lastOps[el.s.layer] || 0) < 0.6) continue;   // a dimmed layer sits behind the text on purpose
@@ -3881,8 +4109,8 @@
         cx.root.querySelectorAll("[data-pt-mode]").forEach((b) => b.addEventListener("click", () => {
           benchMode = b.dataset.ptMode;
           cx.root.querySelectorAll("[data-pt-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-          if (cx.FREE) { cx.FREE.mode = benchMode; cx.FREE.picks = []; cx.FREE.gap = null; cx.FREE.width = null; }
-          cx.readout.textContent = benchMode === "pair" ? T.ptPickTwo : T.ptPickOne;
+          if (cx.FREE) { cx.FREE.mode = benchMode; cx.FREE.picks = []; cx.FREE.gap = null; cx.FREE.width = null; cx.FREE.enclosure = null; } // v5.12.0
+          cx.readout.textContent = benchMode === "pair" ? T.ptPickTwo : benchMode === "width" ? T.ptPickOne : T.ptPickInner; // v5.12.0
           cx.render();
         }));
       },
@@ -3890,6 +4118,7 @@
       expose() {
         return { pattern: {
           dataChecked, dataDiffer, markers: MARKERS.length, recomputed: RECOMPUTED.length,
+          enclosure: ENC_ON, ruleIds: MARKERS.map((m) => m.rule_id).filter(Boolean), // v5.12.0
           shapes: IDS, layers: LAYERS, rules: RULES,
           gap(a, b) { return BY[a] && BY[b] ? horizGap(BY[a], BY[b]) : null; },
           minSide(id) { return BY[id] ? minSide(BY[id]) : null; },
@@ -3906,6 +4135,7 @@
       const find = (type, ids) => MARKERS.findIndex((m) => m.type === type && [...m.shapes].sort().join("|") === [...ids].sort().join("|"));
       if (F.gap && F.gap.length === 2) { const i = find("space", F.gap); if (i >= 0) out.push(i); }
       if (F.width) { const i = find("width", [F.width]); if (i >= 0) out.push(i); }
+      if (F.enclosure) { const i = find("enclosure", [F.enclosure]); if (i >= 0) out.push(i); } // v5.12.0
       return out;
     }
     function note(g, x, y, text) {
@@ -3923,6 +4153,17 @@
       t.textContent = text;
       return gg;
     }
+    /** v5.13.0: a measurement line that draws itself in (stroke-dashoffset pen stroke) as the
+     *  measurement's alpha goes 0->1 — a kinetic micro-animation (skipped under reduced-motion). */
+    function mline(g, cls, x1, y1, x2, y2, alpha) {
+      const ln = cx.mk("line", { class: cls, x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1) }, g);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (!cx.reduce && alpha < 1 && len > 0) {
+        ln.setAttribute("stroke-dasharray", len.toFixed(1));
+        ln.setAttribute("stroke-dashoffset", (len * (1 - clamp(alpha, 0, 1))).toFixed(1));
+      }
+      return ln;
+    }
     /** The edge-pair gap measurement: facing edges, a double arrow with the value, and the verdict badge. */
     function drawGap(aId, bId, alpha) {
       const a = BY[aId], b = BY[bId];
@@ -3936,9 +4177,9 @@
       const left = a.x0 <= b.x0 ? a : b, right = left === a ? b : a;
       const yLo = Math.max(a.y0, b.y0), yHi = Math.min(a.y1, b.y1);
       const xL = sx(left.x1), xR = sx(right.x0), yM = sy((yLo + yHi) / 2);
-      mk("line", { class: "pt-medge", x1: xL, y1: sy(yLo), x2: xL, y2: sy(yHi) }, g);
-      mk("line", { class: "pt-medge", x1: xR, y1: sy(yLo), x2: xR, y2: sy(yHi) }, g);
-      mk("line", { class: "pt-marrow", x1: xL, y1: yM, x2: xR, y2: yM }, g);
+      mline(g, "pt-medge", xL, sy(yLo), xL, sy(yHi), alpha);
+      mline(g, "pt-medge", xR, sy(yLo), xR, sy(yHi), alpha);
+      mline(g, "pt-marrow", xL, yM, xR, yM, alpha);
       mk("path", { class: "pt-mhead", d: `M${xL.toFixed(1)},${yM.toFixed(1)} l10,-5 v10 Z` }, g);
       mk("path", { class: "pt-mhead", d: `M${xR.toFixed(1)},${yM.toFixed(1)} l-10,-5 v10 Z` }, g);
       const lab = mk("text", { class: "pt-mval", x: ((xL + xR) / 2).toFixed(1), y: (yM - 10).toFixed(1) }, g);
@@ -3957,12 +4198,12 @@
       const X0 = sx(s.x0), X1 = sx(s.x1), Y0 = sy(s.y1), Y1 = sy(s.y0);
       const w = s.x1 - s.x0, h = s.y1 - s.y0;
       const yB = Y1 + 16, xL = X0 - 16;
-      mk("line", { class: "pt-marrow", x1: X0, y1: yB, x2: X1, y2: yB }, g);
+      mline(g, "pt-marrow", X0, yB, X1, yB, alpha);
       mk("path", { class: "pt-mhead", d: `M${X0.toFixed(1)},${yB.toFixed(1)} l10,-5 v10 Z` }, g);
       mk("path", { class: "pt-mhead", d: `M${X1.toFixed(1)},${yB.toFixed(1)} l-10,-5 v10 Z` }, g);
       const tw = mk("text", { class: "pt-mval", x: ((X0 + X1) / 2).toFixed(1), y: (yB + 18).toFixed(1) }, g);
       tw.textContent = `w = ${w}`;
-      mk("line", { class: "pt-marrow", x1: xL, y1: Y0, x2: xL, y2: Y1 }, g);
+      mline(g, "pt-marrow", xL, Y0, xL, Y1, alpha);
       mk("path", { class: "pt-mhead", d: `M${xL.toFixed(1)},${Y0.toFixed(1)} l-5,10 h10 Z` }, g);
       mk("path", { class: "pt-mhead", d: `M${xL.toFixed(1)},${Y1.toFixed(1)} l-5,-10 h10 Z` }, g);
       const th = mk("text", { class: "pt-mval", x: (xL - 8).toFixed(1), y: ((Y0 + Y1) / 2).toFixed(1), "text-anchor": "end" }, g);
@@ -3979,6 +4220,47 @@
       if (!fits(bx)) bx = clamp((X0 + X1) / 2, vx + bw / 2 + 8, vx + vw - bw / 2 - 8);
       badge(g, bx, clamp((Y0 + Y1) / 2, vy + 24, vy + vh - 24), text, lim == null ? null : thin >= lim);
     }
+    /** v5.12.0: the enclosure measurement — margin arrows between the inner shape and its best containing
+     *  outer, per-side values, and the verdict badge (pass when every margin >= the rule's limit). */
+    function drawEnclosure(v, alpha) {
+      const inn = BY[v.inner];
+      if (!inn || alpha <= 0) return;
+      const { mk } = cx;
+      const g = mk("g", { class: "pt-measure", opacity: alpha.toFixed(3) }, gOver);
+      const r = ENC_RULES.find((r) => r.inner === inn.layer && (!v.outer_layer || r.outer === v.outer_layer));
+      const mx = sx((inn.x0 + inn.x1) / 2), my = sy((inn.y0 + inn.y1) / 2);
+      if (!r) { note(g, mx, my, fill(T.ptNoEncRule, { layer: inn.layer })); return; }
+      const best = bestOuter(inn, r.outer);
+      if (!best) {
+        note(g, mx, my - 16, fill(T.ptNoOuter, { layer: r.outer, id: inn.id }));
+        badge(g, mx, my + 16, fill(T.ptEncLine, { v: "—", l: r.limit }), false);
+        return;
+      }
+      const o = best.outer, m = best.margins;
+      const X0 = sx(inn.x0), X1 = sx(inn.x1), Y0 = sy(inn.y1), Y1 = sy(inn.y0);   // inner rect on stage (y down)
+      const OX0 = sx(o.x0), OX1 = sx(o.x1), OY0 = sy(o.y1), OY1 = sy(o.y0);       // outer rect on stage
+      const xMid = (X0 + X1) / 2, yMid = (Y0 + Y1) / 2;
+      const line = (x1, y1, x2, y2) => mk("line", { class: "pt-marrow", x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1) }, g);
+      const headL = (x, y) => mk("path", { class: "pt-mhead", d: `M${x.toFixed(1)},${y.toFixed(1)} l10,-5 v10 Z` }, g);   // tip pointing left
+      const headR = (x, y) => mk("path", { class: "pt-mhead", d: `M${x.toFixed(1)},${y.toFixed(1)} l-10,-5 v10 Z` }, g);  // tip pointing right
+      const headD = (x, y) => mk("path", { class: "pt-mhead", d: `M${x.toFixed(1)},${y.toFixed(1)} l-5,-10 h10 Z` }, g);  // tip pointing down
+      const headU = (x, y) => mk("path", { class: "pt-mhead", d: `M${x.toFixed(1)},${y.toFixed(1)} l-5,10 h10 Z` }, g);   // tip pointing up
+      line(OX0, yMid, X0, yMid); headL(OX0, yMid); headR(X0, yMid);               // left margin
+      line(X1, yMid, OX1, yMid); headL(X1, yMid); headR(OX1, yMid);               // right margin
+      line(xMid, OY1, xMid, Y1); headD(xMid, OY1); headU(xMid, Y1);               // bottom margin
+      line(xMid, Y0, xMid, OY0); headD(xMid, Y0); headU(xMid, OY0);               // top margin
+      const lab = (x, y, txt, anchor) => { const t = mk("text", { class: "pt-mval", x: x.toFixed(1), y: y.toFixed(1), ...(anchor ? { "text-anchor": anchor } : {}) }, g); t.textContent = txt; };
+      lab((OX0 + X0) / 2, yMid - 7, String(m.left), "middle");
+      lab((X1 + OX1) / 2, yMid - 7, String(m.right), "middle");
+      lab(xMid + 7, (OY1 + Y1) / 2 + 4, String(m.bottom));
+      lab(xMid + 7, (Y0 + OY0) / 2 + 4, String(m.top));
+      const mm = best.minMargin;
+      const text = fill(T.ptEncLine, { v: mm, l: r.limit });
+      const bw = Math.max(46, text.length * 7.2 + 18);
+      const vb = (cx.svg.getAttribute("viewBox") || "0 0 960 540").split(/[ ,]+/).map(Number);
+      const vx = vb[0] || 0, vy = vb[1] || 0, vw = vb[2] || 960, vh = vb[3] || 540;
+      badge(g, clamp(xMid, vx + bw / 2 + 8, vx + vw - bw / 2 - 8), clamp(Y0 - 32, vy + 24, vy + vh - 24), text, mm >= r.limit);
+    }
     /** One violation marker: a flag badge on the offending shape(s), with its v5.7 "pop" reaction. */
     function drawMarker(m, i, alpha) {
       if (!m || alpha <= 0) return;
@@ -3994,8 +4276,16 @@
         const s = BY[m.shapes[0]];
         x = sx(s.x1); y = sy(s.y1) - 20;
         text = fill(T.ptMarkWidth, { v: m.value, l: m.limit });
+      } else if (m.type === "enclosure" && BY[m.shapes[0]]) {   // v5.12.0: badge above the inner shape's top-left
+        const s = BY[m.shapes[0]];
+        x = sx(s.x0); y = sy(s.y1) - 20;
+        text = fill(T.ptMarkEnc, { v: m.value == null ? "—" : m.value, l: m.limit });
       } else return;
+      if (m.rule_id) text = `${m.rule_id} · ${text}`;   // v5.12.0: the deck rule id rides on the badge
       let scale = 1, dx = 0, cls = "pt-marker";
+      // v5.13.0: spring-pop on reveal — the pill overshoots then settles as it fades in (alpha 0->1),
+      // a kinetic micro-animation (GPU transform only; skipped under prefers-reduced-motion).
+      if (!cx.reduce && alpha < 1) { const q = alpha - 1, c = 1.70158 * 0.8; scale *= 1 + (c + 1) * q * q * q + c * q * q; }
       if (REACT && REACT.anim) {
         const a = REACT.anim, ph = (performance.now() - REACT.t0) / 1000;
         if (a.kind === "pop" && a.target === `marker:${i}` && ph < 1.6) {
@@ -4030,16 +4320,17 @@
     }
     function clickShape(id) {
       if (!BY[id]) return;
-      if (!cx.FREE) cx.enterFree({ mode: benchMode, picks: [], gap: null, width: null });
+      if (!cx.FREE) cx.enterFree({ mode: benchMode, picks: [], gap: null, width: null, enclosure: null }); // v5.12.0
       const F = cx.FREE;
       F.mode = benchMode;
-      if (F.mode === "width") { F.picks = [id]; F.width = id; F.gap = null; }
+      if (F.mode === "width") { F.picks = [id]; F.width = id; F.gap = null; F.enclosure = null; }
+      else if (F.mode === "enclosure") { F.picks = [id]; F.enclosure = id; F.gap = null; F.width = null; } // v5.12.0
       else {
         if (F.picks.length === 0 || F.picks.length >= 2) F.picks = [id];
         else if (F.picks[0] === id) F.picks = [];
         else F.picks = [F.picks[0], id];
         F.gap = F.picks.length === 2 ? F.picks.slice() : null;
-        F.width = null;
+        F.width = null; F.enclosure = null; // v5.12.0
       }
       describeFree();
       cx.render();
@@ -4050,13 +4341,21 @@
       if (F.mode === "width" && F.width && BY[F.width]) {
         const s = BY[F.width], thin = minSide(s), lim = MW[s.layer];
         cx.readout.innerHTML = `${esc(F.width)}: w ${s.x1 - s.x0} × h ${s.y1 - s.y0} &nbsp; ${esc(fill(T.ptWidthLine, { v: thin, l: lim == null ? "?" : lim }))} &nbsp; ${lim == null ? "" : verdict(thin >= lim)}`;
+      } else if (F.mode === "enclosure" && F.enclosure && BY[F.enclosure]) { // v5.12.0
+        const inn = BY[F.enclosure];
+        const r = ENC_RULES.find((r) => r.inner === inn.layer);
+        if (!r) { cx.readout.textContent = fill(T.ptNoEncRule, { layer: inn.layer }); return; }
+        const best = bestOuter(inn, r.outer);
+        if (!best) { cx.readout.textContent = fill(T.ptNoOuter, { layer: r.outer, id: inn.id }); return; }
+        const mm = best.minMargin;
+        cx.readout.innerHTML = `${esc(inn.id)} in ${esc(best.outer.id)} (${esc(r.outer)}) &nbsp; ${esc(fill(T.ptEncLine, { v: mm, l: r.limit }))} &nbsp; ${verdict(mm >= r.limit)}`;
       } else if (F.gap && F.gap.length === 2) {
         const a = BY[F.gap[0]], b = BY[F.gap[1]];
         if (a.layer !== b.layer) { cx.readout.textContent = T.ptDiffLayer; return; }
         const g = horizGap(a, b), lim = MS[a.layer];
         if (g == null) { cx.readout.textContent = T.ptNoPair; return; }
         cx.readout.innerHTML = `${esc(F.gap.join(" – "))} &nbsp; ${esc(fill(T.ptGapLine, { v: g, l: lim == null ? "?" : lim }))} &nbsp; ${lim == null ? "" : verdict(g >= lim)}`;
-      } else cx.readout.textContent = F.mode === "pair" ? T.ptPickTwo : T.ptPickOne;
+      } else cx.readout.textContent = F.mode === "pair" ? T.ptPickTwo : F.mode === "width" ? T.ptPickOne : T.ptPickInner; // v5.12.0
     }
     return S;
   };

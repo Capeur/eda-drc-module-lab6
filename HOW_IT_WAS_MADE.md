@@ -26,6 +26,10 @@ stage 6 `mistral-5-0-nano`; Stage 5/5b Flash sessions delegated FR/ZH localizati
   `~/.vibe/skills/auto-lab/SKILL.md` @ `474e463`).
 - lesson-animator **`VERSION = "5.11.0"`** (`scripts/build_lesson.py`), scene `pattern`
   (v5.9 scene; v5.11.0 player engine with hybrid adaptive mobile video).
+  **Currency note (2026-12-27):** the lessons and lab were since rebuilt on **lesson-animator
+  v5.13.0** ("Dark Silicon CAD" design system + headline safe-zone gate) under skills commit
+  **`acfd91ecaa8af2282180250619f9e87aa3a04daa`** — see **§7** for the full upgrade record
+  (zero TTS; all 83 media/timing files sha256-identical).
 - Voices: Edge TTS `en-US-AndrewMultilingualNeural` / `fr-FR-RemyMultilingualNeural` /
   `zh-CN-YunxiNeural`, all at `--rate=-4%`, word-exact WordBoundary timings (`words=exact`
   verified for all three languages on all five parts), resumable per-sentence cache in the site
@@ -281,3 +285,68 @@ state-driven WCAG contrast probes validated to fail first, zero-TTS sha256 proof
 pattern); pointer added to standing UI requirements item 1 and Gate 2; `lab-upgrade/SKILL.md` Stage 4
 updated; `lesson-animator/CHANGELOG.md` tooling note (engine VERSION stays 5.12.0). Pre-flight:
 `check_skill_descriptions.py` exit 0, `check_runner_prompts.py` exit 0.
+
+## 7. "Dark Silicon CAD" design system + lesson-animator v5.13.0 + headline safe-zone gate (2026-12-27, zero TTS)
+
+Unified the visual language of the animated lessons and the interactive lab under one shared **"Dark
+Silicon CAD"** design system, upgraded lesson-animator to **v5.13.0**, and fixed the headline-vs-figure
+overlap permanently with an automated gate. Teacher clone and all other repos stayed read-only; **zero
+TTS** (no `.m4a` / timing / subs file was regenerated).
+
+**Shared design tokens** (`--ds-*` on `:root` + `html[data-theme="dark"]`, identical values in
+`lesson-animator/engine/lesson.css` and `lab-src/violation-markers.css`): deep silicon-slate board
+(`--ds-board` `#0d1117` dark / `#f6f8fb` drafting-paper light), 1-unit grid (`--ds-grid`) + coordinate
+ticks + chip border (`--ds-grid-strong`), **cyan M1** (`--ds-m1`), **diagonally hatched coral M2**
+(`--ds-m2`, SVG `#pt-hatch-m2` in lessons / CanvasPattern in the lab), **amber-gold VIA with crosshair**
+(`--ds-via`, `#pt-cross-via`), **crimson-red violation pills** (`--ds-violation`: W.M1, S.M1, E.VIA_M2).
+The lesson engine re-skins the pattern scene automatically on rebuild (CSS `fill`/`stroke` override the JS
+hex attributes); the lab reads the tokens via `getComputedStyle` for its own canvas renderer
+(`drawChipBoard`, replacing the read-only shared core's hardcoded palette) and adds a compact top HUD +
+5 level pills with checkmarks, single-line goal bar + Collect `[Space]`/Reset/Hint, floating dimension
+pills above small shapes, a 250 ms CSS scanline on Collect, on-chip violation badges linked by hover to
+the Marker list, a bottom Rule Deck cheat sheet, and the raw Run/metrics output tucked into a collapsed
+`<details>` inside Sandbox only.
+
+**Headline safe-zone (the "Our chip: five shapes, eight rules" overlap, fixed permanently).** Headline /
+subtitle overlays are HTML and never move with the SVG camera, so a zoomed camera pushed the chip border
+into the title band. v5.13.0 adds a scene `clampCamera(cam, headRect)` hook: the core measures each
+visible headline's layout rect every frame, **auto-fits** any that would exceed 20 % of the stage height
+(transform `scale()` toward the top-left anchor, so long FR/ZH titles shrink instead of overlapping), and
+the pattern scene's `safeCam` nudges the viewBox until no figure (chip border + shape bodies) intersects
+the title rect — horizontal borders/shapes cleared vertically, the chip's full-height left/right borders
+cleared horizontally. When no title is on screen the clamp is a no-op (figures never shoved into bottom
+widgets). `.cam-zoomed` auto-compacts titles. **No storyboard change was required.**
+
+**Overlap gate (`check_lesson.py` §3b).** `window.__lesson.boxes()` now tags each text overlay with its
+`type` and measures the whole headline container (incl. `.sub`); the pattern scene emits the chip frame as
+four thin `kind:"figure"` border strips + shapes as `kind:"node"`. §3b warns on any headline/subtitle vs
+figure/node overlap beyond a 2 % tolerance, sampled across every keyframe. **Gate validated to FAIL on the
+pre-fix build first** (clamp disabled → part-1 EN 7 warnings, FR 8, incl. the named overlap), then **0
+warnings on all 15 lessons** post-fix.
+
+**Motion polish (v5.13.0):** spring camera easing (`easeSpring`, mild easeOutBack, bounds-clamped),
+3D-lift/focus dim (highlighted shapes lift + cast shadow, unfocused layers dim), kinetic micro-animations
+(dimension arrows draw in via `stroke-dashoffset`, violation pills spring-pop on reveal) — all GPU-only and
+`prefers-reduced-motion` safe.
+
+**Verification evidence (final build, all exit 0):**
+
+| Check | Command | Result |
+|---|---|---|
+| Lesson checker (15 = 5 parts × EN/FR/ZH) | `check_lesson.py docs/{,fr/,zh/}lessons/part-N/index.html` | **0 errors, 0 warnings ×15** (incl. §3b safe-zone gate) |
+| Overlap-gate validation | pre-fix build (clamp disabled) vs fixed | **7–8 warnings (fails) vs 0 (passes)** — observed failing first |
+| Site Playwright | `serve.py docs 8090` + `python3 tools/test_site.py` | **140 checks, 0 failed** |
+| Lab Playwright | `python3 tools/test_lab_site.py --lang all` | **333 ok, 0 FAIL** (111 × EN/FR/ZH; WCAG ≥ 4.5:1 both themes, mobile touch) |
+| Section parity | `python3 tools/check_section_parity.py docs` | **exit 0** |
+| Viewport audit | `viewport_audit.py <repo> --out <dir>` | **189 checks, 0 failed** (390×844 + 844×390 + 1280×800, light+dark, EN/FR/ZH) |
+| Zero-TTS proof | sha256 of all 83 `.m4a`/`timing-*`/`subs-*` files vs pre-upgrade baseline | **byte-identical** (0 changed) |
+| Visual inspection | Playwright screenshots: lesson frames (light+dark, the fixed "Our chip" frame), lab desktop light+dark + mobile 390×844 | Dark Silicon palette confirmed both surfaces; headline clear of chip; lab HUD/pills/scanline/rule-deck render correctly |
+
+**Skill feedback loop (Step 7) — skills commit `acfd91ecaa8af2282180250619f9e87aa3a04daa`**
+(`git -C ~/.vibe/skills rev-parse HEAD`): lesson-animator **v5.13.0** (`VERSION` in
+`scripts/build_lesson.py`) — engine `lesson-engine.js` (Dark Silicon re-skin, `clampCamera`/`safeCam`,
+`easeSpring`, 3D-lift, kinetic `mline`/spring-pop, `boxes()` figure strips + overlay types), `lesson.css`
+(`--ds-*` tokens + safe-zone + kinetic blocks), `scripts/check_lesson.py` (§3b gate),
+`CHANGELOG.md` + `reference/storyboard.md` (v5.13.0 docs); `auto-lab/SKILL.md` new standing rule **5**
+("Dark Silicon CAD" shared design system + headline safe-zone, binding on pattern-scene/DRC labs).
+Pre-flight: `check_skill_descriptions.py` exit 0.

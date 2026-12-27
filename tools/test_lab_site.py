@@ -542,11 +542,12 @@ def run_lang(b, lang: str) -> None:
             const st = window.__lab.state();
             const p = window.__lab.model.chipToCanvas(st.design.chip, 4, 3, c.clientWidth, c.clientHeight);
             const d = c.getContext('2d').getImageData(Math.round(p.x * dpr), Math.round(p.y * dpr), 1, 1).data;
-            return [d[0], d[1], d[2]];
+            return { px: [d[0], d[1], d[2]], theme: document.documentElement.dataset.theme || 'light' };
         }""")
-    exp = [round(0.35 * c + 0.65 * bg) for c, bg in zip((42, 111, 151), (247, 245, 240))]
-    ok = all(abs(a - b) <= 14 for a, b in zip(px, exp)) and px[2] > px[0]
-    record(lang, "canvas", "colour: M1 shape A drawn in the layer blue", ok, f"pixel={px} expected~{exp}")
+    # Dark Silicon CAD: M1 is drawn as a solid fill of the --ds-m1 token (light #0891b2 / dark #22d3ee)
+    exp = [34, 211, 238] if px["theme"] == "dark" else [8, 145, 178]
+    ok = all(abs(a - b) <= 14 for a, b in zip(px["px"], exp)) and px["px"][2] > px["px"][0]
+    record(lang, "canvas", "colour: M1 shape A drawn in the layer cyan (--ds-m1)", ok, f"pixel={px['px']} expected~{exp} theme={px['theme']}")
 
     # ---------- 8b. WCAG contrast probes (light + dark, static + state-driven badges) ----------
     # Standing rule (auto-lab SKILL.md, unified UI + dark-semantic-colors): >= 4.5:1 on the lab's

@@ -14,7 +14,7 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
 <style>@font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}</style>
 <meta name="lesson:title" content="一次运行，一个列表">
 <meta name="lesson:duration" content="121.8">
-<meta name="lesson:engine" content="5.11.0">
+<meta name="lesson:engine" content="5.13.0">
 <style>
 /* lesson.css — styles for the animated lesson player (lesson-engine.js).
    Layout: one reading column. A 16:9 stage carries the lesson; captions and transport sit under it,
@@ -44,6 +44,23 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
   --display: "Fraunces", Georgia, "Times New Roman", serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* ---- v5.13.0 "Dark Silicon CAD" shared design tokens (lesson-animator + interactive lab) ----
+     One palette for both surfaces: a deep silicon-slate board, a 1-unit drafting grid, cyan M1,
+     diagonally hatched coral M2, amber-gold VIA with a crosshair, and crimson violation pills.
+     The interactive lab (lab-src/violation-markers.css) declares the SAME token names/values. */
+  --ds-board: #f6f8fb;            /* drafting-paper light board */
+  --ds-board-ink: #0f172a;        /* board coordinate/label ink on light */
+  --ds-grid: #dbe3ee;             /* 1-unit grid line on light */
+  --ds-grid-strong: #b6c2d4;      /* chip border / coordinate ticks on light */
+  --ds-m1: #0891b2;               /* cyan M1 */
+  --ds-m1-soft: rgba(8, 145, 178, 0.16);
+  --ds-m2: #e11d48;               /* coral M2 (diagonally hatched) */
+  --ds-m2-soft: rgba(225, 29, 72, 0.14);
+  --ds-via: #d97706;              /* amber-gold VIA (crosshair) */
+  --ds-via-soft: rgba(217, 119, 6, 0.18);
+  --ds-violation: #dc2626;        /* crimson-red violation pill (W.M1, S.M1, E.VIA_M2) */
+  --ds-violation-ink: #ffffff;
+  --ds-safe-top: 20cqw;           /* reserved top safe-zone band for titles/subtitles */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -52,6 +69,12 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
     --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
     --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
     --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+    /* v5.13.0 Dark Silicon CAD — deep silicon-slate board */
+    --ds-board: #0d1117; --ds-board-ink: #e5eaf3; --ds-grid: #1c2530; --ds-grid-strong: #3a4a5f;
+    --ds-m1: #22d3ee; --ds-m1-soft: rgba(34, 211, 238, 0.18);
+    --ds-m2: #fb7185; --ds-m2-soft: rgba(251, 113, 133, 0.16);
+    --ds-via: #fbbf24; --ds-via-soft: rgba(251, 191, 36, 0.20);
+    --ds-violation: #f87171; --ds-violation-ink: #1a0505;
     color-scheme: dark;
   }
 }
@@ -61,6 +84,12 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
   --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
   --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
   --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+  /* v5.13.0 Dark Silicon CAD — deep silicon-slate board */
+  --ds-board: #0d1117; --ds-board-ink: #e5eaf3; --ds-grid: #1c2530; --ds-grid-strong: #3a4a5f;
+  --ds-m1: #22d3ee; --ds-m1-soft: rgba(34, 211, 238, 0.18);
+  --ds-m2: #fb7185; --ds-m2-soft: rgba(251, 113, 133, 0.16);
+  --ds-via: #fbbf24; --ds-via-soft: rgba(251, 191, 36, 0.20);
+  --ds-violation: #f87171; --ds-violation-ink: #1a0505;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -667,6 +696,87 @@ html.pseudo-fs .player .transport { flex: 0 0 auto; width: 100%; max-width: 100%
   .qbtns .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
   .qrow .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
 }
+
+/* ===== v5.13.0 (2026-12-27): "Dark Silicon CAD" design system + safe-zone + kinetic motion =====
+   Unifies the animated-lesson pattern scene with the interactive lab (lab-src/violation-markers.css
+   declares the same --ds-* tokens). Three concerns:
+   (1) DARK SILICON PALETTE — the pattern scene's layer fills used to be JS hex attributes
+       (M1 #2a6f97, M2 #bc4749, VIA #6a994e). CSS `fill`/`stroke` override those presentation
+       attributes, so the rules below re-skin every layer with the shared --ds-* tokens: cyan M1,
+       diagonally hatched coral M2, amber-gold VIA with a crosshair, crimson violation pills.
+       The hatch/crosshair SVG <pattern> defs are injected by the engine (buildSvg, v5.13.0).
+   (2) TOP SAFE-ZONE — headline/subtitle overlays are HTML and never move with the camera, so a
+       zoomed camera used to push the chip border up into the title band (the "Our chip: five
+       shapes, eight rules" overlap). The engine clamps every pattern camera so the chip border and
+       shapes stay below the safe band (--ds-safe-top) AND toggles .cam-zoomed on the stage; the
+       rules below auto-compact titles when zoomed so they fit inside the band. check_lesson.py
+       §3b asserts zero headline/subtitle-vs-figure intersection across keyframes.
+   (3) KINETIC MOTION — GPU-only CSS transforms/opacity (prefers-reduced-motion safe): spring-pop
+       violation pills, draw-in dimension arrows (stroke-dashoffset) and a Collect scanline sweep.
+       The engine drives the SVG-side draw-in via the measurement alpha; the CSS handles the rest. */
+
+/* ---- (1) Dark Silicon palette for the pattern scene ---- */
+.stage.scene-pattern { background: var(--ds-board); }
+.pt-chip { fill: color-mix(in srgb, var(--ds-board) 88%, transparent); stroke: var(--ds-grid-strong); stroke-width: 3; }
+.pt-grid line { stroke: var(--ds-grid); stroke-width: 1; opacity: .8; }
+.pt-shape rect { stroke-width: 2; }
+.pt-layer[data-layer="M1"] .pt-shape rect { fill: var(--ds-m1-soft); stroke: var(--ds-m1); }
+.pt-layer[data-layer="M1"] .pt-shape text { fill: var(--ds-m1); stroke: none; paint-order: normal; }
+.pt-layer[data-layer="M2"] .pt-shape rect { fill: url(#pt-hatch-m2); stroke: var(--ds-m2); }
+.pt-layer[data-layer="M2"] .pt-shape text { fill: var(--ds-m2); stroke: none; paint-order: normal; }
+.pt-layer[data-layer="VIA"] .pt-shape rect { fill: url(#pt-cross-via); stroke: var(--ds-via); }
+.pt-layer[data-layer="VIA"] .pt-shape text { fill: var(--ds-via); stroke: none; paint-order: normal; }
+/* hatch + crosshair pattern swatches (the <pattern> defs carry these classes) */
+.pt-hatch-bg { fill: var(--ds-m2-soft); }
+.pt-hatch-line { stroke: var(--ds-m2); stroke-width: 2.4; }
+.pt-via-bg { fill: var(--ds-via-soft); }
+.pt-via-cross { stroke: var(--ds-via); stroke-width: 1.6; }
+.pt-shape.hl rect { stroke: var(--ink); stroke-width: 4; fill-opacity: 1; }
+.pt-shape rect.bad { stroke: var(--ds-violation); stroke-width: 4; }
+/* crimson violation pills (W.M1, S.M1, E.VIA_M2) */
+.pt-marker .pt-badge rect { fill: var(--ds-violation); stroke: var(--ds-violation); }
+.pt-marker .pt-badge text { fill: var(--ds-violation-ink); font-weight: 700; }
+.pt-mpole { stroke: var(--ds-violation); }
+.pt-badge.no rect { stroke: var(--ds-violation); fill: color-mix(in srgb, var(--ds-violation) 12%, var(--surface)); }
+.pt-badge.no text { fill: var(--ds-violation); }
+.pt-react.bad { stroke: var(--ds-violation); }
+.pt-react.badfill { fill: var(--ds-violation); }
+/* dimension arrows / measurement ink follow the board ink for contrast on both themes */
+.pt-marrow { stroke: var(--ds-board-ink); }
+.pt-mhead { fill: var(--ds-board-ink); }
+.pt-mval { fill: var(--ds-board-ink); stroke: var(--ds-board); }
+.pt-note { fill: var(--muted); stroke: var(--ds-board); }
+.pt-medge { stroke: var(--ds-via); }
+
+/* ---- (2) top safe-zone: auto-compact titles when the camera is zoomed ----
+   The storyboard may set an inline font-size on .hl (o.size); inline beats a class rule, so the
+   compact rules use !important to actually shrink the title into the reserved band when zoomed.
+   transform-origin: top left lets the engine's auto-fit scale() shrink an over-tall headline
+   toward its anchor without moving it (v5.13.0). */
+.ov-headline { transform-origin: top left; }
+.stage.cam-zoomed .ov-headline .hl { font-size: 2.7cqw !important; max-width: 46cqw; }
+.stage.cam-zoomed .ov-headline .sub { font-size: 1.7cqw !important; margin-top: .3cqw; }
+/* a subtle board frame line under the safe band while zoomed, so the reserved band reads as intentional */
+.stage.cam-zoomed::before {
+  content: ""; position: absolute; left: 0; right: 0; top: var(--ds-safe-top); height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ds-grid-strong), transparent); opacity: .5; pointer-events: none;
+}
+
+/* ---- (3) kinetic micro-animations (GPU-only; reduced-motion safe) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* spring-pop violation pills: the engine scales the group on reveal; CSS adds a soft overshoot shadow */
+  .pt-marker .pt-badge rect { filter: drop-shadow(0 2px 4px rgba(220, 38, 38, .35)); }
+  /* draw-in dimension arrows: the engine's mline helper sets stroke-dasharray/-dashoffset as
+     attributes driven by the measurement alpha — do NOT set stroke-dasharray here in CSS, it would
+     override those attributes (CSS beats presentation attributes) and kill the draw-in. */
+  /* 3D lift: highlighted / focused shapes lift off the board with a cast shadow;
+     unfocused layers dim (the engine already dims to 0.22 via layer opacity). */
+  .stage.scene-pattern { perspective: 900px; }
+  .pt-shape { transition: filter .18s ease; }
+  .pt-shape.hl { filter: drop-shadow(0 6px 10px rgba(2, 8, 20, .45)); }
+  .pt-layer { transition: opacity .18s ease; }
+}
+
 
 </style>
 </head>

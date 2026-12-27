@@ -26,6 +26,7 @@ export const STRINGS = {
       markerList: "Marker list",
       metrics: "Run / metrics",
       widgets: "Explore the pipeline",
+      ruleDeck: "Rule deck cheat sheet",
     },
     steps: {
       label: "Challenges",
@@ -56,6 +57,8 @@ export const STRINGS = {
       hideHint: "Hide hint",
       reveal: "Study reveal",
       presetsLabel: "Preset",
+      spaceKey: "Space",
+      spaceHint: "Press Space anywhere to Collect",
       examples: {
         canonical: "Tiny chip (canonical)",
         ex_collect_order: "Collect-order example",
@@ -90,6 +93,7 @@ export const STRINGS = {
       colValue: "value",
       colDetail: "detail",
       colLimit: "limit",
+      colLayer: "layer",
       empty: "No records — the list is empty.",
       noRun: "Press Collect to fill the marker table.",
       countBadge: "count: {n}",
@@ -171,6 +175,7 @@ export const STRINGS = {
       markerList: "Liste de marqueurs",
       metrics: "Run / mesures",
       widgets: "Explorer le pipeline",
+      ruleDeck: "Aide-mémoire du deck de règles",
     },
     steps: {
       label: "Défis",
@@ -201,6 +206,8 @@ export const STRINGS = {
       hideHint: "Masquer l'indice",
       reveal: "Révélation d'étude",
       presetsLabel: "Préréglage",
+      spaceKey: "Espace",
+      spaceHint: "Appuyez sur Espace pour collecter",
       examples: {
         canonical: "Petite puce (canonique)",
         ex_collect_order: "Exemple ordre de collecte",
@@ -235,6 +242,7 @@ export const STRINGS = {
       colValue: "value",
       colDetail: "detail",
       colLimit: "limit",
+      colLayer: "couche",
       empty: "Aucun enregistrement — la liste est vide.",
       noRun: "Appuyez sur Collect pour remplir la table des marqueurs.",
       countBadge: "compte : {n}",

@@ -1,9 +1,12 @@
 /**
- * violation-markers.js — UI for the Lab 06 "DRC violations" browser lab, UX v2 (2026-12-27).
+ * violation-markers.js — UI for the Lab 06 "DRC violations" browser lab, UX v2 (2026-12-27),
+ * restyled on the shared "Dark Silicon CAD" design system (Option A, lesson-animator v5.13.0 palette).
  * This file only renders and wires events: every rule, state and challenge check lives in the
  * pure model violation-markers-lab-model.js, every label in violation-markers-strings.js.
- * The board drawing (drawPatternMatching) and hit-testing (hitShape) are imported read-only
- * from platform/assets/drc-core.js. The lab is SELF-CONTAINED: it does not inherit the shared
+ * Hit-testing (hitShape) is imported read-only from platform/assets/drc-core.js; the board itself
+ * is drawn by the LAB-OWNED renderer drawChipBoard below (the shared drawPatternMatching hardcodes
+ * the old palette, so it is no longer used). The HiDPI backing store comes from the shared
+ * canvas-hires.js helper. The lab is SELF-CONTAINED: it does not inherit the shared
  * interactive-drc-lab.js action bar (Gate 0 §4 — that bar leaks the Lab 07/08/09 widgets and
  * the Labs 02–05 single-type buttons into every DRC tool).
  *
@@ -21,6 +24,15 @@
  *  - The canvas element is NEVER re-created (the skeleton is built once and render() updates
  *    only the dynamic regions), so pointer capture survives mid-drag renders.
  *
+ * Dark Silicon CAD (Option A): the canvas reads the --ds-* custom properties declared in
+ * violation-markers.css (:root + html[data-theme="dark"], matching lesson-animator's
+ * engine/lesson.css exactly) via getComputedStyle, and re-reads them on every theme change
+ * (MutationObserver on <html data-theme>). The renderer draws: slate board, 1-unit grid with
+ * coordinate ticks, chip border, M1 cyan fill+stroke, M2 coral with a diagonal hatch, VIA amber
+ * with a crosshair, crimson violation pills (rule_id) anchored on the offending shapes, floating
+ * WxH dimension pills above the selected/small shapes, and a highlight ring on the hovered badge
+ * (linked both ways with the marker-table rows).
+ *
  * Anti-gaming wiring (Gate 0 §Constraints-e):
  *  - step clicks / reset / preset loads only call M.resetState — they never run the collect.
  *  - the collect run exists only behind the Collect button's DOM handler (M.learnerCollect);
@@ -30,7 +42,8 @@
  *    `ui` only and never write the model state — they are pure views.
  */
 
-import { drawPatternMatching, hitShape } from "../../assets/drc-core.js";
+import { hitShape } from "../../assets/drc-core.js";
+import { fitHiDpiCanvas } from "../../assets/canvas-hires.js";
 
 import * as M from "./violation-markers-lab-model.js";
 import { STRINGS, DEFAULT_LANG } from "./violation-markers-strings.js";
@@ -58,6 +71,8 @@ const ui = {
   statusText: "",
   stepperStep: 0,
   inspected: null, // { where: "stepper" | "table", index: number }
+  hoveredMarkerIndex: null, // marker-table row <-> on-chip badge hover linkage
+  hoverSource: null, // "row" | "canvas" | null
   replayTimer: 0,
   drag: null, // { mode: "move"|"resize", id, handle, startChip, orig }
 };
@@ -138,7 +153,66 @@ function fmtValue(v) {
 }
 
 // ---------------------------------------------------------------------------
-// board: base drawing (shared core, read-only) + the selection-handle overlay
+// Dark Silicon CAD palette — read from the --ds-* CSS custom properties so the
+// canvas follows the theme (light/dark) exactly like lesson-animator's lessons.
+// ---------------------------------------------------------------------------
+
+let paletteCache = null;
+
+function palette() {
+  if (paletteCache) return paletteCache;
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => {
+    const val = (cs.getPropertyValue(name) || "").trim();
+    return val || fallback;
+  };
+  paletteCache = {
+    board: v("--ds-board", "#f6f8fb"),
+    boardInk: v("--ds-board-ink", "#0f172a"),
+    grid: v("--ds-grid", "#dbe3ee"),
+    gridStrong: v("--ds-grid-strong", "#b6c2d4"),
+    m1: v("--ds-m1", "#0891b2"),
+    m2: v("--ds-m2", "#e11d48"),
+    via: v("--ds-via", "#d97706"),
+    violation: v("--ds-violation", "#dc2626"),
+    violationInk: v("--ds-violation-ink", "#ffffff"),
+  };
+  return paletteCache;
+}
+
+/** Relative luminance of a #rrggbb color (WCAG), for picking a readable label ink. */
+function relLum(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+}
+
+/** The better-contrasting ink ("#ffffff" or "#0f172a") on a filled layer color. */
+function contrastInk(bgHex, fallback) {
+  const L = relLum(bgHex);
+  if (L === null) return fallback;
+  const dark = relLum("#0f172a");
+  const cWhite = 1.05 / (L + 0.05);
+  const cDark = (L + 0.05) / (dark + 0.05);
+  return cWhite >= cDark ? "#ffffff" : "#0f172a";
+}
+
+function layerColor(layer, pal) {
+  if (layer === "M1") return pal.m1;
+  if (layer === "M2") return pal.m2;
+  if (layer === "VIA") return pal.via;
+  return pal.gridStrong;
+}
+
+// ---------------------------------------------------------------------------
+// board: the LAB-OWNED Dark Silicon CAD renderer + the selection-handle overlay
+// (hit-testing stays on the shared hitShape; the coordinate mapping stays
+//  M.worldToScreen — CANVAS_PAD 28, uniform min scale, centered — unchanged).
 // ---------------------------------------------------------------------------
 
 /** Screen positions (CSS px) of the selected shape's 8 handles, or null. */
@@ -160,15 +234,15 @@ function handlePoints(canvas) {
   };
 }
 
-function drawHandles(canvas) {
+function drawHandles(canvas, pal) {
   const pts = handlePoints(canvas);
   if (!pts) return;
-  // drawPatternMatching -> fitHiDpiCanvas already set the dpr transform on this context,
-  // so drawing in CSS pixels lands exactly on the core's mapping.
+  // fitHiDpiCanvas already set the dpr transform on this context, so drawing in CSS
+  // pixels lands exactly on the model's mapping.
   const ctx = canvas.getContext("2d");
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#111827";
-  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = pal.boardInk;
+  ctx.fillStyle = pal.board;
   for (const k of HANDLES) {
     const [x, y] = pts[k];
     ctx.beginPath();
@@ -178,24 +252,346 @@ function drawHandles(canvas) {
   }
 }
 
+// --- pill primitives (dimension pills + violation badges) ---
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Pill rect (top-left + size) for `text` centered on (cx, cy). */
+function pillRect(ctx, cx, cy, text, font, h) {
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 12;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+const rectsIntersect = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Shift a pill up until it clears every already-placed pill (max 8 tries). */
+function avoidCollisions(rect, placed) {
+  let r = { ...rect };
+  for (let k = 0; k < 8; k++) {
+    const hit = placed.find((p) => rectsIntersect(r, p));
+    if (!hit) break;
+    r = { ...r, y: hit.y - r.h - 4 };
+  }
+  return r;
+}
+
+/** Chip-coordinate anchor of a marker record (width: shape centre; space: gap midpoint;
+ *  enclosure: inner shape centre). */
+function markerAnchorChip(m, shapes) {
+  const ids = m.shapes || (m.inner ? [m.inner] : m.shape ? [m.shape] : []);
+  const found = ids.map((id) => shapes.find((s) => s.id === id)).filter(Boolean);
+  if (!found.length) return null;
+  if (m.type === "space" && found.length >= 2) {
+    const [a, b] = found;
+    const left = a.x0 <= b.x0 ? a : b;
+    const right = a.x0 <= b.x0 ? b : a;
+    const yTop = Math.min(a.y1, b.y1);
+    const yBot = Math.max(a.y0, b.y0);
+    return { x: (left.x1 + right.x0) / 2, y: (yTop + yBot) / 2 };
+  }
+  const s = found[0];
+  return { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 };
+}
+
+/** Screen rect of a shape (CSS px, canvas-relative). */
+function shapeRect(t, s) {
+  const p0 = t.map(s.x0, s.y0);
+  const p1 = t.map(s.x1, s.y1);
+  const x = Math.min(p0.x, p1.x);
+  const y = Math.min(p0.y, p1.y);
+  return { x, y, w: Math.abs(p1.x - p0.x), h: Math.abs(p0.y - p1.y) };
+}
+
+function drawShape(ctx, t, s, isSelected, isHighlighted, pal) {
+  const r = shapeRect(t, s);
+  const col = layerColor(s.layer, pal);
+  // solid layer fill (opaque: the pixel probe and the theme both read it exactly)
+  ctx.fillStyle = col;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (s.layer === "M2") {
+    // diagonal hatch, clipped to the rect
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+    ctx.strokeStyle = pal.board;
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let d = -r.h; d < r.w; d += 8) {
+      ctx.moveTo(r.x + d, r.y + r.h);
+      ctx.lineTo(r.x + d + r.h, r.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (s.layer === "VIA") {
+    // crosshair, clipped to the rect
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+    ctx.strokeStyle = pal.board;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(r.x, r.y);
+    ctx.lineTo(r.x + r.w, r.y + r.h);
+    ctx.moveTo(r.x + r.w, r.y);
+    ctx.lineTo(r.x, r.y + r.h);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = isSelected ? 3 : 1.5;
+  ctx.strokeStyle = isSelected ? pal.boardInk : col;
+  ctx.strokeRect(r.x, r.y, r.w, r.h);
+  if (isHighlighted && !isSelected) {
+    ctx.save();
+    ctx.setLineDash([5, 3]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = pal.violation;
+    ctx.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
+    ctx.restore();
+  }
+}
+
+/** The shape id label inside the top-left corner, offset past the corner handles.
+ *  Returns false when the shape is too small — the id then rides in the dimension pill
+ *  above the shape, so the 8 selection handles never cover it. */
+function drawShapeId(ctx, t, s, pal) {
+  const r = shapeRect(t, s);
+  const label = `${s.id}/${s.layer}`;
+  const font = "600 10px ui-monospace, monospace";
+  ctx.font = font;
+  const tw = ctx.measureText(label).width;
+  if (r.w < tw + 16 || r.h < 26) return false;
+  ctx.fillStyle = contrastInk(layerColor(s.layer, pal), pal.boardInk);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(label, r.x + 8, r.y + 18);
+  return true;
+}
+
+/** Floating WxH pill above the selected shape and above any shape whose on-screen
+ *  width or height is below ~70 px. */
+function drawDimensionPills(ctx, t, shapes, selectedId, idFit, pal, W, placed) {
+  const font = "600 10px ui-monospace, monospace";
+  for (const s of shapes) {
+    const r = shapeRect(t, s);
+    const small = r.w < 70 || r.h < 70;
+    if (s.id !== selectedId && !small) continue;
+    const dims = `${s.x1 - s.x0}×${s.y1 - s.y0}`;
+    const text = idFit.get(s.id) ? dims : `${s.id} ${dims}`;
+    let pill = pillRect(ctx, r.x + r.w / 2, r.y - 8 - 9, text, font, 18);
+    pill.x = Math.max(2, Math.min(W - pill.w - 2, pill.x));
+    pill.y = Math.max(2, pill.y);
+    pill = avoidCollisions(pill, placed);
+    placed.push(pill);
+    roundRectPath(ctx, pill.x, pill.y, pill.w, pill.h, 9);
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = pal.board;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = pal.gridStrong;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = pal.boardInk;
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, pill.x + pill.w / 2, pill.y + pill.h / 2 + 0.5);
+  }
+}
+
+/** Crimson violation pills (rounded rect + rule_id) anchored on the offending shapes.
+ *  Records the badge rects in lastBadgeRects for the canvas hover hit-test. */
+function drawViolationPills(ctx, t, shapes, markers, hoveredMarker, pal, placed) {
+  const font = "700 11px ui-monospace, monospace";
+  lastBadgeRects = [];
+  (markers || []).forEach((m, i) => {
+    const a = markerAnchorChip(m, shapes);
+    if (!a) return;
+    const p = t.map(a.x, a.y);
+    let pill = pillRect(ctx, p.x, p.y, m.rule_id, font, 19);
+    pill = avoidCollisions(pill, placed);
+    placed.push(pill);
+    if (hoveredMarker === i) {
+      // highlight ring: ink ring + soft violation glow
+      roundRectPath(ctx, pill.x - 4, pill.y - 4, pill.w + 8, pill.h + 8, 12);
+      ctx.strokeStyle = pal.boardInk;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      roundRectPath(ctx, pill.x - 7, pill.y - 7, pill.w + 14, pill.h + 14, 14);
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = pal.violation;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    roundRectPath(ctx, pill.x, pill.y, pill.w, pill.h, 9);
+    ctx.fillStyle = pal.violation;
+    ctx.fill();
+    ctx.strokeStyle = pal.violation;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = pal.violationInk;
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(m.rule_id, pill.x + pill.w / 2, pill.y + pill.h / 2 + 0.5);
+    lastBadgeRects.push({ index: i, x: pill.x, y: pill.y, w: pill.w, h: pill.h });
+  });
+}
+
+/** 1-unit coordinate ticks + labels along the chip's bottom and left edges. */
+function drawTicks(ctx, t, chip, pal) {
+  const s = t.scale;
+  const step = s >= 26 ? 1 : s >= 13 ? 2 : 5;
+  const c0 = t.map(chip.x0, chip.y0);
+  const c1 = t.map(chip.x1, chip.y1);
+  const left = c0.x;
+  const bottom = c0.y;
+  ctx.strokeStyle = pal.gridStrong;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = Math.ceil(chip.x0); x <= chip.x1; x += step) {
+    const p = t.map(x, chip.y0);
+    ctx.moveTo(p.x, bottom + 1);
+    ctx.lineTo(p.x, bottom + 5);
+  }
+  for (let y = Math.ceil(chip.y0); y <= chip.y1; y += step) {
+    const p = t.map(chip.x0, y);
+    ctx.moveTo(left - 5, p.y);
+    ctx.lineTo(left - 1, p.y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = pal.boardInk;
+  ctx.globalAlpha = 0.75;
+  ctx.font = "9px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let x = Math.ceil(chip.x0); x <= chip.x1; x += step) {
+    const p = t.map(x, chip.y0);
+    ctx.fillText(String(x), p.x, bottom + 7);
+  }
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let y = Math.ceil(chip.y0); y <= chip.y1; y += step) {
+    const p = t.map(chip.x0, y);
+    ctx.fillText(String(y), left - 7, p.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Screen rects of the currently drawn violation badges (canvas hover hit-test). */
+let lastBadgeRects = [];
+
+function drawChipBoard(canvas, opts) {
+  const { shapes, chip, selected, highlight, markers, hoveredMarker, metricText, pal } = opts;
+  const { ctx } = fitHiDpiCanvas(canvas);
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+  // slate board
+  ctx.fillStyle = pal.board;
+  ctx.fillRect(0, 0, W, H);
+  const t = M.worldToScreen(chip, W, H);
+  const c0 = t.map(chip.x0, chip.y0);
+  const c1 = t.map(chip.x1, chip.y1);
+  const chipX = c0.x;
+  const chipY = c1.y;
+  const chipW = c1.x - c0.x;
+  const chipH = c0.y - c1.y;
+
+  // 1-unit grid, clipped to the chip
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(chipX, chipY, chipW, chipH);
+  ctx.clip();
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = Math.ceil(chip.x0); x <= chip.x1; x++) {
+    const p = t.map(x, chip.y0);
+    ctx.moveTo(p.x + 0.5, chipY);
+    ctx.lineTo(p.x + 0.5, chipY + chipH);
+  }
+  for (let y = Math.ceil(chip.y0); y <= chip.y1; y++) {
+    const p = t.map(chip.x0, y);
+    ctx.moveTo(chipX, p.y + 0.5);
+    ctx.lineTo(chipX + chipW, p.y + 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // chip border
+  ctx.strokeStyle = pal.gridStrong;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(chipX - 1, chipY - 1, chipW + 2, chipH + 2);
+
+  // coordinate ticks
+  drawTicks(ctx, t, chip, pal);
+
+  // shapes (solid layer fills + patterns), each followed by its id label
+  const highlightSet = new Set(highlight || []);
+  const idFit = new Map();
+  for (const s of shapes) {
+    drawShape(ctx, t, s, selected === s.id, highlightSet.has(s.id), pal);
+    idFit.set(s.id, drawShapeId(ctx, t, s, pal));
+  }
+
+  // floating dimension pills, then the violation badges (with the hover ring)
+  const placed = [];
+  drawDimensionPills(ctx, t, shapes, selected, idFit, pal, W, placed);
+  drawViolationPills(ctx, t, shapes, markers, hoveredMarker, pal, placed);
+
+  // metric line, top-left corner (in the pad, never over the chip)
+  if (metricText) {
+    ctx.fillStyle = pal.boardInk;
+    ctx.globalAlpha = 0.8;
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(metricText, 10, 16);
+    ctx.globalAlpha = 1;
+  }
+}
+
 function drawBoard() {
   const canvas = root.querySelector("#board");
   if (!canvas) return;
+  const pal = palette();
   const recs = viewRecords() || [];
-  drawPatternMatching(canvas, {
+  drawChipBoard(canvas, {
     shapes: state.design.shapes,
     chip: state.design.chip,
     selected: state.selected,
     highlight: inspectedShapeIds(),
     markers: recs,
+    hoveredMarker: ui.hoveredMarkerIndex,
     metricText: fill(S.metricText, {
       chipW: state.design.chip.x1 - state.design.chip.x0,
       chipH: state.design.chip.y1 - state.design.chip.y0,
       nShapes: state.design.shapes.length,
       nRules: state.design.deck.length,
     }),
+    pal,
   });
-  drawHandles(canvas);
+  drawHandles(canvas, pal);
 }
 
 // ---------------------------------------------------------------------------
@@ -213,6 +609,7 @@ function buildSkeleton() {
     <p class="chal-hint" id="chal-hint" hidden></p>
     <div class="tool-actions action-row" id="action-row">
       <button type="button" class="btn btn-primary" id="btn-collect">${esc(S.buttons.collect)}</button>
+      <kbd class="kbd-hint" id="collect-kbd" title="${esc(S.buttons.spaceHint)}">${esc(S.buttons.spaceKey)}</kbd>
       <button type="button" class="btn btn-secondary" id="btn-reset">${esc(S.buttons.reset)}</button>
       <button type="button" class="btn btn-ghost" id="btn-hint">${esc(S.buttons.hint)}</button>
       <span class="sandbox-extras" id="sandbox-extras" hidden>
@@ -225,7 +622,10 @@ function buildSkeleton() {
       <div class="panel board-panel">
         <div class="panel-head"><h2>${esc(S.chrome.board)}</h2></div>
         <div class="panel-body">
-          <canvas id="board" tabindex="0" aria-label="${esc(S.chrome.board)}"></canvas>
+          <div class="board-stage">
+            <canvas id="board" tabindex="0" aria-label="${esc(S.chrome.board)}"></canvas>
+            <div class="scanline" id="scanline" aria-hidden="true"></div>
+          </div>
           <p class="board-hint" id="board-hint">${esc(S.boardHint)}</p>
         </div>
       </div>
@@ -237,10 +637,14 @@ function buildSkeleton() {
         <div class="panel-body" id="marker-table-wrap"></div>
       </div>
     </div>
-    <div class="panel metrics-panel">
-      <div class="panel-head"><h2>${esc(S.chrome.metrics)}</h2></div>
-      <div class="panel-body"><pre class="metrics-pre" id="metrics-lines"></pre></div>
+    <div class="panel rule-deck-panel">
+      <div class="panel-head"><h2>${esc(S.chrome.ruleDeck)}</h2></div>
+      <div class="panel-body" id="rule-deck"></div>
     </div>
+    <details class="panel metrics-panel" id="metrics-details" hidden>
+      <summary class="panel-head metrics-summary"><span class="metrics-summary-title">${esc(S.chrome.metrics)}</span></summary>
+      <div class="panel-body"><pre class="metrics-pre" id="metrics-lines"></pre></div>
+    </details>
     <h2 class="widgets-title">${esc(S.chrome.widgets)}</h2>
     <div class="lab-widgets" id="lab-widgets"></div>
   `;
@@ -316,7 +720,11 @@ function render() {
       ? fill(S.table.countBadge, { n: state.collected.count })
       : S.table.countNone;
 
-  // --- compact metrics ---
+  // --- rule deck cheat sheet (pure view of the current design's deck) ---
+  root.querySelector("#rule-deck").innerHTML = ruleDeckHtml();
+
+  // --- compact metrics: the raw run output lives in a Sandbox-only <details> ---
+  root.querySelector("#metrics-details").hidden = !ui.sandbox;
   const metricsLines = [
     fill(S.metrics.instance, { name: instanceName(state.instanceId) }),
     state.selected ? fill(S.metrics.selected, { id: state.selected }) : S.metrics.selectedNone,
@@ -339,10 +747,13 @@ function markerTableHtml(recs, inspected) {
   }
   const rows = recs
     .map((v, i) => {
-      const isInsp = inspected && recs[i] === inspected ? " class=\"inspected\"" : "";
+      const classes = [];
+      if (inspected && recs[i] === inspected) classes.push("inspected");
+      if (ui.hoveredMarkerIndex === i) classes.push("badge-hover");
+      const clsAttr = classes.length ? ` class="${classes.join(" ")}"` : "";
       const shapes = (v.shapes || []).join("–");
       const isEnc = v.type === "enclosure";
-      return `<tr data-row="${i}"${isInsp} title="${esc(S.table.rowTitle)}">
+      return `<tr data-row="${i}"${clsAttr} title="${esc(S.table.rowTitle)}">
         <td>${i + 1}</td>
         <td class="mono">${esc(v.rule_id)}</td>
         <td class="mono">${esc(v.type)}</td>
@@ -361,6 +772,31 @@ function markerTableHtml(recs, inspected) {
       <th>${esc(S.table.colShapes)}</th>
       <th>${esc(S.table.colValue)}</th>
       <th>${esc(S.table.colDetail)}</th>
+      <th>${esc(S.table.colLimit)}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+/** The rule deck cheat sheet: every rule of the current design (id, type, layer, limit).
+ *  Pure view of state.design.deck — rule ids and layer names stay untranslated. */
+function ruleDeckHtml() {
+  const deck = state.design.deck || [];
+  const rows = deck
+    .map((r) => {
+      let layer;
+      if (r.type === "enclosure") layer = `${r.inner}→${r.outer}`;
+      else if (r.type === "boolean") layer = `${r.must} & !${r.must_not}`;
+      else layer = r.layer || S.table.absent;
+      const limit = r.limit === undefined || r.limit === null ? S.table.absent : String(r.limit);
+      return `<tr><td class="mono">${esc(r.id)}</td><td class="mono">${esc(r.type)}</td><td class="mono">${esc(layer)}</td><td class="mono">${esc(limit)}</td></tr>`;
+    })
+    .join("");
+  return `<table class="rule-deck-table">
+    <thead><tr>
+      <th>${esc(S.table.colRuleId)}</th>
+      <th>${esc(S.table.colType)}</th>
+      <th>${esc(S.table.colLayer)}</th>
       <th>${esc(S.table.colLimit)}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
@@ -468,6 +904,8 @@ function selectStep(id) {
   ui.sandbox = false;
   ui.hint = false;
   ui.inspected = null;
+  ui.hoveredMarkerIndex = null;
+  ui.hoverSource = null;
   ui.drag = null;
   setStatus("idle", S.status.idle);
   M.resetState(state, ch.instance); // a step click ONLY loads the starting chip — never runs the collect
@@ -478,6 +916,8 @@ function toggleSandbox() {
   ui.sandbox = !ui.sandbox;
   ui.hint = false;
   ui.inspected = null;
+  ui.hoveredMarkerIndex = null;
+  ui.hoverSource = null;
   ui.drag = null;
   if (ui.sandbox) {
     M.resetState(state, state.instanceId); // entering the Sandbox always starts from a fresh chip
@@ -489,7 +929,18 @@ function toggleSandbox() {
   render();
 }
 
+/** Restart the 250 ms scanline sweep over the board (skipped under prefers-reduced-motion). */
+function sweepScanline() {
+  const el = root.querySelector("#scanline");
+  if (!el) return;
+  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.classList.remove("run");
+  void el.offsetWidth; // reflow, so re-adding the class restarts the animation
+  el.classList.add("run");
+}
+
 function onCollect() {
+  sweepScanline(); // one sweep per Collect press
   M.learnerCollect(state); // the collect run exists only behind this DOM action
   if (ui.sandbox) {
     setStatus("idle", S.status.sandboxRun); // Sandbox collects never evaluate a challenge
@@ -510,6 +961,21 @@ function onCollect() {
     setStatus("fail", S.status.fail);
   }
   render();
+}
+
+// ---------------------------------------------------------------------------
+// marker-table row <-> on-chip badge hover linkage
+// ---------------------------------------------------------------------------
+
+function setHoveredMarker(index, source) {
+  const changed = ui.hoveredMarkerIndex !== index;
+  ui.hoveredMarkerIndex = index;
+  ui.hoverSource = index === null ? null : source || null;
+  // toggle the row class in place (no full re-render: the hover must survive)
+  root.querySelectorAll("#marker-table tbody tr").forEach((tr) => {
+    tr.classList.toggle("badge-hover", index !== null && Number(tr.dataset.row) === index);
+  });
+  if (changed) drawBoard();
 }
 
 // ---------------------------------------------------------------------------
@@ -544,6 +1010,18 @@ function hitHandle(canvas, ev) {
     if (Math.abs(mx - x) <= hit && Math.abs(my - y) <= hit) return k;
   }
   return null;
+}
+
+/** The violation badge under the pointer (canvas CSS px), or null. */
+function hitBadge(canvas, ev) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  return (
+    lastBadgeRects.find(
+      (b) => mx >= b.x - 3 && mx <= b.x + b.w + 3 && my >= b.y - 3 && my <= b.y + b.h + 3
+    ) || null
+  );
 }
 
 function bindCanvas() {
@@ -600,9 +1078,18 @@ function bindCanvas() {
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
 
-  // hover cursors (desktop ergonomics; harmless on touch)
+  // hover: badge linkage + cursors (desktop ergonomics; harmless on touch)
   canvas.addEventListener("pointermove", (ev) => {
     if (ui.drag || ev.pointerType === "touch") return;
+    const badge = hitBadge(canvas, ev);
+    if (badge) {
+      if (ui.hoveredMarkerIndex !== badge.index || ui.hoverSource !== "canvas") {
+        setHoveredMarker(badge.index, "canvas");
+      }
+      canvas.style.cursor = "pointer";
+      return;
+    }
+    if (ui.hoverSource === "canvas") setHoveredMarker(null, null);
     const handle = hitHandle(canvas, ev);
     if (handle) {
       canvas.style.cursor = { n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize",
@@ -646,6 +1133,8 @@ function bindEvents() {
     if (ev.target.closest("#btn-reset")) {
       M.resetState(state, state.instanceId);
       ui.inspected = null;
+      ui.hoveredMarkerIndex = null;
+      ui.hoverSource = null;
       ui.drag = null;
       setStatus("idle", ui.sandbox ? S.status.sandbox : S.status.idle);
       render();
@@ -684,8 +1173,24 @@ function bindEvents() {
     if (ev.target.id === "preset-select") {
       M.loadInstance(state, ev.target.value); // a preset load is a fresh workspace, never a build
       ui.inspected = null;
+      ui.hoveredMarkerIndex = null;
+      ui.hoverSource = null;
       render();
     }
+  });
+
+  // marker-table row hover -> highlight the matching on-chip badge (and back)
+  root.addEventListener("pointerover", (ev) => {
+    const row = ev.target.closest && ev.target.closest("#marker-table tbody tr");
+    if (!row) return;
+    if (ev.relatedTarget && row.contains(ev.relatedTarget)) return;
+    setHoveredMarker(Number(row.dataset.row), "row");
+  });
+  root.addEventListener("pointerout", (ev) => {
+    const row = ev.target.closest && ev.target.closest("#marker-table tbody tr");
+    if (!row) return;
+    if (ev.relatedTarget && row.contains(ev.relatedTarget)) return;
+    if (ui.hoverSource === "row") setHoveredMarker(null, null);
   });
 }
 
@@ -702,6 +1207,19 @@ bindEvents();
 bindCanvas();
 render();
 
+// Space anywhere (not while typing in an input/select, no modifier, not on a button —
+// buttons already activate natively on Space) triggers the same handler as #btn-collect.
+window.addEventListener("keydown", (ev) => {
+  if (ev.key !== " " && ev.code !== "Space") return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+  const t = ev.target;
+  const tag = (t && t.tagName ? t.tagName : "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea" || tag === "button") return;
+  if (t && t.isContentEditable) return;
+  ev.preventDefault();
+  onCollect();
+});
+
 // redraw the board when the layout changes size (HiDPI backing store follows CSS size)
 if (typeof ResizeObserver !== "undefined") {
   let raf = 0;
@@ -713,6 +1231,41 @@ if (typeof ResizeObserver !== "undefined") {
 } else {
   window.addEventListener("resize", drawBoard);
 }
+
+// re-read the --ds-* palette and redraw when the theme flips (<html data-theme>, set by the
+// injected Light/Dark toggle; the storage event syncs other tabs through the same attribute)
+if (typeof MutationObserver !== "undefined") {
+  new MutationObserver(() => {
+    paletteCache = null;
+    drawBoard();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+
+// Theme-toggle workaround (pre-existing build_site.py placement bug, fixed here in the lab
+// only): the injected <head> script runs before #theme-toggle is parsed, so its click
+// listener never attaches on this page and the label never syncs. Module scripts run after
+// the DOM exists, so wire it here. The setTimeout guard makes this a no-op if the injected
+// handler ever does attach (no double flip).
+(function wireThemeToggle() {
+  const btn = document.getElementById("theme-toggle");
+  if (!btn) return;
+  const root = document.documentElement;
+  const syncLabel = () => {
+    const t = root.dataset.theme === "dark" ? "dark" : "light";
+    btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+  };
+  syncLabel();
+  btn.addEventListener("click", () => {
+    const before = root.dataset.theme;
+    setTimeout(() => {
+      if (root.dataset.theme !== before) return; // the injected handler already flipped it
+      const next = before === "dark" ? "light" : "dark";
+      try { localStorage.setItem("site-theme", next); } catch (e) { /* ignore */ }
+      root.dataset.theme = next; // -> MutationObserver re-reads the palette and redraws
+      syncLabel();
+    }, 0);
+  });
+})();
 
 // Debug handle for the automated tests (read-only view of the state).
 window.__lab = {
@@ -750,6 +1303,9 @@ window.__lab = {
     },
     get inspected() {
       return ui.inspected ? { ...ui.inspected } : null;
+    },
+    get hoveredMarkerIndex() {
+      return ui.hoveredMarkerIndex;
     },
     get dragging() {
       return ui.drag ? { mode: ui.drag.mode, id: ui.drag.id, handle: ui.drag.handle } : null;
