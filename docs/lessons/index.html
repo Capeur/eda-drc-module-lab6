@@ -12,13 +12,33 @@
    (<= 640px block below) + the framed height postMessage re-emits on resize / orientationchange too. */
 try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
 window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+/* v5.14.0 tooling (2026-12-28, learn_lvs Lab 07 nav audit): the player top bar carries its own theme
+   toggle — standing rule: home, player and lab each expose the EN/FR/ZH + theme switchers. Writes the
+   same localStorage "site-theme" key, so the shell and the framed lesson pages hear the storage event. */
+(function () {
+  var root = document.documentElement, btn = document.getElementById("pl-theme");
+  function label() { if (btn) btn.textContent = root.dataset.theme === "dark" ? "☀" : "☾"; }
+  label();
+  if (btn) btn.addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("site-theme", next); } catch (e) {}
+    root.dataset.theme = next; label();
+  });
+  new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+})();
 </script>
 <style>
 @font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(part-1/fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
-:root { --bg: #f3f5f2; --surface: #fff; --ink: #17201c; --muted: #56625c; --line: #d6ddd8; --accent: #1d4ed8; --ok: #0f6b5c;
+:root { --bg: #f6f8fb; --surface: #ffffff; --surface-2: #eef2f6; --border: #d0d7de; --text: #1f2328; --muted: #57606a; --accent: #0f766e;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #115e59; --accent-soft: #f0fdfa; --accent-ink: #ffffff; --ok: #0f6b5c;
   --display: "Fraunces", Georgia, "Times New Roman", serif; --body: "Source Sans 3", "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531; --accent: #6f8fff; --ok: #36b39b; color-scheme: dark; } }
-:root[data-theme="dark"] { --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531; --accent: #6f8fff; --ok: #36b39b; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117; --ok: #36b39b; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117; --ok: #36b39b; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }   /* v5.4: the canvas follows the theme — an embedded player never falls back to the default white in dark mode */
 body { margin: 0; padding: clamp(10px, 2.4vw, 26px); background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
@@ -33,6 +53,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 3.4vw
 .pl-links a, .pl-btn { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; text-decoration: none; cursor: pointer; }
 .pl-links a:hover, .pl-btn:hover { border-color: var(--ink); }
 .pl-links a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pl-theme { margin-left: auto; min-width: 44px; font-size: 16px; line-height: 1; }
 .pl-links .lab { font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
 .pl-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .pl-parts button { width: 100%; height: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; display: grid; gap: 2px; }
@@ -110,7 +131,8 @@ html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
 <div class="pl-wrap">
   <div class="pl-top">
     <div><div class="pl-eyebrow">Lab 06 · animated lessons</div><h1>DRC violations</h1></div>
-    <nav class="pl-links" aria-label="Other pages"><a href="../index.html#lessons" target="_top">← Back to the lab page</a><span class="lab">Voice</span><a aria-current="true">English</a><a data-lang="fr" data-base="../fr/lessons/index.html" href="../fr/lessons/index.html" lang="fr">Français</a><a data-lang="zh" data-base="../zh/lessons/index.html" href="../zh/lessons/index.html" lang="zh">中文</a></nav>
+    <nav class="pl-links" aria-label="Other pages"><a href="../index.html#lessons" target="_top">← Back to the lab page</a><span class="lab">Voice</span><a aria-current="true">English</a><a data-lang="fr" data-base="../fr/lessons/index.html" href="../fr/lessons/index.html" lang="fr">Français</a><a data-lang="zh" data-base="../zh/lessons/index.html" href="../zh/lessons/index.html" lang="zh">中文</a><a href="../tools/violation-markers/index.html" target="_top">Open the browser lab</a></nav>
+    <button class="pl-btn pl-theme" type="button" id="pl-theme" aria-label="Switch the light / dark theme (remembered; also applies to the site and the lab)" title="Switch the light / dark theme (remembered; also applies to the site and the lab)">☾</button>
   </div>
   <ol class="pl-parts" aria-label="Parts of the lesson"></ol>
   <div class="pl-next" role="status"><span class="grow"></span><button class="pl-btn" type="button" data-act="now"></button><button class="pl-btn" type="button" data-act="stay"></button></div>
@@ -123,7 +145,7 @@ html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
 <script>
 (function () {
   "use strict";
-  const CFG = {"parts": [{"n": 1, "src": "part-1/index.html", "title": "One run, one list", "dur": 104.3}, {"n": 2, "src": "part-2/index.html", "title": "The collect pipeline", "dur": 123.9}, {"n": 3, "src": "part-3/index.html", "title": "The rule id", "dur": 102.6}, {"n": 4, "src": "part-4/index.html", "title": "One list, three records", "dur": 128.4}, {"n": 5, "src": "part-5/index.html", "title": "The boolean trap, and next", "dur": 115.5}], "t": {"part": "Part {n}", "parts": "Parts of the lesson", "links": "Other pages", "lesson": "Animated lesson", "prev": "Previous part", "next": "Next part", "auto": "Play the next part by itself", "nextUp": "Next:", "inSec": "starts in {s} s", "playNow": "Play it now", "stay": "Stay here", "end": "You have finished every part.", "back": "Back to the lab page", "voice": "Voice"}, "key": "lab06-lessons", "nextUrl": "../tools/violation-markers/index.html", "nextLabel": "Open the browser lab", "nextDelay": 7};
+  const CFG = {"parts": [{"n": 1, "src": "part-1/index.html", "title": "One run, one list", "dur": 104.3}, {"n": 2, "src": "part-2/index.html", "title": "The collect pipeline", "dur": 123.9}, {"n": 3, "src": "part-3/index.html", "title": "The rule id", "dur": 102.6}, {"n": 4, "src": "part-4/index.html", "title": "One list, three records", "dur": 128.4}, {"n": 5, "src": "part-5/index.html", "title": "The boolean trap, and next", "dur": 115.5}], "t": {"part": "Part {n}", "parts": "Parts of the lesson", "links": "Other pages", "lesson": "Animated lesson", "prev": "Previous part", "next": "Next part", "auto": "Play the next part by itself", "nextUp": "Next:", "inSec": "starts in {s} s", "playNow": "Play it now", "stay": "Stay here", "end": "You have finished every part.", "back": "Back to the lab page", "voice": "Voice", "theme": "Switch the light / dark theme (remembered; also applies to the site and the lab)"}, "key": "lab06-lessons", "nextUrl": "../tools/violation-markers/index.html", "nextLabel": "Open the browser lab", "nextDelay": 7};
   const P = CFG.parts, T = CFG.t, KEY = CFG.key;
   const $ = (s) => document.querySelector(s);
   const frame = $(".pl-frame"), list = $(".pl-parts"), nextBox = $(".pl-next"), auto = $(".pl-auto");

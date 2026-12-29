@@ -10,6 +10,9 @@
  *             "routing"   a track grid with blockages, cell pins and their access points (detailed-routing labs)
  *             "pattern"   layered rectangles on a chip floor with min-space / min-width DRC rules, measurement
  *                         overlays and violation markers (layout pattern-matching labs)
+ *             "match"     LVS device matching: schematic and layout device lists side by side, binding arrows
+ *                         between bound pairs, per-pair type verdicts revealed one at a time, matched/mismatch
+ *                         counters, flip-a-type try-it bench (LVS labs)
  *   timing  { lang, duration, sentences: [{ slide, text, start, end, words: [{ w, t }] }] }
  *           made by scripts/voice_build.py (edge-tts word timings) or scripts/timing_from_vtt.py
  *   lang    "en" | "fr": picks the anchor word and the text of every overlay
@@ -20,7 +23,7 @@
  *
  * Layout of this file: helpers · mount() = the core (timing, anchors, tracks, show windows, overlays, captions,
  * transport, question, diagnostics, v5.6 controls) · SCENES.graph · SCENES.routing · SCENES.floorplan · SCENES.placement ·
- * SCENES.pattern. A scene gets a context object `cx` from the core and returns hooks (see "scene contract" in mount).
+ * SCENES.pattern · SCENES.match. A scene gets a context object `cx` from the core and returns hooks (see "scene contract" in mount).
  *
  * v5.1 (2026-11-23), placement scene: the optional "heat" block paints a congestion heat grid over the chip floor
  * (GCell lattice, per-tile colour from the checker's --json palette, R5 t = clamp(cong/maxC)); the "deposit" timeline
@@ -97,6 +100,19 @@
  *     dim), hl, edges (per-edge highlight), gap (edge-pair measurement + verdict badge), width (w x h measurement
  *     + verdict), markers (violation badges + count widget); show windows highlight/counter; a pair/width try-it
  *     bench; react() kinds shake/flash/pulse on a shape and pop on "marker:<i>"; I18N en/fr/zh keys pt*.
+ *
+ * v5.14.0 (2026-12-28), new scene "match" (LVS device matching, learn_lvs Lab 07 "device-match"): schematic and
+ *     layout device lists side by side (cards with id + type badge + pin→net labels), curved binding arrows
+ *     between bound pairs, per-pair type verdicts (✓/✗ badges) revealed one pair at a time, matched/mismatch
+ *     counters, and a flip-a-type try-it bench. The engine recomputes the match from schematic+layout+binding
+ *     with the course core's matchDevices rule — binding entries sorted by layout id in CODE-POINT order (NOT
+ *     localeCompare: a Gate 0 probe proved localeCompare diverges from Python sorted() on mixed-case/numeric
+ *     ids) — and verifies the data file's "match" block both ways. A dangling binding reference (layout or
+ *     schematic id missing) is a clean build-time validation error naming the id. Timeline keys: bind (arrows),
+ *     verdicts (0..n/"all", one pair at a time in code-point order), hl (device highlight), camera
+ *     ("full"/"pair:<layoutId>"/[cx,cy,w]); show windows counter/highlight; claims {matched, mismatches},
+ *     {pair, ok, type}, {device, side, type}; I18N en/fr/zh keys lm*; clampCamera (v5.13.x vertical/scale-only
+ *     safe-zone) treats the device cards as figures.
  */
 (function () {
   "use strict";
@@ -149,6 +165,18 @@
       ptEncMode: "Enclosure", ptEncLine: "margin {v} · min enclosure {l}", ptMarkEnc: "enclosure {v} < {l}",
       ptNoOuter: "no {layer} shape contains {id}", ptNoEncRule: "no enclosure rule for layer {layer}",
       ptPickInner: "Enclosure mode: click the inner shape.",
+      // match scene (v5.14.0): LVS device matching
+      lmStage: "Device matching", lmBench: "Flip a type yourself", lmPaused: "Paused. You are flipping device types.",
+      lmBack: "Back in the lesson. Click a layout device to flip its type again.",
+      lmSchematic: "Schematic", lmLayout: "Layout",
+      lmMatched: "matched", lmMismatches: "mismatches",
+      lmMatch: "match", lmMismatch: "MISMATCH",
+      lmClickHint: "Or click a layout device on the stage to flip its type (nmos ↔ pmos).",
+      lmPickOne: "Click a layout device to flip its type and watch the verdict change.",
+      lmPairLine: "{l} ↔ {s} · {t}", lmFlip: "flipped {id} to {t}",
+      lmDeviceAria: "Device {n}: click to flip its type",
+      lmBound: "bound", lmNoBinding: "not bound",
+      lmTypesDiffer: "types differ: {a} vs {b}",
     },
     fr: {
       play: "Lecture", pause: "Pause", position: "Position dans la leçon", speed: "Vitesse de lecture", captions: "ST",
@@ -197,6 +225,18 @@
       ptEncMode: "Enclosure", ptEncLine: "marge {v} · enclosure min {l}", ptMarkEnc: "enclosure {v} < {l}",
       ptNoOuter: "aucune forme {layer} ne contient {id}", ptNoEncRule: "pas de règle d'enclosure pour la couche {layer}",
       ptPickInner: "Mode enclosure : cliquez sur la forme interne.",
+      // match scene (v5.14.0): LVS device matching
+      lmStage: "Appariement de dispositifs", lmBench: "Inversez un type vous-même", lmPaused: "En pause. Vous inversez des types de dispositifs.",
+      lmBack: "De retour dans la leçon. Cliquez sur un dispositif du layout pour réinverser son type.",
+      lmSchematic: "Schéma", lmLayout: "Layout",
+      lmMatched: "appariés", lmMismatches: "non appariés",
+      lmMatch: "accord", lmMismatch: "DÉSACCORD",
+      lmClickHint: "Ou cliquez sur un dispositif du layout sur la scène pour inverser son type (nmos ↔ pmos).",
+      lmPickOne: "Cliquez sur un dispositif du layout pour inverser son type et voir le verdict changer.",
+      lmPairLine: "{l} ↔ {s} · {t}", lmFlip: "{id} inversé en {t}",
+      lmDeviceAria: "Dispositif {n} : cliquez pour inverser son type",
+      lmBound: "lié", lmNoBinding: "non lié",
+      lmTypesDiffer: "types différents : {a} contre {b}",
     },
     zh: {   // v5.4: Chinese voice + slide texts (missing keys fall back to en, see T below)
       play: "播放", pause: "暂停", position: "课程中的位置", speed: "播放速度", captions: "字幕",
@@ -231,6 +271,18 @@
       ptEncMode: "包围", ptEncLine: "边距 {v} · 最小包围 {l}", ptMarkEnc: "包围 {v} < {l}",
       ptNoOuter: "没有 {layer} 层图形包含 {id}", ptNoEncRule: "{layer} 层没有包围规则",
       ptPickInner: "包围模式：点击内部图形。",
+      // match scene (v5.14.0): LVS device matching
+      lmStage: "器件匹配", lmBench: "自己翻转类型", lmPaused: "已暂停。你正在翻转器件类型。",
+      lmBack: "回到课程。点击版图器件再次翻转其类型。",
+      lmSchematic: "原理图", lmLayout: "版图",
+      lmMatched: "匹配", lmMismatches: "不匹配",
+      lmMatch: "匹配", lmMismatch: "不匹配",
+      lmClickHint: "也可以点击舞台上的版图器件来翻转其类型（nmos ↔ pmos）。",
+      lmPickOne: "点击一个版图器件来翻转其类型，观察判定变化。",
+      lmPairLine: "{l} ↔ {s} · {t}", lmFlip: "{id} 已翻转为 {t}",
+      lmDeviceAria: "器件 {n}：点击翻转其类型",
+      lmBound: "已绑定", lmNoBinding: "未绑定",
+      lmTypesDiffer: "类型不同：{a} 对 {b}",
     },
   };
 
@@ -726,15 +778,18 @@
       questionsOn = !!on;
       try { localStorage.setItem(QKEY, questionsOn ? "1" : "0"); } catch (e) { /* storage blocked */ }
       syncQBtn();
-      // toggling OFF while a checkpoint card is open: dismiss it at once and resume playback
-      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(); play(); }
+      // v5.14.1: toggling OFF while a checkpoint card is open dismisses it WITHOUT consuming it
+      // (dismissAsk(false) re-arms asked[askIdx]=false). While OFF the loop's `if (questionsOn && …)`
+      // gate prevents any checkpoint from triggering; toggling back ON restores upcoming checkpoints
+      // and seeking back re-arms earlier ones via resetAsk().
+      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(false); play(); }
     }
     if (qbtn) qbtn.addEventListener("click", () => setQuestions(!questionsOn));
     window.addEventListener("storage", (e) => {
       if (e.key !== QKEY) return;
       questionsOn = e.newValue == null ? true : e.newValue === "1";
       syncQBtn();
-      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(); play(); }
+      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(false); play(); }
     });
     syncQBtn();
     window.__lessonQuestions = { get on() { return questionsOn; }, set: setQuestions };
@@ -965,13 +1020,18 @@
     /** Dismiss the question overlay right now: unpin "asking" and hide the asked card for good. Every resume
      *  path (transport Play, Space, Continue, Skip, a "play" order from the player) goes through here, so the
      *  card can never stay on screen while the lesson plays. */
-    function dismissAsk() {
+    // v5.14.1: dismissAsk(consume) — when consume is false (the Questions toggle turning OFF mid-
+    // checkpoint), the card is hidden and the checkpoint is RE-ARMED (asked[askIdx] = false) instead
+    // of being permanently consumed (card.gone = true). Toggling Questions back ON then lets the
+    // loop re-trigger it cleanly, and seeking back re-arms earlier checkpoints via resetAsk().
+    function dismissAsk(consume = true) {
       resumeTimers.forEach((tm, i) => { if (tm) { clearTimeout(tm); resumeTimers[i] = 0; } });
       stopReaction();   // v5.7: abort any in-flight reaction audio + micro-animation at once
       stage.classList.remove("asking");
       if (askIdx >= 0) {
         const card = OV.find((o) => o.type === "question" && o.qi === askIdx);
-        if (card) card.gone = true;
+        if (consume) { if (card) card.gone = true; }
+        else { asked[askIdx] = false; if (card) clearCard(card); }
       }
       askIdx = -1;
       syncLive();
@@ -1103,6 +1163,69 @@
     au.addEventListener("pause", () => { playBtn.textContent = "▶"; playBtn.setAttribute("aria-label", T.play); render(clock()); });
     au.addEventListener("seeked", () => render(clock()));
     au.addEventListener("ended", () => { const b = $(".bench"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
+
+    /* ---------------- v5.14.1: auto-hide transport on mobile/fullscreen during playback ----------------
+     * On mobile/touch viewports (≤640px or coarse pointer) and in fullscreen (native or pseudo), the
+     * bottom transport + scrubber auto-hide after 5 s of inactivity WHILE PLAYING, letting the stage
+     * expand into the reclaimed height. Subtitles (the .captions bar, a sibling of .transport inside
+     * .player) stay visible and cleanly positioned at the bottom — only .transport is hidden.
+     * Reveal triggers: tap anywhere on the stage, any control interaction, pause, scrub, or an active
+     * Pause & Predict checkpoint (stage.asking). The 5 s idle timer resets on every interaction. */
+    const transportEl = $(".transport");
+    const playerRoot = $(".player");
+    let transportIdleTimer = 0;
+    const TRANSPORT_IDLE_MS = 5000;
+    const isMobileOrFs = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+      if (document.documentElement.classList.contains("pseudo-fs")) return true;
+      try {
+        return matchMedia("(max-width: 640px)").matches || matchMedia("(pointer: coarse)").matches;
+      } catch (e) { return false; }
+    };
+    const transportShouldStayVisible = () => {
+      if (au.paused || au.ended) return true;                       // paused/ended: always visible
+      if (stage.classList.contains("asking")) return true;           // checkpoint open: always visible
+      if (scrubbing) return true;                                     // mid-scrub: always visible
+      return false;
+    };
+    function showTransport() {
+      if (transportIdleTimer) { clearTimeout(transportIdleTimer); transportIdleTimer = 0; }
+      if (playerRoot) playerRoot.classList.remove("transport-auto-hidden");
+    }
+    function scheduleTransportHide() {
+      if (transportIdleTimer) { clearTimeout(transportIdleTimer); transportIdleTimer = 0; }
+      if (!isMobileOrFs() || transportShouldStayVisible()) { showTransport(); return; }
+      transportIdleTimer = setTimeout(() => {
+        transportIdleTimer = 0;
+        if (!transportShouldStayVisible() && isMobileOrFs() && playerRoot) {
+          playerRoot.classList.add("transport-auto-hidden");
+        }
+      }, TRANSPORT_IDLE_MS);
+    }
+    // Reveal on any tap/click on the stage or player card
+    if (playerRoot) {
+      playerRoot.addEventListener("pointerdown", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+    }
+    // Reset the idle timer on any control interaction inside the transport
+    if (transportEl) {
+      transportEl.addEventListener("pointerdown", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+      transportEl.addEventListener("input", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+      transportEl.addEventListener("change", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+    }
+    // Play → start the idle countdown; pause/ended/asking → pin visible
+    au.addEventListener("play", () => scheduleTransportHide());
+    au.addEventListener("pause", () => showTransport());
+    au.addEventListener("ended", () => showTransport());
+    // Fullscreen changes re-evaluate the mobile/fs condition
+    document.addEventListener("fullscreenchange", () => { showTransport(); if (!au.paused) scheduleTransportHide(); });
+    document.addEventListener("webkitfullscreenchange", () => { showTransport(); if (!au.paused) scheduleTransportHide(); });
+    // Expose for Playwright regression checks
+    window.__lessonTransport = {
+      get hidden() { return playerRoot ? playerRoot.classList.contains("transport-auto-hidden") : false; },
+      show: showTransport,
+      scheduleHide: scheduleTransportHide,
+      idleMs: TRANSPORT_IDLE_MS,
+    };
     // v5.13.1: scrub WITHOUT the audio stutter. Measured on the v5.13.0 build: a drag while playing set
     // au.currentTime 6 times (ALL while playing — every set flushes the audio pipeline: the audible
     // stutter) and a single track click set it TWICE to the same value ("input" + "change" — the second
@@ -1254,7 +1377,13 @@
     })();
     window.__lessonAudio = VOL;   // test hook
     au.addEventListener("loadedmetadata", () => setRate(rate));
-    const ccBtn = $(".tbtn"), playerEl = $(".player"), subSel = $(".subsel select");
+    // v5.14.1: the CC button is the .tbtn WITHOUT a data-act attribute — the Questions button also
+    // carries .tbtn (class="tbtn qbtn" data-act="qtoggle"), so a bare $(".tbtn") matched whichever
+    // came first in the DOM. When cfg.subs is set the CC button is NOT rendered (replaced by the
+    // .subsel label), so $(".tbtn") matched the QUESTIONS button and its click handler toggled
+    // player.nocc — hiding the subtitle bar every time Questions was toggled. Fixed by excluding
+    // any .tbtn that carries a data-act attribute.
+    const ccBtn = $(".tbtn:not([data-act])"), playerEl = $(".player"), subSel = $(".subsel select");
     if (ccBtn) ccBtn.addEventListener("click", () => { const on = ccBtn.getAttribute("aria-pressed") !== "true"; ccBtn.setAttribute("aria-pressed", String(on)); playerEl.classList.toggle("nocc", !on); });
     if (subSel) {
       // one choice for every part and both voices: "off", or a language (the voice's language = word-by-word)
@@ -4066,7 +4195,15 @@
 
     /* ---- tracks ---- */
     const tracks = {
-      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p), ease: (p) => cx.easeCam(p) }, // v5.13.2: (cx,cy,scale) + v5.13.1 critically damped ease (closures: assigned after scenes mount)
+      // v5.14.1: restored the Lab 4 (v5.11.0) camera feel — the default cubic in-out `ease`
+      // (4p³ / 1-(-2p+2)³/2) instead of the v5.13.1 smootherstep `easeCam` override. The pattern
+      // scene was the ONLY scene (with match) carrying the easeCam override; graph/floorplan/
+      // placement/routing always used the default cubic ease. mixCam (center-locked cx,cy,scale)
+      // and clampCamera (vertical/scale-only safe-zone) are KEPT — they are load-bearing for the
+      // §7 horizontal-drift and §3b headline-overlap invariants. Measured difference: cubic ease
+      // peaks at 1.5× mean velocity (midpoint), smootherstep at 1.875× — the cubic feels more
+      // gradual at the endpoints, matching the Lab 4 zoom feel.
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p) }, // v5.14.1: default cubic ease (Lab 4 feel); mixCam + clampCamera kept for §7/§3b
       focus: { init: "all", conv: (v) => (v == null || v === "all" ? null : (Array.isArray(v) ? v : [v]).map(String)), dur: 0.5, mix: null },
       hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       edges: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
@@ -4490,6 +4627,466 @@
         if (g == null) { cx.readout.textContent = T.ptNoPair; return; }
         cx.readout.innerHTML = `${esc(F.gap.join(" – "))} &nbsp; ${esc(fill(T.ptGapLine, { v: g, l: lim == null ? "?" : lim }))} &nbsp; ${lim == null ? "" : verdict(g >= lim)}`;
       } else cx.readout.textContent = F.mode === "pair" ? T.ptPickTwo : F.mode === "width" ? T.ptPickOne : T.ptPickInner; // v5.12.0
+    }
+    return S;
+  };
+
+  /* =====================================================================================================
+   * Scene "match" (v5.14.0): LVS device matching (learn_lvs Lab 07 "device-match"). Two columns of device
+   * cards — schematic left, layout right — with curved binding arrows between bound pairs, per-pair type
+   * verdicts (✓/✗ badges) revealed one pair at a time, matched/mismatch counters, and a flip-a-type try-it
+   * bench. The engine recomputes the match from schematic+layout+binding with the course core's matchDevices
+   * rule and verifies the data file's "match" block both ways (0-DELTA, like the pattern scene's markers).
+   *
+   * The canonical rule (platform/assets/lvs-core.js matchDevices / courses/learn_lvs/common/solvers.py
+   * match_devices): for each [layoutId, schematicId] of binding.devices sorted by layoutId in CODE-POINT
+   * order (NOT localeCompare — a Gate 0 probe proved localeCompare diverges from Python sorted() on
+   * mixed-case/numeric ids): look up both devices, ok = (layout.type === schematic.type); push
+   * {layout, schematic, type, ok} to matched or mismatches; count = matched.length,
+   * mismatchCount = mismatches.length.
+   *
+   * Storyboard:
+   *   "scene": "match",
+   *   "match": { "schematic": { "devices": [{ "id": "mn1", "type": "nmos", "pins": {"G": "a", ...} }, ...] },
+   *              "layout":    { "devices": [{ "id": "X0", "type": "nmos", "pins": {...} }, ...] },
+   *              "binding":   { "devices": { "X0": "mn1", "X1": "mp1" } },
+   *              "match":     { "matched": [...], "mismatches": [...], "count": 2, "mismatchCount": 0 } }
+   *   (the "match" block is optional — without it the engine derives the result itself; with --data it is
+   *    verified both ways. A dangling binding reference is a build-time error naming the id.)
+   *   timeline keys: "bind" 0/1 (binding arrows), "verdicts" 0..n|"all" (pair verdicts revealed one at a
+   *                  time in code-point order), "hl" (device id or [ids] to ring), "camera"
+   *                  ("full"/"pair:<layoutId>"/[cx,cy,w]/cameras name), "dim"
+   *   show windows:  "counter" (matched/mismatches widget), "highlight" { ids } (ring on device cards)
+   *   claims:        { "matched": 2, "mismatches": 0 }  (recomputed counts)
+   *                  { "pair": "X0", "ok": true, "type": "nmos" }  (per-pair verdict)
+   *                  { "device": "mn1", "side": "schematic", "type": "nmos" }  (device type lookup)
+   * ===================================================================================================== */
+  SCENES.match = function (cx) {
+    const { sb, T, L, err, esc, fill, lerp, clamp, ease, D, FULL } = cx;
+    const M = sb.match || {};
+    if (!M.schematic || !Array.isArray(M.schematic.devices) || !M.schematic.devices.length) {
+      err('the match scene needs "match.schematic.devices" (or build with --data <lvs checker --json>)');
+      sb.match = M; M.schematic = { devices: [] };
+    }
+    if (!M.layout || !Array.isArray(M.layout.devices)) { err('the match scene needs "match.layout.devices"'); M.layout = { devices: [] }; }
+    if (!M.binding || typeof M.binding.devices !== "object") { err('the match scene needs "match.binding.devices"'); M.binding = { devices: {} }; }
+
+    const SCH = M.schematic.devices.map((d) => ({ id: String(d.id), type: String(d.type), pins: d.pins || {} }));
+    const LAY = M.layout.devices.map((d) => ({ id: String(d.id), type: String(d.type), pins: d.pins || {} }));
+    const BIND = M.binding.devices || {};
+    const SCH_BY = Object.fromEntries(SCH.map((d) => [d.id, d]));
+    const LAY_BY = Object.fromEntries(LAY.map((d) => [d.id, d]));
+    if (new Set(SCH.map((d) => d.id)).size !== SCH.length) err("match: duplicate schematic device ids");
+    if (new Set(LAY.map((d) => d.id)).size !== LAY.length) err("match: duplicate layout device ids");
+
+    /* ---- the canonical rule (course core: lvs-core.js matchDevices / solvers.py match_devices) ----
+     * Code-point sort on the layout id (NOT localeCompare — Gate 0 proved localeCompare diverges from
+     * Python sorted() on mixed-case/numeric ids). Explicit null (never a dropped key) for absent values.
+     * A dangling binding reference is a clean validation error naming the id, not a runtime crash. */
+    const cpSort = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);   // code-point order == Python sorted()
+    function matchDevices(schBy, layBy, bind) {
+      const matched = [], mismatches = [];
+      for (const [lid, sid] of Object.entries(bind).sort(cpSort)) {
+        const Ld = layBy[lid], Sd = schBy[sid];
+        if (!Ld) { err(`match: binding references unknown layout device "${lid}"`); continue; }
+        if (!Sd) { err(`match: binding references unknown schematic device "${sid}" (bound to "${lid}")`); continue; }
+        const ok = Ld.type === Sd.type;
+        const entry = { layout: lid, schematic: sid, type: Ld.type, ok };
+        if (ok) matched.push(entry); else mismatches.push(entry);
+      }
+      return { matched, mismatches, count: matched.length, mismatchCount: mismatches.length };
+    }
+    const RECOMPUTED = matchDevices(SCH_BY, LAY_BY, BIND);
+    // every bound pair in code-point order (the order verdicts are revealed in)
+    const PAIRS = [...RECOMPUTED.matched, ...RECOMPUTED.mismatches];
+    // re-sort PAIRS by layout id in code-point order (matched and mismatches are each already sorted,
+    // but interleaved they must follow the global code-point order of the binding keys)
+    PAIRS.sort((a, b) => cpSort([a.layout], [b.layout]));
+    const PAIR_BY_LAY = Object.fromEntries(PAIRS.map((p) => [p.layout, p]));
+
+    /* ---- verify the data file's "match" block both ways (0-DELTA, like the pattern scene) ---- */
+    let dataChecked = 0, dataDiffer = 0;
+    if (M.match && typeof M.match === "object") {
+      const sameEntry = (a, b) => a.layout === b.layout && a.schematic === b.schematic && a.type === b.type && a.ok === b.ok;
+      const fileMatched = (M.match.matched || []).map((e) => ({ layout: String(e.layout), schematic: String(e.schematic), type: String(e.type), ok: !!e.ok }));
+      const fileMism = (M.match.mismatches || []).map((e) => ({ layout: String(e.layout), schematic: String(e.schematic), type: String(e.type), ok: !!e.ok }));
+      for (const e of fileMatched) { dataChecked++; if (!e.ok || !RECOMPUTED.matched.some((r) => sameEntry(r, e))) { dataDiffer++; err(`match: data lists ${JSON.stringify(e)} as matched, but the rule recomputes otherwise`); } }
+      for (const e of fileMism) { dataChecked++; if (e.ok || !RECOMPUTED.mismatches.some((r) => sameEntry(r, e))) { dataDiffer++; err(`match: data lists ${JSON.stringify(e)} as a mismatch, but the rule recomputes otherwise`); } }
+      for (const r of RECOMPUTED.matched) { dataChecked++; if (!fileMatched.some((e) => sameEntry(e, r))) { dataDiffer++; err(`match: the rule implies a matched pair ${JSON.stringify(r)} that the data does not list`); } }
+      for (const r of RECOMPUTED.mismatches) { dataChecked++; if (!fileMism.some((e) => sameEntry(e, r))) { dataDiffer++; err(`match: the rule implies a mismatch ${JSON.stringify(r)} that the data does not list`); } }
+      if (M.match.count != null) { dataChecked++; if (+M.match.count !== RECOMPUTED.count) { dataDiffer++; err(`match: data says count=${M.match.count}, the rule recomputes ${RECOMPUTED.count}`); } }
+      if (M.match.mismatchCount != null) { dataChecked++; if (+M.match.mismatchCount !== RECOMPUTED.mismatchCount) { dataDiffer++; err(`match: data says mismatchCount=${M.match.mismatchCount}, the rule recomputes ${RECOMPUTED.mismatchCount}`); } }
+    }
+
+    /* claims: every number the narration or a text states, recomputed with the canonical rule */
+    const claims = [];
+    for (const c of sb.claims || []) {
+      let got = null, ok = true;
+      if (c.matched != null || c.mismatches != null) {
+        got = { matched: RECOMPUTED.count, mismatches: RECOMPUTED.mismatchCount };
+        if (c.matched != null && RECOMPUTED.count !== +c.matched) ok = false;
+        if (c.mismatches != null && RECOMPUTED.mismatchCount !== +c.mismatches) ok = false;
+      } else if (c.pair != null) {
+        const p = PAIR_BY_LAY[String(c.pair)];
+        got = p ? { layout: p.layout, schematic: p.schematic, type: p.type, ok: p.ok } : null;
+        if (!p) ok = false;
+        else {
+          if (c.ok != null && p.ok !== !!c.ok) ok = false;
+          if (c.type != null && p.type !== String(c.type)) ok = false;
+          if (c.schematic != null && p.schematic !== String(c.schematic)) ok = false;
+        }
+      } else if (c.device != null) {
+        const side = c.side === "layout" ? LAY_BY : SCH_BY;
+        const d = side[String(c.device)];
+        got = d ? { device: d.id, side: c.side === "layout" ? "layout" : "schematic", type: d.type } : null;
+        if (!d) ok = false;
+        else if (c.type != null && d.type !== String(c.type)) ok = false;
+      } else ok = false;
+      claims.push({ claim: c, got, ok });
+      if (!ok) err(`claim failed: ${JSON.stringify(c)} -> ${JSON.stringify(got)}`);
+    }
+
+    /* ---- layout geometry: two columns of device cards on the 960×540 stage ---- */
+    // Top band stays free for headlines (the v5.13.x safe-zone): the headline bottom can reach ~21 %
+    // of the stage height (measured 0.191 + 0.02 pad on the demo), so cards + column headers start
+    // at y=160 (29.6 %) — clear of the band at the FULL camera, so the safe-zone clamp never needs
+    // its scale fallback (which would zoom and shift the two-column layout sideways).
+    const COL_W = 300, CARD_H = 92, CARD_GAP = 14;
+    const SCH_X = 40, LAY_X = 960 - 40 - COL_W;   // schematic left, layout right
+    const TOP_Y = 160;
+    const nRows = Math.max(SCH.length, LAY.length, 1);
+    const availH = 540 - TOP_Y - 24;
+    const cardH = Math.min(CARD_H, Math.floor((availH - (nRows - 1) * CARD_GAP) / nRows));
+    const cardY = (i) => TOP_Y + i * (cardH + CARD_GAP);
+    // device id -> {x, y, w, h} stage rect of its card
+    const cardRect = {};
+    SCH.forEach((d, i) => { cardRect[d.id] = { x: SCH_X, y: cardY(i), w: COL_W, h: cardH, side: "schematic" }; });
+    LAY.forEach((d, i) => { cardRect[d.id] = { x: LAY_X, y: cardY(i), w: COL_W, h: cardH, side: "layout" }; });
+    const cardCenter = (id) => { const r = cardRect[id]; return r ? [r.x + r.w / 2, r.y + r.h / 2] : null; };
+    // arrow anchor points: right edge of a schematic card, left edge of a layout card
+    const anchorOf = (id) => {
+      const r = cardRect[id]; if (!r) return null;
+      return r.side === "schematic" ? [r.x + r.w, r.y + r.h / 2] : [r.x, r.y + r.h / 2];
+    };
+
+    /* ---- cameras: whole stage, one bound pair, or an explicit shot ---- */
+    function shotOf(X0, Y0, X1, Y1, m = 50) {
+      const w = Math.min(960, Math.max(X1 - X0 + 2 * m, ((Y1 - Y0 + 2 * m) * 16) / 9, 200));
+      const h = (w * 9) / 16;
+      return [clamp((X0 + X1) / 2 - w / 2, 0, 960 - w), clamp((Y0 + Y1) / 2 - h / 2, 0, 540 - h), w, h];
+    }
+    function camOfRaw(v) {
+      if (v == null || v === "full") return FULL;
+      if (typeof v === "string") {
+        if (v.startsWith("pair:")) {
+          const lid = v.slice(5), p = PAIR_BY_LAY[lid];
+          if (!p) { err(`match: unknown camera pair "${lid}"`); return FULL; }
+          const a = cardRect[p.layout], b = cardRect[p.schematic];
+          if (!a || !b) return FULL;
+          return shotOf(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x + a.w, b.x + b.w), Math.max(a.y + a.h, b.y + b.h), 60);
+        }
+        if (cardRect[v]) { const r = cardRect[v]; return shotOf(r.x, r.y, r.x + r.w, r.y + r.h, 70); }
+        if (sb.cameras && sb.cameras[v] != null) return camOfRaw(sb.cameras[v]);
+        err(`match: unknown camera "${v}" (use "full", "pair:<layoutId>", a device id, [cx,cy,w] or a cameras name)`);
+        return FULL;
+      }
+      if (Array.isArray(v) && v.length === 3) {
+        const w = Math.min(+v[2], 960), h = (w * 9) / 16;
+        return [clamp(+v[0] - w / 2, 0, 960 - w), clamp(+v[1] - h / 2, 0, 540 - h), w, h];
+      }
+      err(`match: bad camera ${JSON.stringify(v)}`);
+      return FULL;
+    }
+    function camOf(v) { return camOfRaw(v); }
+
+    /* ---- v5.13.x top safe-zone clamp (vertical/scale-only, like the pattern scene's safeCam) ----
+     * The device cards are the figures: when a headline is on screen, the camera is pushed down (or
+     * zoomed, center-x locked) until no card intersects the headline's rect. Never moves viewBox.x. */
+    function safeCam(cam, head) {
+      if (!head) return cam;
+      let [vx, vy, vw, vh] = cam;
+      const padY = 0.02, padX = 0.004;
+      const hx0 = head.x0 - padX, hx1 = head.x1 + padX, hy0 = head.y0 - padY, hy1 = head.y1 + padY;
+      const figs = [];
+      for (const id of Object.keys(cardRect)) {
+        const r = cardRect[id];
+        figs.push({ x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h });
+      }
+      // column header labels are figures too (they sit above the cards)
+      figs.push({ x0: SCH_X, x1: SCH_X + COL_W, y0: TOP_Y - 30, y1: TOP_Y - 6 });
+      figs.push({ x0: LAY_X, x1: LAY_X + COL_W, y0: TOP_Y - 30, y1: TOP_Y - 6 });
+      const hits = (f) => {
+        const fx0 = (f.x0 - vx) / vw, fx1 = (f.x1 - vx) / vw, fy0 = (f.y0 - vy) / vh, fy1 = (f.y1 - vy) / vh;
+        return fx1 > hx0 && fx0 < hx1 && fy1 > hy0 && fy0 < hy1;
+      };
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        for (const f of figs) {
+          if (!hits(f)) continue;
+          const nv = Math.max(0, Math.min(vy, f.y0 - hy1 * vh));
+          if (nv < vy - 0.01) { vy = nv; moved = true; }
+        }
+        if (!moved) break;
+      }
+      for (let it = 0; it < 8 && vy <= 0.01 && figs.some(hits); it++) {
+        const cx0 = vx + vw / 2;
+        vh *= 0.95; vw = (vh * 16) / 9; vy = 0; vx = cx0 - vw / 2;
+      }
+      vy = clamp(vy, 0, 540 - vh);
+      vx = clamp(vx, 0, 960 - vw);
+      return [vx, vy, vw, vh];
+    }
+
+    /* ---- tracks ---- */
+    const tracks = {
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p), ease: (p) => cx.easeCam(p) },
+      bind: { init: 0, conv: (v) => (v ? 1 : 0), dur: 0.6, mix: lerp },
+      verdicts: { init: 0, conv: (v) => (v === "all" ? PAIRS.length : Math.max(0, Math.min(PAIRS.length, +v || 0))), dur: 0.5, mix: null },   // step track
+      hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },   // step track
+      dim: { init: 1, conv: (v) => +v, dur: 0.6, mix: lerp },
+    };
+    let dimAt, bindAt;
+    let gHead, gCards, gArrows, gOver, gReax, cardEls = {}, arrowEls = {}, counterW = null, counterM = null, counterX = null;
+    let REACT = null, lastOps = {};
+
+    const S = {
+      tracks, claims,
+      clampCamera: safeCam,
+      svgLabel: T.lmStage, bannerText: T.lmBench, pausedText: T.lmPaused,
+      soundTracks: { bind: "grow", verdicts: "stamp", hl: "pop" },
+      ready() { dimAt = cx.track("dim"); bindAt = cx.track("bind"); },
+      benchHtml() {
+        return `<p>${esc(T.lmClickHint)}</p>
+      <div class="readout">${esc(T.lmPickOne)}</div>`;
+      },
+      buildSvg() {
+        const { mk } = cx;
+        // column headers
+        gHead = mk("g", { class: "lm-heads" });
+        const hS = mk("text", { class: "lm-colhead", x: SCH_X + COL_W / 2, y: TOP_Y - 12 }, gHead);
+        hS.textContent = T.lmSchematic;
+        const hL = mk("text", { class: "lm-colhead", x: LAY_X + COL_W / 2, y: TOP_Y - 12 }, gHead);
+        hL.textContent = T.lmLayout;
+        // binding arrows (drawn under the cards)
+        gArrows = mk("g", { class: "lm-arrows" });
+        for (const p of PAIRS) {
+          const a = anchorOf(p.schematic), b = anchorOf(p.layout);
+          if (!a || !b) continue;
+          const g = mk("g", { class: "lm-arrow", "data-pair": p.layout }, gArrows);
+          const mx = (a[0] + b[0]) / 2;
+          const path = mk("path", { class: "lm-arrowline", d: `M${a[0].toFixed(1)},${a[1].toFixed(1)} C${mx.toFixed(1)},${a[1].toFixed(1)} ${mx.toFixed(1)},${b[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}` }, g);
+          arrowEls[p.layout] = { g, path, a, b, mx };
+        }
+        // device cards
+        gCards = mk("g", { class: "lm-cards" });
+        for (const d of [...SCH, ...LAY]) {
+          const r = cardRect[d.id];
+          if (!r) continue;
+          const clickable = r.side === "layout";
+          const g = mk("g", { class: "lm-card" + (clickable ? " lm-clickable" : ""), tabindex: clickable ? 0 : -1, role: clickable ? "button" : "group", "aria-label": esc(fill(T.lmDeviceAria, { n: d.id })) }, gCards);
+          const body = mk("rect", { class: "lm-cardbody", x: r.x, y: r.y, width: r.w, height: r.h, rx: 10 }, g);
+          const idT = mk("text", { class: "lm-cardid", x: r.x + 14, y: r.y + 26 }, g);
+          idT.textContent = d.id;
+          // type badge (top-right of the card)
+          const badgeW = Math.max(56, d.type.length * 8 + 20);
+          const bg = mk("g", { class: "lm-typebadge lm-type-" + d.type, transform: `translate(${(r.x + r.w - badgeW - 12).toFixed(1)} ${(r.y + 12).toFixed(1)})` }, g);
+          mk("rect", { x: 0, y: 0, width: badgeW, height: 22, rx: 6 }, bg);
+          const bt = mk("text", { x: badgeW / 2, y: 15 }, bg);
+          bt.textContent = d.type;
+          // pin→net labels (small mono, below the id)
+          const pins = Object.entries(d.pins || {});
+          const pinT = mk("text", { class: "lm-pins", x: r.x + 14, y: r.y + 48 }, g);
+          pinT.textContent = pins.map(([p, n]) => `${p}→${n}`).join("  ") || "—";
+          if (clickable) {
+            g.addEventListener("click", () => clickCard(d.id));
+            g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); clickCard(d.id); } });
+          }
+          cardEls[d.id] = { g, body, idT, bg, bt, pinT, d, r };
+        }
+        gOver = mk("g", { class: "lm-over" });
+        gReax = mk("g", { class: "lm-reax" });
+      },
+      buildWidgets() {
+        const W = sb.widgets || {};
+        counterW = cx.widget("ov-counter lm-counter", W.counter || { x: 36, y: 86 }, `<div class="lm-countrow"><div class="counter lm-metric"><span class="l">${esc(T.lmMatched)}</span><span class="v lm-vm">0</span></div><div class="counter lm-metric"><span class="l">${esc(T.lmMismatches)}</span><span class="v lm-vx">0</span></div></div>`);
+        counterM = counterW.querySelector(".lm-vm");
+        counterX = counterW.querySelector(".lm-vx");
+        return [{ d: counterW, label: "match counter" }];
+      },
+      render(t, F, layer) {
+        if (layer === "widgets") {
+          const res = F ? freeMatch() : RECOMPUTED;
+          const nShown = F ? res.count + res.mismatchCount : shownVerdicts(t).length;
+          const w = !F && cx.win("counter", t);
+          if (w) cx.ovStyle(counterW, t, w.a, w.b);
+          else counterW.style.opacity = nShown > 0 || F ? 1 : 0;
+          if (F) counterW.style.opacity = 1;
+          // counters count only the REVEALED verdicts during the lesson, the full recompute in the bench
+          const rev = F ? res : revealedResult(t);
+          counterM.textContent = String(rev.count);
+          counterX.textContent = String(rev.mismatchCount);
+          counterW.querySelectorAll(".counter").forEach((c, i) => {
+            c.classList.toggle("bad", i === 1 && rev.mismatchCount > 0);
+            c.classList.toggle("good", i === 0 && rev.mismatchCount === 0 && rev.count > 0);
+          });
+          return;
+        }
+        const setOp = cx.setOp;
+        const dim = F ? 1 : dimAt(t);
+        const bindOp = F ? 1 : bindAt(t);
+        setOp(gArrows, bindOp * dim);
+        setOp(gCards, dim);
+        setOp(gHead, dim);
+        // track per-card opacity for boxes() (dimmed cards sit behind text on purpose)
+        for (const id of Object.keys(cardEls)) lastOps[id] = dim;
+        // highlight rings: the hl track + the "highlight" show windows
+        const hlSeg = cx.seg("hl", t);
+        const hlIds = new Set([...(F ? [] : hlSeg.cur || []), ...cx.wins("highlight", t).flatMap((w) => w.ids || [])]);
+        // which verdicts are revealed at t (code-point order, one pair at a time)
+        const revIdx = F ? PAIRS.length : shownVerdicts(t).length;
+        const revSet = new Set(PAIRS.slice(0, revIdx).map((p) => p.layout));
+        // the pair currently being revealed (for the highlight pulse)
+        const vSeg = cx.seg("verdicts", t);
+        const curPair = !F && vSeg.cur > vSeg.prev && t - vSeg.t0 < 1.2 ? PAIRS[vSeg.cur - 1] : null;
+        for (const id of Object.keys(cardEls)) {
+          const el = cardEls[id];
+          const r = el.r;
+          const isHl = !F && hlIds.has(id);
+          const pair = el.d.side === "layout" ? PAIR_BY_LAY[id] : PAIRS.find((p) => p.schematic === id);
+          const revealed = pair && revSet.has(pair.layout);
+          const isCur = curPair && (curPair.layout === id || curPair.schematic === id);
+          el.g.classList.toggle("hl", isHl || isCur);
+          el.g.classList.toggle("lm-ok", !!(revealed && pair.ok));
+          el.g.classList.toggle("lm-bad", !!(revealed && !pair.ok));
+          // bench: flipped type badge
+          if (F && el.d.side === "layout" && F.flips && F.flips[id]) {
+            el.bt.textContent = F.flips[id];
+            el.bg.setAttribute("class", "lm-typebadge lm-type-" + F.flips[id]);
+          } else {
+            el.bt.textContent = el.d.type;
+            el.bg.setAttribute("class", "lm-typebadge lm-type-" + el.d.type);
+          }
+        }
+        // arrow states
+        for (const p of PAIRS) {
+          const ae = arrowEls[p.layout];
+          if (!ae) continue;
+          const revealed = revSet.has(p.layout);
+          const isCur = curPair && curPair.layout === p.layout;
+          ae.g.classList.toggle("lm-ok", !!(revealed && p.ok));
+          ae.g.classList.toggle("lm-bad", !!(revealed && !p.ok));
+          ae.g.classList.toggle("hl", isCur);
+        }
+        // verdict badges + reaction overlays: rebuilt every frame
+        gOver.querySelectorAll("*").forEach((e) => e.remove());
+        gReax.querySelectorAll("*").forEach((e) => e.remove());
+        setOp(gOver, dim);
+        PAIRS.slice(0, revIdx).forEach((p, k) => {
+          const ae = arrowEls[p.layout];
+          if (!ae) return;
+          const alpha = F ? 1 : clamp((t - vSeg.t0 - k * 0.15) / (0.4 * D));
+          if (alpha <= 0) return;
+          drawVerdict(p, ae, alpha);
+        });
+        drawReact();
+      },
+      react(anim, meta) { REACT = anim ? { anim, meta, t0: performance.now() } : null; },
+      boxes(s, kx, ky, cam) {
+        const out = [];
+        for (const id of Object.keys(cardEls)) {
+          const el = cardEls[id];
+          if ((lastOps[id] || 1) < 0.6) continue;
+          const r = el.r;
+          const X = (r.x - cam[0]) * kx, Y = (r.y - cam[1]) * ky;
+          out.push({ kind: "node", label: id, x: X, y: Y, w: r.w * kx, h: r.h * ky });
+        }
+        return out;
+      },
+      bindBench() {
+        // bench buttons are the cards themselves (click a layout card on the stage)
+      },
+      leaveFree() { cx.readout.textContent = T.lmBack; },
+      expose() {
+        return { match: {
+          dataChecked, dataDiffer,
+          matched: RECOMPUTED.count, mismatches: RECOMPUTED.mismatchCount,
+          pairs: PAIRS.map((p) => ({ layout: p.layout, schematic: p.schematic, type: p.type, ok: p.ok })),
+          schematic: SCH.map((d) => d.id), layout: LAY.map((d) => d.id),
+          recompute(schBy, layBy, bind) { return matchDevices(schBy || SCH_BY, layBy || LAY_BY, bind || BIND); },
+        } };
+      },
+    };
+
+    /** How many pair verdicts are revealed at time t (the verdicts step track). */
+    function shownVerdicts(t) {
+      const n = cx.seg("verdicts", t).cur || 0;
+      return PAIRS.slice(0, n);
+    }
+    /** The matched/mismatch counts considering only the verdicts revealed so far. */
+    function revealedResult(t) {
+      const rev = shownVerdicts(t);
+      const m = rev.filter((p) => p.ok).length;
+      return { count: m, mismatchCount: rev.length - m };
+    }
+    /** In the try-it bench, the match recomputed with the learner's flipped layout types. */
+    function freeMatch() {
+      const F = cx.FREE; if (!F) return RECOMPUTED;
+      const layBy = Object.fromEntries(LAY.map((d) => [d.id, F.flips && F.flips[d.id] ? Object.assign({}, d, { type: F.flips[d.id] }) : d]));
+      return matchDevices(SCH_BY, layBy, BIND);
+    }
+    /** A ✓/✗ verdict badge stamped at the midpoint of a binding arrow. */
+    function drawVerdict(p, ae, alpha) {
+      const { mk } = cx;
+      const g = mk("g", { class: "lm-verdict " + (p.ok ? "ok" : "no"), opacity: alpha.toFixed(3), transform: `translate(${ae.mx.toFixed(1)} ${((ae.a[1] + ae.b[1]) / 2).toFixed(1)})` }, gOver);
+      const w = p.ok ? 30 : 92, h = 24;
+      // spring-pop on reveal (kinetic micro-animation, skipped under reduced-motion)
+      let scale = 1;
+      if (!cx.reduce && alpha < 1) { const q = alpha - 1, c = 1.70158 * 0.8; scale = 1 + (c + 1) * q * q * q + c * q * q; }
+      g.setAttribute("transform", `translate(${ae.mx.toFixed(1)} ${((ae.a[1] + ae.b[1]) / 2).toFixed(1)}) scale(${scale.toFixed(3)})`);
+      mk("rect", { x: (-w / 2).toFixed(1), y: (-h / 2).toFixed(1), width: w, height: h, rx: 7 }, g);
+      const t = mk("text", { x: 0, y: 1 }, g);
+      t.textContent = p.ok ? "✓" : "✗ " + T.lmMismatch;
+      // for a mismatch, name the two differing types under the badge
+      if (!p.ok) {
+        const sd = SCH_BY[p.schematic], ld = LAY_BY[p.layout];
+        const sub = mk("text", { class: "lm-vsub", x: 0, y: h / 2 + 14 }, g);
+        sub.textContent = fill(T.lmTypesDiffer, { a: ld ? ld.type : "?", b: sd ? sd.type : "?" });
+      }
+    }
+    /** v5.7 reaction micro-animations on a device card: shake (wrong), pulse (right). */
+    function drawReact() {
+      if (!REACT || !REACT.anim) return;
+      const a = REACT.anim, ph = (performance.now() - REACT.t0) / 1000;
+      const good = REACT.meta && REACT.meta.correct === true;
+      const el = typeof a.target === "string" ? cardEls[a.target] : null;
+      if (!el) return;
+      const r = el.r;
+      if (a.kind === "shake" && ph < 1.2) {
+        const dx = Math.sin(ph * 34) * 5 * Math.max(0, 1 - ph / 1.2);
+        el.g.setAttribute("transform", `translate(${dx.toFixed(1)} 0)`);
+        el.body.classList.add("bad");
+      } else if ((a.kind === "pulse" && ph < 2.0) || (a.kind === "flash" && ph < 1.6)) {
+        const grow = a.kind === "flash" ? 16 + ph * 8 : 10 + ph * 30;
+        const op = a.kind === "flash" ? Math.max(0, 1 - ph / 1.6) : Math.max(0, 0.95 - ph / 2.0);
+        cx.mk("rect", { class: `lm-react ${good ? "ok" : "bad"}`, x: (r.x - grow / 2).toFixed(1), y: (r.y - grow / 2).toFixed(1),
+          width: (r.w + grow).toFixed(1), height: (r.h + grow).toFixed(1), opacity: op.toFixed(3) }, gReax);
+      }
+    }
+    /** Bench: click a layout device card to flip its type (nmos ↔ pmos); verdicts + counters update live. */
+    function clickCard(id) {
+      const d = LAY_BY[id];
+      if (!d) return;   // only layout devices are flippable
+      if (!cx.FREE) cx.enterFree({ flips: {} });
+      const F = cx.FREE;
+      F.flips = F.flips || {};
+      const cur = F.flips[id] || d.type;
+      const next = cur === "nmos" ? "pmos" : "nmos";
+      if (next === d.type) delete F.flips[id]; else F.flips[id] = next;
+      const res = freeMatch();
+      const p = res.matched.concat(res.mismatches).find((x) => x.layout === id);
+      const verdict = p ? (p.ok ? `<span class="ok">${esc(T.lmMatch)}</span>` : `<span class="no">${esc(T.lmMismatch)}</span>`) : "";
+      cx.readout.innerHTML = `${esc(fill(T.lmFlip, { id, t: next }))} &nbsp; ${esc(fill(T.lmPairLine, { l: id, s: p ? p.schematic : "?", t: next }))} &nbsp; ${verdict} &nbsp; ${esc(T.lmMatched)} ${res.count} · ${esc(T.lmMismatches)} ${res.mismatchCount}`;
+      cx.render();
     }
     return S;
   };
